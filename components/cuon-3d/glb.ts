@@ -29,6 +29,55 @@ export async function napGlb(url: string): Promise<THREE.Group> {
   }
 }
 
+/**
+ * Bù attenuationDistance cho vật liệu thủy tinh / dung dịch (KHR_materials_volume) khi phóng mô hình hệ số `tiLe`:
+ * three.js phóng `thickness` theo ma trận nhưng KHÔNG phóng `attenuationDistance`.
+ * `heSoDam` (< 1) giữ màu dung dịch xanh nhạt trong như ảnh thật thay vì trắng bệch.
+ */
+export function buTyLeThuyTinh(goc: THREE.Object3D, tiLe: number, heSoDam = 0.42): void {
+  if (!(tiLe > 0) || !Number.isFinite(tiLe)) return;
+  goc.traverse((o) => {
+    const m = (o as THREE.Mesh).material;
+    if (!m) return;
+    for (const mt of Array.isArray(m) ? m : [m]) {
+      const phys = mt as THREE.MeshPhysicalMaterial;
+      if (typeof phys.attenuationDistance === "number" && Number.isFinite(phys.attenuationDistance) && phys.attenuationDistance > 0) {
+        if (phys.userData.attenuationGoc === undefined) {
+          phys.userData.attenuationGoc = phys.attenuationDistance;
+        }
+        phys.attenuationDistance = (phys.userData.attenuationGoc as number) * tiLe * heSoDam;
+        phys.needsUpdate = true;
+      }
+    }
+  });
+}
+
+/** Môi trường ánh sáng studio (phông sáng + các tấm đèn dọc tạo vệt sáng thẳng trên thân chai thủy tinh). */
+export function taoMoiTruongStudio(renderer: THREE.WebGLRenderer): { pmrem: THREE.PMREMGenerator; envTex: THREE.Texture } {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const st = new THREE.Scene();
+  st.background = new THREE.Color(0xd9d9d9);
+  const tamGeo: THREE.BufferGeometry[] = [];
+  const tamMat: THREE.Material[] = [];
+  const themDen = (x: number, y: number, z: number, w: number, h: number, k: number) => {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k) });
+    tamGeo.push(geo);
+    tamMat.push(mat);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    st.add(m);
+  };
+  themDen(-3, 0.5, 2, 0.8, 5, 6);
+  themDen(3, 0.5, 2.5, 0.6, 5, 4);
+  themDen(0, 0.5, -3, 3, 3, 1.5);
+  const envTex = pmrem.fromScene(st, 0.02).texture;
+  for (const g of tamGeo) g.dispose();
+  for (const m of tamMat) m.dispose();
+  return { pmrem, envTex };
+}
+
 /** Đánh dấu vật liệu của mô hình: datMo (canh.ts) giữ depthWrite cho vật liệu này (thủy tinh, ống, nhãn vẽ đúng thứ tự). */
 function danhDauVatLieu(goc: THREE.Object3D) {
   goc.traverse((o) => {
@@ -69,6 +118,7 @@ export function dungChaiAmpoule(goc: THREE.Group, cao: number, day: number): Cha
   const h0 = hop(goc), c0 = h0.getCenter(new THREE.Vector3());
   const s = cao / Math.max(1e-6, h0.max.y - h0.min.y);
   tl.scale.setScalar(s);
+  buTyLeThuyTinh(goc, s);
   tl.position.set(-c0.x * s, day - h0.min.y * s, -c0.z * s);
   tl.updateMatrixWorld(true);
 
@@ -102,6 +152,7 @@ export function dungTuyp(goc: THREE.Group, cao: number): THREE.Group {
   const h0 = hop(goc), c0 = h0.getCenter(new THREE.Vector3());
   const s = cao / Math.max(1e-6, h0.max.y - h0.min.y);
   tl.scale.setScalar(s);
+  buTyLeThuyTinh(goc, s);
   tl.position.set(-c0.x * s, -c0.y * s, -c0.z * s);
   const g = new THREE.Group();
   g.name = "tuyp-glb";

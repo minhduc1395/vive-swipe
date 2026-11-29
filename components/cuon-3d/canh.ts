@@ -126,7 +126,9 @@ export function taoCanh(
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 0, 10);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  let envTex: THREE.Texture | null = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  let studioPmrem: THREE.PMREMGenerator | null = null;
+  scene.environment = envTex;
   scene.add(new THREE.HemisphereLight(0xffffff, 0xe8d2cc, 0.6));
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(3, 5, 6);
@@ -266,6 +268,13 @@ export function taoCanh(
     daGoiNap = true;
     (window as unknown as { __lopoeGlb?: string }).__lopoeGlb = "dang-nap";
     import("./glb").then(async (m) => {
+      if (daHuy) return;
+      const studio = m.taoMoiTruongStudio(renderer);
+      envTex?.dispose();
+      pmrem.dispose();
+      envTex = studio.envTex;
+      studioPmrem = studio.pmrem;
+      scene.environment = envTex;
       const viec: Promise<void>[] = [];
       if (glb.ampoule) viec.push(m.napGlb(glb.ampoule).then((goc) => {
         if (daHuy) return;
@@ -669,7 +678,8 @@ export function taoCanh(
       o.geometry?.dispose?.();
       for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose?.(); m.dispose?.(); }
     });
-    pmrem.dispose();
+    envTex?.dispose();
+    (studioPmrem ?? pmrem).dispose();
     renderer.dispose();
   };
 
