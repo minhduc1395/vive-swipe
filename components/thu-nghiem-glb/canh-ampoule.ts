@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { buTyLeThuyTinh, taoMoiTruongStudio } from "@/components/cuon-3d/glb";
 import { buocBam, type TrangThaiPhat } from "@/components/cuon-3d/phat-khung";
 
 const DUONG_DAN_GLB = "/thu-nghiem/ampoule-3d/LOPOE_ampoule_web_v2.glb";
@@ -139,8 +139,8 @@ export function khoiTaoCanhAmpoule(opts: TuyChonCanh): () => void {
   }
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.background = new THREE.Color(0xf2f1ef);
+  const { pmrem, envTex } = taoMoiTruongStudio(renderer);
   scene.environment = envTex;
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
@@ -265,6 +265,7 @@ export function khoiTaoCanhAmpoule(opts: TuyChonCanh): () => void {
       const chieuCao = Math.max(1e-6, h0.max.y - h0.min.y);
       const tiLeChuan = 2.25 / chieuCao;
       tl.scale.setScalar(tiLeChuan);
+      buTyLeThuyTinh(goc, tiLeChuan);
       tl.position.set(-c0.x * tiLeChuan, -c0.y * tiLeChuan, -c0.z * tiLeChuan);
       tl.updateMatrixWorld(true);
 
