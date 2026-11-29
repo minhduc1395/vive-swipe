@@ -421,6 +421,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
             pc = pTuKhung(pKhung, phat.f);
             // đang đứng khung ở đoạn bọt nước: chữ theo vị trí cuộn
             p = giu && pc >= MOC_CANH_AMP.a && pc <= MOC_CANH_AMP.het ? kep(dich, aAmp, bAmp) : pTuCanh(pc, aAmp, bAmp, giu);
+          } else if (giu && pc >= MOC_CANH_AMP.a && pc <= MOC_CANH_AMP.het) {
+            p = kep(dich, aAmp, bAmp);
           }
         }
         if (!daDung || khoaVe === -1 || Math.abs(p - pChuCu) >= 1e-4) {
