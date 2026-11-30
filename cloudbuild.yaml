@@ -45,8 +45,8 @@ steps:
       - "--concurrency"
       - "80"
       - "--min-instances"
-      # W023: 1 máy chạy sẵn cho chạy thử 26/11 và pop-up tới 29/11 (docs/05 mục 2.3). Sau 29/11 đổi về "0".
-      - "1"
+      # W023: pop-up đợt 1 hết 29/11, về 0 để không tốn máy chạy sẵn (01/12). Đợt 2 (11/12) cần thì BOD/WEB quyết lại.
+      - "0"
       - "--max-instances"
       - "10"
       - "--set-secrets"
