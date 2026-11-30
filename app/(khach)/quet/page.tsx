@@ -1,4 +1,5 @@
 "use client";
+import { layHomNay } from "@/lib/deals/hom-nay";
 import { lopNut } from "@/components/ui/Nut";
 
 import {
@@ -626,7 +627,7 @@ export default function TrangQuet() {
             so_luong: m.soLuong,
           }
     );
-    return tinhGio(mucInputs, danhSachSanPham, danhSachDeals, chuanHoaNgay(new Date()), {
+    return tinhGio(mucInputs, danhSachSanPham, danhSachDeals, chuanHoaNgay(layHomNay()), {
       daThich,
     });
   }, [gioHang, danhSachSanPham, danhSachDeals, daThich]);

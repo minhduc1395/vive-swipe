@@ -1,3 +1,4 @@
+import { layHomNay } from "./hom-nay";
 import type { Deal, SanPham } from "@/lib/data/types";
 import { layDealHienThi } from "./hien-thi";
 import { dichVi, tenDeal, tienThe, type Dich } from "./ngon-ngu";
@@ -8,7 +9,7 @@ import { dichVi, tenDeal, tienThe, type Dich } from "./ngon-ngu";
 export function layCacDealCuaSanPham(
   sanPham: SanPham,
   deals: Deal[],
-  ngay: string | Date = new Date()
+  ngay: string | Date = layHomNay()
 ): Deal[] {
   const dealsHienThi = layDealHienThi(deals, ngay);
   return dealsHienThi.filter((deal) => {
@@ -33,7 +34,7 @@ export function layCacDealCuaSanPham(
 export function layGhiChuDeal(
   sanPham: SanPham,
   deals: Deal[],
-  ngay: string | Date = new Date(),
+  ngay: string | Date = layHomNay(),
   t: Dich = dichVi,
   ngonNgu = "vi"
 ): string | undefined {

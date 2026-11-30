@@ -1,3 +1,4 @@
+import { layHomNay } from "./hom-nay";
 import { DEALS, SAN_PHAM } from "@/lib/data";
 import type { Deal, SanPham } from "@/lib/data/types";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
@@ -112,7 +113,7 @@ export function tinhGio(
   gio: MucGioInput[],
   sanPham: SanPham[] = SAN_PHAM,
   deals: Deal[] = DEALS,
-  homNay: string | Date = chuanHoaNgay(new Date()),
+  homNay: string | Date = chuanHoaNgay(layHomNay()),
   tuyChon: TuyChonTinhGio = {}
 ): KetQuaTinhGio {
   const sanPhamMap = new Map(sanPham.map((sp) => [sp.id, sp]));
