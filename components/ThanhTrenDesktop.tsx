@@ -35,13 +35,14 @@ export function ThanhTrenDesktop({
       role="banner"
       className="hidden lg:block sticky top-0 z-50 h-[48px] bg-[rgba(255,255,255,0.78)] backdrop-blur-[20px] backdrop-saturate-[180%] border-b border-[rgba(43,43,42,0.06)]"
     >
-      <div className="max-w-[1024px] h-full mx-auto px-[22px] flex items-center justify-between">
+      {/* 3 cột: 2 cột ngoài bằng nhau nên cụm menu luôn nằm chính giữa (BOD 30/11) */}
+      <div className="max-w-[1024px] h-full mx-auto px-[22px] grid grid-cols-[1fr_auto_1fr] items-center">
         {/* Trái: Logo VIVE -> về / (trang chủ mới W050) */}
         <Link
           href="/"
           prefetch={false}
           aria-label={t("trangChu")}
-          className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-den rounded"
+          className="flex items-center shrink-0 justify-self-start focus-visible:outline-2 focus-visible:outline-den rounded"
         >
           <LogoVive rong={46} />
         </Link>
@@ -82,7 +83,7 @@ export function ThanhTrenDesktop({
         </nav>
 
         {/* Phải: Biểu tượng tìm sản phẩm, Giỏ hàng, Đăng nhập */}
-        <div data-testid="menu-phai" className="flex items-center gap-[22px]">
+        <div data-testid="menu-phai" className="flex items-center gap-[22px] justify-self-end">
           {/* Biểu tượng tìm kiếm */}
           <Link
             href="/danh-muc"
