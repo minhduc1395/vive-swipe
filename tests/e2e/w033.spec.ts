@@ -1,4 +1,5 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import { KHOA_GIO_HANG } from "@/lib/kho-luu-tru";
 import * as fs from "fs";
 import * as path from "path";
@@ -15,9 +16,11 @@ const CU_CHUAN_9_CO = [
   { name: "1920x1080", width: 1920, height: 1080 },
 ] as const;
 
+// BOD 30/11: New Arrival tạm ẩn (trang chuyển sang chiến dịch mặc định sau 29/11)
+const NA = HIEN_NEW_ARRIVAL ? ["New Arrival"] : [];
 const TRANG_KHACH_MENU = [
   "/",
-  "/new-arrival",
+  ...(HIEN_NEW_ARRIVAL ? ["/new-arrival"] : []),
   "/chao",
   "/bat-dau",
   "/danh-muc",
@@ -26,7 +29,7 @@ const TRANG_KHACH_MENU = [
   "/dang-nhap",
   "/giu-hang",
   "/giu-hang/VIVE-KHONG-CO",
-] as const;
+];
 
 test.describe("W033 · Landing là trang đầu, menu thống nhất, nút quay lại", () => {
   test.beforeEach(async () => {
@@ -87,7 +90,7 @@ test.describe("W033 · Landing là trang đầu, menu thống nhất, nút quay 
 
       const links = await nav.locator("a").allInnerTexts();
       expect(links.map((s) => s.replace(/\s+/g, " ").trim())).toEqual([
-        "New Arrival",
+        ...NA,
         "Quẹt",
         "Sản phẩm",
         "Deal",
@@ -100,7 +103,7 @@ test.describe("W033 · Landing là trang đầu, menu thống nhất, nút quay 
       const logo = banner.getByRole("link", { name: "Trang chủ VIVE" });
       await expect(logo).toHaveAttribute("href", "/");
 
-      if (route === "/") {
+      if (route === "/" && HIEN_NEW_ARRIVAL) {
         await expect(nav.getByRole("link", { name: "New Arrival" })).not.toHaveAttribute(
           "aria-current",
           "page"
@@ -121,7 +124,7 @@ test.describe("W033 · Landing là trang đầu, menu thống nhất, nút quay 
     await expect(rail).toBeVisible();
     const railLabels = await rail.locator("div a").allInnerTexts();
     expect(railLabels.map((s) => s.replace(/\s+/g, " ").trim())).toEqual([
-      "New Arrival",
+      ...NA,
       "Quẹt",
       "Sản phẩm",
       "Deal",

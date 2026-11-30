@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import { DOANH_NGHIEP } from "@/lib/data";
 
 // Trang chủ có khối WebGL: trên máy CI (đồ họa phần mềm) điều hướng sau khi cảnh 3D tải có thể chậm vài giây
@@ -77,10 +78,12 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     await expect(page.locator("#lopoe")).not.toContainText("Winner");
     await expect(page.locator("#ghe-vive")).toContainText("10:00 – 21:00");
 
-    // /new-arrival vẫn giữ nguyên landing chiến dịch LOPOE 3D
-    await page.goto("/new-arrival");
-    await expectCham(page).toHaveURL(/\/new-arrival/);
-    await expect(page.getByRole("heading", { name: /LOPOE/i, level: 1 })).toBeVisible();
+    // /new-arrival vẫn giữ nguyên landing chiến dịch LOPOE 3D (BOD 30/11: New Arrival tạm ẩn thì bỏ qua)
+    if (HIEN_NEW_ARRIVAL) {
+      await page.goto("/new-arrival");
+      await expectCham(page).toHaveURL(/\/new-arrival/);
+      await expect(page.getByRole("heading", { name: /LOPOE/i, level: 1 })).toBeVisible();
+    }
 
     expect(loiConsole).toEqual([]);
   });
@@ -155,10 +158,14 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     await expectCham(page).toHaveURL(/\/danh-muc\?/);
     expect(new URL(page.url()).searchParams.get("thuong-hieu")).toBe("LOPOE");
 
-    // Khối 2: Tìm hiểu thêm -> /new-arrival
+    // Khối 2: Tìm hiểu thêm -> /new-arrival (BOD 30/11: New Arrival tạm ẩn thì nút này không có)
     await page.goto("/");
-    await page.locator('#lopoe [data-mo-dau] a:has-text("Tìm hiểu thêm")').evaluate((el: HTMLElement) => el.click());
-    await expectCham(page).toHaveURL(/\/new-arrival$/);
+    if (HIEN_NEW_ARRIVAL) {
+      await page.locator('#lopoe [data-mo-dau] a:has-text("Tìm hiểu thêm")').evaluate((el: HTMLElement) => el.click());
+      await expectCham(page).toHaveURL(/\/new-arrival$/);
+    } else {
+      await expect(page.locator('#lopoe [data-mo-dau] a[href="/new-arrival"]')).toHaveCount(0);
+    }
 
     // Khối 2 cuối đoạn 3D: Xem combo -> neo #combo-lopoe-bo3
     await page.goto("/");

@@ -3,16 +3,19 @@ import { DEALS, SAN_PHAM } from "@/lib/data";
 import { layCacDealCuaSanPham, layGhiChuDeal } from "@/lib/deals/ghi-chu";
 import type { SanPham } from "@/lib/data/types";
 
+// Ngày cố định trong chương trình LOPOE (pop-up 20–29/11): test không hỏng khi chương trình đã hết hạn
+const NGAY_CHUONG_TRINH = new Date("2026-11-25T12:00:00+07:00");
+
 describe("lib/deals/ghi-chu - lấy deal liên quan và ghi chú deal cho sản phẩm", () => {
   it("lấy đúng deal mua kèm cho sản phẩm LOPOE (LOPOE-25)", () => {
     const spLopoe = SAN_PHAM.find((sp) => sp.id === "LOPOE-CF"); // LOPOE Sữa rửa mặt
     expect(spLopoe).toBeDefined();
 
     if (spLopoe) {
-      const deals = layCacDealCuaSanPham(spLopoe, DEALS);
+      const deals = layCacDealCuaSanPham(spLopoe, DEALS, NGAY_CHUONG_TRINH);
       expect(deals.some((d) => d.id === "LOPOE-25")).toBe(true);
 
-      const ghiChu = layGhiChuDeal(spLopoe, DEALS);
+      const ghiChu = layGhiChuDeal(spLopoe, DEALS, NGAY_CHUONG_TRINH);
       expect(ghiChu).toBeDefined();
       expect(ghiChu).toContain("Mua kèm: còn 186.000");
     }

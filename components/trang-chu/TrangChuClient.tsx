@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -64,7 +65,11 @@ export function TrangChuClient({
   const t = useTranslations("trang-chu.chung");
   // W044: bản en của yaml (trường *_en) chọn theo ngôn ngữ hiện tại
   const cauHinh = useMemo(() => chonBanNgonNgu(cauHinhGoc, ngonNgu), [cauHinhGoc, ngonNgu]);
-  const lopoe3D = useMemo(() => chonBanNgonNgu(lopoe3DGoc, ngonNgu), [lopoe3DGoc, ngonNgu]);
+  const lopoe3D = useMemo(() => {
+    const c = chonBanNgonNgu(lopoe3DGoc, ngonNgu);
+    // BOD 30/11: New Arrival đang ẩn thì bỏ nút "Tìm hiểu thêm" dẫn tới /new-arrival
+    return HIEN_NEW_ARRIVAL ? c : { ...c, mo_dau: { ...c.mo_dau, nut: c.mo_dau.nut.filter((n) => n.den !== "/new-arrival") } };
+  }, [lopoe3DGoc, ngonNgu]);
   const rootRef = useRef<HTMLDivElement>(null);
   const ghepRef = useRef<HTMLDivElement>(null);
   const luoiAnhRef = useRef<HTMLDivElement>(null);

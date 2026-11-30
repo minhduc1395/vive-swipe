@@ -4,14 +4,18 @@ import {
   CAC_MUC_MENU_DESKTOP,
   CAC_MUC_TABLET,
   CAC_MUC_TAB_MOBILE,
+  HIEN_NEW_ARRIVAL,
   kiemTraMucDangChon,
 } from "@/lib/dieu-huong";
+
+// BOD 30/11: New Arrival tạm ẩn khỏi điều hướng; bật lại (HIEN_NEW_ARRIVAL = true) thì mục này đứng đầu như cũ
+const NA = HIEN_NEW_ARRIVAL ? ["new-arrival"] : [];
 
 describe("W051 · Thống nhất điều hướng theo chuẩn landing v3", () => {
   it("CAC_MUC_DIEU_HUONG chứa đầy đủ các mục chuẩn và không có 'Ghé LL2'", () => {
     const keys = CAC_MUC_DIEU_HUONG.map((m) => m.key);
     expect(keys).toEqual([
-      "new-arrival",
+      ...NA,
       "quet",
       "danh-muc",
       "deal",
@@ -31,13 +35,13 @@ describe("W051 · Thống nhất điều hướng theo chuẩn landing v3", () =
 
   it("Menu máy tính (CAC_MUC_MENU_DESKTOP) gồm 5 mục giữa theo v3", () => {
     const keys = CAC_MUC_MENU_DESKTOP.map((m) => m.key);
-    expect(keys).toEqual(["new-arrival", "quet", "danh-muc", "deal", "da-thich"]);
+    expect(keys).toEqual([...NA, "quet", "danh-muc", "deal", "da-thich"]);
   });
 
   it("Thanh dọc tablet (CAC_MUC_TABLET) chứa đúng 7 mục theo chuẩn W051", () => {
     const keys = CAC_MUC_TABLET.map((m) => m.key);
     expect(keys).toEqual([
-      "new-arrival",
+      ...NA,
       "quet",
       "danh-muc",
       "deal",

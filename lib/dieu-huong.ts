@@ -9,10 +9,14 @@ export interface MucDieuHuong {
 }
 
 /**
- * Danh sách mục điều hướng dùng chung toàn hệ thống (W051 §2).
- * Máy tính, tablet, điện thoại, chân trang đều tham chiếu từ đây.
+ * BOD 30/11: tạm ẩn New Arrival khỏi mọi lối vào (menu máy tính, tablet, thanh trên điện thoại,
+ * nút "Tìm hiểu thêm" ở trang chủ) trong lúc chỉnh. Trang /new-arrival vẫn mở được bằng link trực tiếp / QR.
+ * Bật lại: đổi thành true.
  */
-export const CAC_MUC_DIEU_HUONG: readonly MucDieuHuong[] = [
+export const HIEN_NEW_ARRIVAL = false;
+
+/** Đủ mục, kể cả mục đang ẩn (dùng khi cần biết nhãn/đường dẫn gốc). */
+export const TAT_CA_MUC_DIEU_HUONG: readonly MucDieuHuong[] = [
   {
     key: "new-arrival",
     nhan: { vi: "New Arrival", en: "New Arrival" },
@@ -50,6 +54,14 @@ export const CAC_MUC_DIEU_HUONG: readonly MucDieuHuong[] = [
     sap_co: true,
   },
 ] as const;
+
+/**
+ * Danh sách mục điều hướng dùng chung toàn hệ thống (W051 §2).
+ * Máy tính, tablet, điện thoại, chân trang đều tham chiếu từ đây.
+ */
+export const CAC_MUC_DIEU_HUONG: readonly MucDieuHuong[] = TAT_CA_MUC_DIEU_HUONG.filter(
+  (m) => HIEN_NEW_ARRIVAL || m.key !== "new-arrival"
+);
 
 /** Các mục nằm ở giữa thanh menu máy tính (Desktop ≥ 1024px) */
 export const CAC_MUC_MENU_DESKTOP = CAC_MUC_DIEU_HUONG.filter((m) =>

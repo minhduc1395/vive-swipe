@@ -1,6 +1,8 @@
 import { test, expect, caiDatMockSupabase } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 
 test.describe("W027 · Landing chiến dịch /new-arrival", () => {
+  test.skip(!HIEN_NEW_ARRIVAL, "New Arrival tạm ẩn (BOD 30/11) và chiến dịch LOPOE đã hết 29/11: bật lại HIEN_NEW_ARRIVAL thì cập nhật test theo chiến dịch mới");
   test("hiển thị đầy đủ thanh trên, các khối theo đợt và chân trang trên máy tính", async ({
     page,
   }) => {
