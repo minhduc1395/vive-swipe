@@ -292,3 +292,19 @@ test.describe("W038 · Khung trang cố định & điều hướng dùng chung",
     }
   });
 });
+
+test.describe("Menu máy tính chính giữa (BOD 30/11)", () => {
+  for (const w of [1024, 1440, 1920]) {
+    test(`cụm menu giữa nằm chính giữa màn ${w}px (lệch ≤ 2px), không chạm cụm phải`, async ({ page }) => {
+      await datDaKhaoSat(page);
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.goto("/");
+      const nav = page.getByRole("navigation", { name: "Điều hướng máy tính" });
+      await expect(nav).toBeVisible();
+      const a = (await nav.boundingBox())!;
+      const phai = (await page.getByTestId("menu-phai").boundingBox())!;
+      expect(Math.abs(a.x + a.width / 2 - w / 2)).toBeLessThanOrEqual(2);
+      expect(phai.x - (a.x + a.width)).toBeGreaterThanOrEqual(24);
+    });
+  }
+});
