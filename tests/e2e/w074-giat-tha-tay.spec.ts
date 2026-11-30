@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const URLS = ["/?fps=1", "/?glb=1&fps=1"] as const;
 
 test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện thoại (DIR-037)", () => {
-  test("/?bot-nuoc=1 trên 390×844: chai đổi hình trong đoạn giữ bọt nước (0.55 → 0.67)", async ({
+  test("/?bot-nuoc=1 trên 390×844: chai đổi hình trong đoạn giữ bọt nước (0.55 ≠ 0.58 và 0.64 ≠ 0.67)", async ({
     page,
   }) => {
     test.setTimeout(60000);
@@ -27,6 +27,23 @@ test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện
       { timeout: 30000 },
     );
 
+    const bamToanBo = () =>
+      page.evaluate(() => {
+        const cv = document.querySelector("#lopoe canvas") as HTMLCanvasElement | null;
+        if (!cv) return 0;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return 0;
+        const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let h = 2166136261;
+        for (let i = 0; i < d.length; i += 4) {
+          h = Math.imul(h ^ d[i], 16777619);
+          h = Math.imul(h ^ d[i + 1], 16777619);
+          h = Math.imul(h ^ d[i + 2], 16777619);
+          h = Math.imul(h ^ d[i + 3], 16777619);
+        }
+        return h >>> 0;
+      });
+
     const cuonVaBam = async (q: number) => {
       await page.evaluate((p) => {
         const el = document.querySelector("#lopoe");
@@ -39,26 +56,30 @@ test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện
           behavior: "instant",
         });
       }, q);
-      await page.waitForTimeout(700);
-      return page.evaluate(() => {
-        const cv = document.querySelector("#lopoe canvas") as HTMLCanvasElement | null;
-        if (!cv) return 0;
-        const ctx = cv.getContext("2d");
-        if (!ctx) return 0;
-        const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
-        let h = 2166136261;
-        for (let i = 0; i < d.length; i += 16) {
-          h = Math.imul(h ^ d[i], 16777619);
-        }
-        return h >>> 0;
-      });
+      await page.waitForTimeout(400);
+      let truoc = await bamToanBo();
+      for (let k = 0; k < 10; k++) {
+        await page.waitForTimeout(300);
+        const sau = await bamToanBo();
+        if (sau > 0 && sau === truoc) return sau;
+        truoc = sau;
+      }
+      return truoc;
     };
 
     const hash055 = await cuonVaBam(0.55);
+    const hash058 = await cuonVaBam(0.58);
+    const hash064 = await cuonVaBam(0.64);
     const hash067 = await cuonVaBam(0.67);
+    console.log(
+      `[W074-BOT-NUOC] 0.55=${hash055} 0.58=${hash058} 0.64=${hash064} 0.67=${hash067}`,
+    );
     expect(hash055).toBeGreaterThan(0);
+    expect(hash058).toBeGreaterThan(0);
+    expect(hash064).toBeGreaterThan(0);
     expect(hash067).toBeGreaterThan(0);
-    expect(hash067).not.toBe(hash055);
+    expect(hash058).not.toBe(hash055);
+    expect(hash067).not.toBe(hash064);
   });
 
   for (const url of URLS) {
