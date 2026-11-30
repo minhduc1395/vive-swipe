@@ -1,4 +1,5 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 
 const CAC_MOC_MAN_HINH = [
   // 1. Điện thoại
@@ -95,9 +96,8 @@ test.describe("W031 · Khung co giãn (AppShell) và điều hướng 3 mốc", 
     await expect(topDesktop).toBeVisible();
 
     // Kiểm tra đủ các link chính trên thanh trên máy tính
-    await expect(
-      topDesktop.getByRole("link", { name: "New Arrival" })
-    ).toBeVisible();
+    // BOD 30/11: New Arrival tạm ẩn khỏi menu
+    await expect(topDesktop.getByRole("link", { name: "New Arrival" })).toHaveCount(HIEN_NEW_ARRIVAL ? 1 : 0);
     await expect(topDesktop.getByRole("link", { name: "Quẹt" })).toBeVisible();
     await expect(
       topDesktop.getByRole("link", { name: "Sản phẩm" })

@@ -1,7 +1,9 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 
 test.describe("W041 · nút landing dẫn thẳng tới sản phẩm, deal", () => {
   test("Mua (khối mở đầu LOPOE) ra đúng 3 sản phẩm LOPOE", async ({ page }) => {
+    test.skip(!HIEN_NEW_ARRIVAL, "New Arrival tạm ẩn (BOD 30/11) và chiến dịch LOPOE đã hết 29/11: bật lại HIEN_NEW_ARRIVAL thì cập nhật test theo chiến dịch mới");
     await datDaKhaoSat(page);
     await page.goto("/new-arrival");
     await page.waitForLoadState("networkidle");
@@ -32,6 +34,7 @@ test.describe("W041 · nút landing dẫn thẳng tới sản phẩm, deal", () 
   });
 
   test("Xem combo xuống khối combo; tên combo mở /deal?id=", async ({ page }) => {
+    test.skip(!HIEN_NEW_ARRIVAL, "New Arrival tạm ẩn (BOD 30/11) và chiến dịch LOPOE đã hết 29/11: bật lại HIEN_NEW_ARRIVAL thì cập nhật test theo chiến dịch mới");
     await datDaKhaoSat(page);
     await page.goto("/new-arrival");
     await page.waitForLoadState("networkidle");

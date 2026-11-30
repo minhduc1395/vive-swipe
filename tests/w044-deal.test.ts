@@ -18,6 +18,9 @@ function files(dir: string): string[] {
 }
 const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
+// Ngày cố định trong chương trình LOPOE (pop-up 20–29/11): test không hỏng khi chương trình đã hết hạn
+const NGAY_CHUONG_TRINH = new Date("2026-11-25T12:00:00+07:00");
+
 describe("W044 deal: không còn chữ tiếng Việt gõ cứng", () => {
   it.each(THU_MUC)("%s sạch chữ có dấu ngoài comment", (dir) => {
     const loi: string[] = [];
@@ -58,8 +61,8 @@ describe("W044 deal: chữ theo ngôn ngữ", () => {
 
   it("ghi chú deal và nhãn giải thích đổi theo t", () => {
     const sp = SAN_PHAM.find((s) => s.id === "LOPOE-CF")!;
-    expect(layGhiChuDeal(sp, DEALS)).toContain("Mua kèm: còn 186.000");
-    expect(layGhiChuDeal(sp, DEALS, new Date(), tEn, "en")).toBe("With purchase: now 186,000 VND");
+    expect(layGhiChuDeal(sp, DEALS, NGAY_CHUONG_TRINH)).toContain("Mua kèm: còn 186.000");
+    expect(layGhiChuDeal(sp, DEALS, NGAY_CHUONG_TRINH, tEn, "en")).toBe("With purchase: now 186,000 VND");
     expect(trichXuatNhanGiaiThich({}, [], new Map(), tEn)).toEqual(["Hot deals", "Hydration", "Combo savings"]);
     expect(trichXuatNhanGiaiThich({ "vd:cap-am": 2 }, [], new Map(), dichVi)).toEqual(["Cấp ẩm"]);
     expect(trichXuatNhanGiaiThich({ "vd:cap-am": 2 }, [], new Map(), tEn)).toEqual(["Hydration"]);

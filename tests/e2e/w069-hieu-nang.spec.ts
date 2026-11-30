@@ -1,10 +1,12 @@
 import { test, expect } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 
 // W069 (#124): hiệu năng tải trang chủ và /new-arrival ở màn điện thoại 390×844.
 test.use({ viewport: { width: 390, height: 844 } });
 test.describe.configure({ timeout: 120000 });
 
-const TRANG = ["/", "/new-arrival"] as const;
+// BOD 30/11: New Arrival tạm ẩn và chiến dịch LOPOE hết 29/11 nên /new-arrival không còn khối LOPOE; bật lại thì kiểm lại
+const TRANG = HIEN_NEW_ARRIVAL ? (["/", "/new-arrival"] as const) : (["/"] as const);
 
 for (const duong of TRANG) {
   test(`${duong}: không lỗi console, CLS ≤ 0,1, ảnh đầu màn ưu tiên đúng`, async ({ page }) => {

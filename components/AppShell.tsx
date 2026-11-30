@@ -1,5 +1,6 @@
 "use client";
 
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import React, { useState, useEffect } from "react";
 import { NutNgonNgu } from "@/components/NutNgonNgu";
 import Link from "next/link";
@@ -116,6 +117,7 @@ export function AppShell({
             <LogoVive rong={46} />
           </Link>
           <div className="flex items-center gap-1">
+{HIEN_NEW_ARRIVAL && (
             <Link
               href="/new-arrival"
               prefetch={false}
@@ -128,6 +130,7 @@ export function AppShell({
             >
               New Arrival
             </Link>
+            )}
             <NutNgonNgu />
             <LinkTaiKhoan className="min-h-[44px] px-2.5 inline-flex items-center text-[13px] font-medium text-den/82 hover:text-den transition-colors">
             <a
