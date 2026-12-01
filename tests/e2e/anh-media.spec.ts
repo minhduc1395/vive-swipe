@@ -8,6 +8,9 @@ const SVG_MOCK = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#F7EEEB"/><circle cx="60" cy="60" r="32" fill="#E8D2CC"/></svg>'
 );
 
+// WebKit CI chậm: ảnh chỉ đổi sang URL kho media sau khi dữ liệu REST (mock) về, nên chờ theo điều kiện với timeout rộng.
+const CHO_ANH = { timeout: 20000 };
+
 const spMau = SAN_PHAM.find(
   (sp) => sp.hien_thi && sp.con_hang !== "false" && Boolean(sp.anh?.trim())
 )!;
@@ -62,10 +65,11 @@ test.describe("W005 · Kho media ảnh tập trung", () => {
     const anhDanhMuc = page.locator(
       `img[src*="/san-pham/${spMau.id}/the.webp?v=2"]`
     );
-    await expect(anhDanhMuc).toBeVisible();
+    await expect(anhDanhMuc).toBeVisible(CHO_ANH);
     await expect
-      .poll(() =>
-        anhDanhMuc.evaluate((el: HTMLImageElement) => el.naturalWidth > 0)
+      .poll(
+        () => anhDanhMuc.evaluate((el: HTMLImageElement) => el.naturalWidth > 0),
+        CHO_ANH
       )
       .toBe(true);
 
@@ -74,21 +78,21 @@ test.describe("W005 · Kho media ảnh tập trung", () => {
     const anhQuet = page
       .locator(`img[src^="${MEDIA_BASE}/san-pham/"][src*="/the.webp?v=2"]`)
       .first();
-    await expect(anhQuet).toBeVisible();
+    await expect(anhQuet).toBeVisible(CHO_ANH);
 
     // 3. Trang Đã thích /da-thich dùng the-nho.webp
     await page.goto("/da-thich");
     const anhDaThich = page.locator(
       `img[src*="/san-pham/${spMau.id}/the-nho.webp?v=2"]`
     );
-    await expect(anhDaThich).toBeVisible();
+    await expect(anhDaThich).toBeVisible(CHO_ANH);
 
     // 4. Trang Giỏ /gio dùng the-nho.webp
     await page.goto("/gio");
     const anhGio = page
       .locator(`img[src*="/san-pham/${spMau.id}/the-nho.webp?v=2"]`)
       .first();
-    await expect(anhGio).toBeVisible();
+    await expect(anhGio).toBeVisible(CHO_ANH);
 
     // 5. Đổi ảnh trong database -> reload thấy ?v=3 ngay không cần build/deploy lại
     version = 3;
@@ -96,6 +100,6 @@ test.describe("W005 · Kho media ảnh tập trung", () => {
     const anhGioMoi = page
       .locator(`img[src*="/san-pham/${spMau.id}/the-nho.webp?v=3"]`)
       .first();
-    await expect(anhGioMoi).toBeVisible();
+    await expect(anhGioMoi).toBeVisible(CHO_ANH);
   });
 });

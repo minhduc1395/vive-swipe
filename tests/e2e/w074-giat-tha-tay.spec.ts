@@ -45,7 +45,7 @@ test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện
         return h >>> 0;
       });
 
-    const cuonVaBam = async (q: number) => {
+    const cuonVaBam = async (q: number, khacVoi?: number) => {
       await page.evaluate((p) => {
         const el = document.querySelector("#lopoe");
         if (!el) return;
@@ -57,21 +57,28 @@ test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện
           behavior: "instant",
         });
       }, q);
-      await page.waitForTimeout(400);
-      let truoc = await bamToanBo();
-      for (let k = 0; k < 10; k++) {
-        await page.waitForTimeout(300);
-        const sau = await bamToanBo();
-        if (sau > 0 && sau === truoc) return sau;
-        truoc = sau;
-      }
+      // Chờ có điều kiện: canvas đã vẽ xong (hash > 0) và, nếu có mốc so sánh,
+      // đã đổi khỏi hash của mốc trước (WebKit CI chậm có thể vẽ trễ).
+      let truoc = -1;
+      await expect
+        .poll(
+          async () => {
+            const sau = await bamToanBo();
+            const oDinh = sau > 0 && sau === truoc;
+            truoc = sau;
+            if (!oDinh) return 0;
+            return khacVoi !== undefined && sau === khacVoi ? 0 : sau;
+          },
+          { timeout: 30000, intervals: [300] },
+        )
+        .toBeGreaterThan(0);
       return truoc;
     };
 
     const hash055 = await cuonVaBam(0.55);
-    const hash058 = await cuonVaBam(0.58);
+    const hash058 = await cuonVaBam(0.58, hash055);
     const hash064 = await cuonVaBam(0.64);
-    const hash067 = await cuonVaBam(0.67);
+    const hash067 = await cuonVaBam(0.67, hash064);
     console.log(
       `[W074-BOT-NUOC] 0.55=${hash055} 0.58=${hash058} 0.64=${hash064} 0.67=${hash067}`,
     );
