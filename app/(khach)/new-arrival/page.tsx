@@ -46,12 +46,20 @@ export default async function TrangNewArrival() {
   }
 
   const lopoe3D = chienDich.cuon_3d === "lopoe" ? docCauHinhLopoe3D() : undefined;
-  // W069 (#124): hai ảnh lớn nhất ở màn đầu của khối LOPOE là <img loading="lazy"> trong CuonLopoe3D
-  // (không sửa được ở job này). Preload ưu tiên cao (chỉ 2 ảnh lớn, ảnh nhỏ hơn để tải thường kẻo tranh băng thông 4G) để trình duyệt tải ngay khi đọc HTML,
-  // không chờ JS chạy và không chờ bố cục (LCP trên /new-arrival là ảnh này).
+  // W069 (#124) & W075: preload ảnh lớn nhất ở màn đầu của /new-arrival để trình duyệt tải ngay khi đọc HTML.
+  const heroVatThe = chienDich.khoi.find((k) => k.loai === "hero")?.vat_the;
+  const anhHero = heroVatThe
+    ? Array.from(
+        new Set(
+          [...(heroVatThe.doc ?? []), ...heroVatThe.ngang]
+            .filter((v) => v.an !== 1 && v.anh)
+            .map((v) => v.anh)
+        )
+      ).slice(0, 2)
+    : [];
   const anhDauMan = lopoe3D
     ? [lopoe3D.tai_san.sua_rua_mat, lopoe3D.tai_san.kem_duong]
-    : [];
+    : anhHero;
 
   return (
     <>
