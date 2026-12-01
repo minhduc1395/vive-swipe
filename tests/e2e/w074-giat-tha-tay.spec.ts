@@ -296,6 +296,8 @@ test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện
         );
 
         const gl = await doWebGl(page);
+        // WebKit headless trên CI không có GPU nhưng báo renderer chung ("Apple GPU"): coi là phần mềm.
+        if (browserName !== "chromium" && process.env.CI) gl.phanMem = true;
         test.info().annotations.push({ type: `fps ${url}`, description: JSON.stringify(kq) });
         test.info().annotations.push({ type: `webgl ${url}`, description: gl.phanMem ? `WebGL phần mềm (${gl.renderer}), chỉ ghi số` : gl.renderer });
         // Chức năng: có vẽ khung. Ngưỡng hiệu năng chỉ áp khi có GPU thật.
