@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, datDaKhaoSat, caiDatMockSupabase } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import type { Browser, Page } from "@playwright/test";
 import { parseCauHinhLopoe3D } from "../../lib/thu-nghiem/lopoe-3d";
 import { MOC_CANH_AMP, pCanh } from "../../components/cuon-3d/phat-khung";
@@ -98,7 +99,7 @@ test.describe("W073 · Chai ampoule 3D GLB sau công tắc (#150)", () => {
     expect(cfg.glb?.ampoule).toBe("/lopoe-3d-glb/LOPOE_ampoule_web_v2.glb");
   });
 
-  for (const url of ["/", "/new-arrival"]) {
+  for (const url of HIEN_NEW_ARRIVAL ? ["/", "/new-arrival"] : ["/"]) {
     test(`công tắc tắt, không ?glb: ${url} cuộn qua cả khối không tải GLB, chạy ảnh phẳng như cũ`, async ({ browser }) => {
       const page = await trangMayTinh(browser, MAY_TINH[0]);
       const ds = batRequestGlb(page);

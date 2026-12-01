@@ -1,8 +1,11 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 
+// BOD 30/11: New Arrival tạm ẩn khỏi menu
+const NA = HIEN_NEW_ARRIVAL ? ["New Arrival"] : [];
 const DANH_SACH_TRANG_KHACH = [
   "/",
-  "/new-arrival",
+  ...(HIEN_NEW_ARRIVAL ? ["/new-arrival"] : []),
   "/chao",
   "/bat-dau",
   "/quet",
@@ -14,10 +17,10 @@ const DANH_SACH_TRANG_KHACH = [
   "/chinh-sach",
   "/dang-nhap",
   "/personal-color",
-] as const;
+];
 
 const NHAN_DESKTOP_CHUAN = [
-  "New Arrival",
+  ...NA,
   "Quẹt",
   "Sản phẩm",
   "Deal",
@@ -27,7 +30,7 @@ const NHAN_DESKTOP_CHUAN = [
 ];
 
 const NHAN_TABLET_CHUAN = [
-  "New Arrival",
+  ...NA,
   "Quẹt",
   "Sản phẩm",
   "Deal",
@@ -104,6 +107,11 @@ test.describe("W038 · Khung trang cố định & điều hướng dùng chung",
 
     // Ở /: không mục nào sáng theo W051
     const newArrival = page.locator('div[role="banner"] nav a:has-text("New Arrival")');
+    if (!HIEN_NEW_ARRIVAL) {
+      // BOD 30/11: New Arrival tạm ẩn khỏi menu
+      await expect(newArrival).toHaveCount(0);
+      return;
+    }
     await expect(newArrival).not.toHaveAttribute("aria-current", "page");
 
     // Bấm New Arrival -> /new-arrival, mục đó sáng
@@ -254,7 +262,7 @@ test.describe("W038 · Khung trang cố định & điều hướng dùng chung",
       { width: 1440, height: 900 },
     ]) {
       await page.setViewportSize(vp);
-      for (const route of ["/", "/new-arrival"]) {
+      for (const route of HIEN_NEW_ARRIVAL ? ["/", "/new-arrival"] : ["/"]) {
         await page.goto(route);
         const topBar = page.locator('div[role="banner"]');
         const logoBox = await topBar.locator('[data-testid="logo"]').boundingBox();
@@ -283,4 +291,20 @@ test.describe("W038 · Khung trang cố định & điều hướng dùng chung",
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
   });
+});
+
+test.describe("Menu máy tính chính giữa (BOD 30/11)", () => {
+  for (const w of [1024, 1440, 1920]) {
+    test(`cụm menu giữa nằm chính giữa màn ${w}px (lệch ≤ 2px), không chạm cụm phải`, async ({ page }) => {
+      await datDaKhaoSat(page);
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.goto("/");
+      const nav = page.getByRole("navigation", { name: "Điều hướng máy tính" });
+      await expect(nav).toBeVisible();
+      const a = (await nav.boundingBox())!;
+      const phai = (await page.getByTestId("menu-phai").boundingBox())!;
+      expect(Math.abs(a.x + a.width / 2 - w / 2)).toBeLessThanOrEqual(2);
+      expect(phai.x - (a.x + a.width)).toBeGreaterThanOrEqual(24);
+    });
+  }
 });

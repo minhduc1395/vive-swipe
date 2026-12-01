@@ -1,3 +1,4 @@
+import { layHomNay } from "@/lib/deals/hom-nay";
 import type { Deal } from "@/lib/data/types";
 import { chuanHoaNgay, hienThi } from "@/lib/deals/hien-thi";
 
@@ -16,7 +17,7 @@ export interface ThuongGiuHang {
  */
 export function layThuongGiuHang(
   deals: Deal[],
-  ngayNhanHoacHomNay: string | Date = new Date(),
+  ngayNhanHoacHomNay: string | Date = layHomNay(),
   ngonNgu: string = "vi"
 ): ThuongGiuHang | null {
   const ngay = chuanHoaNgay(ngayNhanHoacHomNay);
@@ -37,7 +38,7 @@ export function layThuongGiuHang(
 /** Chữ quà thưởng giữ hàng, hoặc null nếu không áp. */
 export function thuongGiuHang(
   deals: Deal[],
-  ngayNhanHoacHomNay: string | Date = new Date()
+  ngayNhanHoacHomNay: string | Date = layHomNay()
 ): string | null {
   return layThuongGiuHang(deals, ngayNhanHoacHomNay)?.qua ?? null;
 }
@@ -54,7 +55,7 @@ function ngayNganVN(iso: string): string {
  */
 export function dongThuongGiuHang(
   deals: Deal[],
-  ngayNhanHoacHomNay: string | Date = new Date()
+  ngayNhanHoacHomNay: string | Date = layHomNay()
 ): string | null {
   const thuong = layThuongGiuHang(deals, ngayNhanHoacHomNay);
   if (!thuong) return null;

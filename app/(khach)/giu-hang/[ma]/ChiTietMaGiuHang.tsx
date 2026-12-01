@@ -1,4 +1,5 @@
 "use client";
+import { layHomNay } from "@/lib/deals/hom-nay";
 import { lopNut } from "@/components/ui/Nut";
 
 import { useState } from "react";
@@ -23,7 +24,7 @@ export function ChiTietMaGiuHang({ don }: Props) {
   const ngonNgu = useLocale();
   const t = useTranslations("giu-hang");
   const { deals, timSanPham } = useDuLieu();
-  const thuong = layThuongGiuHang(deals, chuanHoaNgay(new Date()), ngonNgu);
+  const thuong = layThuongGiuHang(deals, chuanHoaNgay(layHomNay()), ngonNgu);
   const dongThuong = thuong
     ? thuong.daTuNgay
       ? t("thuong.daTuNgay", { qua: thuong.qua })

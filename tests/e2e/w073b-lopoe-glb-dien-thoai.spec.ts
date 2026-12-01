@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import type { Page } from "@playwright/test";
 import { parseCauHinhLopoe3D } from "../../lib/thu-nghiem/lopoe-3d";
 import { khungTuP, MOC_CANH_AMP, pCanh } from "../../components/cuon-3d/phat-khung";
@@ -82,7 +83,7 @@ const coKhung = async (page: Page) => (await page.locator("#lopoe canvas").count
 test.describe("W073 phần B · chai GLB trên điện thoại bằng chuỗi khung mới (#152)", () => {
   test.beforeEach(() => test.setTimeout(180_000));
 
-  for (const url of ["/", "/new-arrival"]) {
+  for (const url of HIEN_NEW_ARRIVAL ? ["/", "/new-arrival"] : ["/"]) {
     test(`tắt (không ?glb): ${url} 390×844 dùng chuỗi khung cũ, 0 request tới chuỗi GLB / GLB`, async ({ page }) => {
       const ds = ghiRequest(page);
       const loi = batLoi(page);

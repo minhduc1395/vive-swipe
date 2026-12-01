@@ -1,4 +1,5 @@
 "use client";
+import { layHomNay } from "@/lib/deals/hom-nay";
 import { lopNut } from "@/components/ui/Nut";
 
 import { useState, useEffect, useMemo } from "react";
@@ -28,7 +29,7 @@ import {
 import { ghiSuKien } from "@/lib/supabase/su-kien";
 
 function layNgayTinhGio(): string {
-  return chuanHoaNgay(new Date());
+  return chuanHoaNgay(layHomNay());
 }
 
 /** Ảnh nhỏ; ảnh lỗi (404) thì hiện chữ thương hiệu như khi không có ảnh. */
