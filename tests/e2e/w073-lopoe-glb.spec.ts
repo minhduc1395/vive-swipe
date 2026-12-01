@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { test, expect, datDaKhaoSat, caiDatMockSupabase } from "./fixtures";
+import { test, expect, datDaKhaoSat, caiDatMockSupabase, doWebGl } from "./fixtures";
 import { HIEN_NEW_ARRIVAL } from "@/lib/dieu-huong";
 import type { Browser, Page } from "@playwright/test";
 import { parseCauHinhLopoe3D } from "../../lib/thu-nghiem/lopoe-3d";
@@ -233,7 +233,12 @@ test.describe("W073 · Chai ampoule 3D GLB sau công tắc (#150)", () => {
       });
       console.log(`W073 máy tính 1440×900 ${url} cuộn cả khối: ${JSON.stringify(kq)}`);
       testInfo.annotations.push({ type: `khung ${url}`, description: JSON.stringify(kq) });
-      expect(kq.soKhung).toBeGreaterThan(10);
+      const gl = await doWebGl(page);
+      testInfo.annotations.push({ type: `webgl ${url}`, description: gl.phanMem ? `WebGL phần mềm (${gl.renderer}), chỉ ghi số` : gl.renderer });
+      // Chức năng: có vẽ (cuộn có khung). Ngưỡng hiệu năng chỉ áp khi có GPU thật.
+      expect(kq.soKhung, "phải có khung được vẽ").toBeGreaterThan(1);
+      if (gl.phanMem) console.log(`W073 ${url}: WebGL phần mềm (${gl.renderer}), chỉ ghi số, không assert ngưỡng ${kq.soKhung} khung`);
+      else expect(kq.soKhung).toBeGreaterThan(10);
       await page.context().close();
     }
   });
