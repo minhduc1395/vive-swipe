@@ -1,3 +1,4 @@
+import { layHomNay } from "./hom-nay";
 import type { Deal, SanPham } from "@/lib/data/types";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
 import { tinhHop, laHoSoRong } from "@/lib/goi-y/diem";
@@ -235,7 +236,7 @@ export function layDanhSachDealChoBan(
   sanPhamMap: Map<string, SanPham>,
   daThich: string[] = [],
   gioHang: ItemGioHang[] = [],
-  homNay: string | Date = new Date()
+  homNay: string | Date = layHomNay()
 ): DealChoBan[] {
   // Chỉ lấy deal hợp lệ hiển thị hôm nay
   const dealsHienThi = layDealHienThi(deals, homNay);

@@ -32,6 +32,8 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "mock-anon-key-for-e2e",
       // #65: bật đăng nhập email cho e2e; chạy NEXT_PUBLIC_DANG_NHAP_EMAIL=0 để kiểm trang chờ khi tắt cờ
       NEXT_PUBLIC_DANG_NHAP_EMAIL: process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1",
+      // #162: cố định ngày trong chương trình LOPOE (pop-up 20-29/11) để test deal/giữ hàng không phụ thuộc ngày chạy
+      NEXT_PUBLIC_NGAY_GIA_LAP: process.env.NEXT_PUBLIC_NGAY_GIA_LAP ?? "2026-11-25T12:00:00+07:00",
     },
   },
 });
