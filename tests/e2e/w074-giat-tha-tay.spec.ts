@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { doWebGl } from "./fixtures";
 
 const URLS = ["/?fps=1", "/?glb=1&fps=1"] as const;
 
@@ -294,8 +295,17 @@ test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện
           `[W074-METRICS browser=${browserName} url=${url}] ${JSON.stringify(kq)}`,
         );
 
-        expect(kq.frameCount).toBeGreaterThan(10);
-        if (browserName === "chromium") {
+        const gl = await doWebGl(page);
+        test.info().annotations.push({ type: `fps ${url}`, description: JSON.stringify(kq) });
+        test.info().annotations.push({ type: `webgl ${url}`, description: gl.phanMem ? `WebGL phần mềm (${gl.renderer}), chỉ ghi số` : gl.renderer });
+        // Chức năng: có vẽ khung. Ngưỡng hiệu năng chỉ áp khi có GPU thật.
+        expect(kq.frameCount, "phải có khung được vẽ").toBeGreaterThan(1);
+        if (gl.phanMem) {
+          console.log(`[W074 url=${url}] WebGL phần mềm (${gl.renderer}), chỉ ghi số, không assert ngưỡng`);
+        } else {
+          expect(kq.frameCount).toBeGreaterThan(10);
+        }
+        if (browserName === "chromium" && !gl.phanMem) {
           expect(kq.maxLongTaskMs).toBeLessThanOrEqual(100);
           expect(kq.medianFps).toBeGreaterThanOrEqual(50);
         }
