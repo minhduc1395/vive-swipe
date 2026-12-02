@@ -53,131 +53,63 @@ export function buTyLeThuyTinh(goc: THREE.Object3D, tiLe: number, heSoDam = 0.42
 }
 
 /**
- * W077: làm lại vật liệu thủy tinh, dung dịch, cổ, núm bóp, ống nhỏ giọt và nhãn cho mô hình ampoule LOPOE
- * theo tên node (`bottle_glass`, `liquid`, `pipette`, `collar`, `bulb`, `label`) để đạt độ trong như ảnh thật.
+ * W077 phần 2: giữ nguyên vật liệu chuẩn Cycles v5f từ GLB web v7 (`Mat_BottleGlass`, `Mat_BottleShoulder`,
+ * `Mat_BottleBase`, `Mat_Liquid`, `Mat_LiquidMeniscus`, `Mat_Pipette`, `Mat_Collar`, `Mat_Bulb`, `Mat_Label`),
+ * chỉ chỉnh thứ tự vẽ, depthWrite, envMapIntensity, bù `attenuationDistance` cho cổ chai và dịu nhẹ dịch theo lưu ý DES/Claude.
  */
 export function chinhVatLieuAmpoule(goc: THREE.Object3D, tiLe: number): void {
   const s = tiLe > 0 && Number.isFinite(tiLe) ? tiLe : 1;
   goc.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || !mesh.material) return;
-    const ten = (o.name || "").toLowerCase();
-    const cu = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const tenMesh = (o.name || "").toLowerCase();
+    const tenCha = (o.parent?.name || "").toLowerCase();
+    const dsMat = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
-    const ganMoi = (moi: THREE.Material) => {
-      moi.userData.glb = true;
-      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        if (m !== moi) m.dispose();
+    for (const mat of dsMat) {
+      const tenMat = (mat.name || "").toLowerCase();
+      const la = (k: string) => tenMat.includes(k) || tenMesh.includes(k) || tenCha.includes(k);
+      const std = mat as THREE.MeshStandardMaterial;
+      const phys = mat as THREE.MeshPhysicalMaterial;
+      mat.userData.glb = true;
+
+      if (la("pipette")) {
+        mesh.renderOrder = 1;
+        mat.depthWrite = false;
+        if ("envMapIntensity" in std) std.envMapIntensity = 1.6;
+      } else if (la("liquid")) {
+        mesh.renderOrder = 2;
+        mat.depthWrite = false;
+        mat.transparent = true;
+        if ("envMapIntensity" in std) std.envMapIntensity = 1.1;
+        if (!mat.userData.daChinhW077) {
+          mat.userData.daChinhW077 = true;
+          const laMeniscus = tenMat.includes("meniscus");
+          mat.opacity = Math.min(mat.opacity, laMeniscus ? 0.58 : 0.45);
+        }
+      } else if (la("bottle_glass") || la("bottleglass") || la("bottleshoulder") || la("bottlebase")) {
+        mesh.renderOrder = 3;
+        mat.depthWrite = false;
+        if ("envMapIntensity" in std) std.envMapIntensity = 2.0;
+      } else if (la("collar")) {
+        mesh.renderOrder = 4;
+        if ("envMapIntensity" in std) std.envMapIntensity = 1.2;
+        if (typeof phys.attenuationDistance === "number" && Number.isFinite(phys.attenuationDistance) && phys.attenuationDistance > 0) {
+          if (phys.userData.attenuationGoc === undefined) {
+            phys.userData.attenuationGoc = phys.attenuationDistance;
+          }
+          phys.attenuationDistance = (phys.userData.attenuationGoc as number) * s;
+        }
+      } else if (la("bulb")) {
+        mesh.renderOrder = 4;
+      } else if (la("label")) {
+        mesh.renderOrder = 5;
+        mat.transparent = true;
+        mat.depthWrite = false;
+        mat.alphaTest = 0;
       }
-      mesh.material = moi;
-    };
 
-    if (ten.includes("bottle_glass")) {
-      mesh.renderOrder = 4;
-      ganMoi(
-        new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0xffffff),
-          roughness: 0.015,
-          metalness: 0,
-          transmission: 1.0,
-          ior: 1.52,
-          thickness: 0.004 * s,
-          attenuationColor: new THREE.Color(0xffffff),
-          attenuationDistance: 12 * s,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.015,
-          specularIntensity: 1.0,
-          envMapIntensity: 1.85,
-          transparent: false,
-          depthWrite: false,
-          side: THREE.FrontSide,
-        }),
-      );
-    } else if (ten.includes("pipette")) {
-      mesh.renderOrder = 1;
-      ganMoi(
-        new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0xe6f2fa),
-          roughness: 0.04,
-          metalness: 0,
-          transmission: 0,
-          transparent: true,
-          opacity: 0.34,
-          ior: 1.5,
-          reflectivity: 0.9,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.03,
-          envMapIntensity: 2.2,
-          depthWrite: false,
-          side: THREE.FrontSide,
-        }),
-      );
-    } else if (ten.includes("liquid")) {
-      mesh.renderOrder = 2;
-      ganMoi(
-        new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0x569bd0),
-          roughness: 0.05,
-          metalness: 0,
-          transmission: 0,
-          transparent: true,
-          opacity: 0.56,
-          ior: 1.333,
-          reflectivity: 0.5,
-          clearcoat: 0.35,
-          envMapIntensity: 0.75,
-          depthWrite: false,
-          side: THREE.FrontSide,
-        }),
-      );
-    } else if (ten.includes("collar")) {
-      mesh.renderOrder = 3;
-      ganMoi(
-        new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0x88b4e3),
-          roughness: 0.24,
-          metalness: 0,
-          transmission: 0,
-          transparent: true,
-          opacity: 0.56,
-          ior: 1.48,
-          clearcoat: 0.55,
-          clearcoatRoughness: 0.18,
-          envMapIntensity: 1.15,
-          depthWrite: false,
-          side: THREE.FrontSide,
-        }),
-      );
-    } else if (ten.includes("bulb")) {
-      ganMoi(
-        new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0xf6f5f2),
-          roughness: 0.52,
-          metalness: 0,
-          clearcoat: 0.12,
-          clearcoatRoughness: 0.45,
-          envMapIntensity: 0.65,
-          transparent: false,
-          depthWrite: true,
-        }),
-      );
-    } else if (ten.includes("label")) {
-      const std = cu as THREE.MeshStandardMaterial;
-      const map = std.map ?? null;
-      ganMoi(
-        new THREE.MeshStandardMaterial({
-          map,
-          color: new THREE.Color(0xffffff),
-          emissive: new THREE.Color(0x3a424c),
-          emissiveIntensity: 0.78,
-          roughness: 0.75,
-          metalness: 0,
-          alphaTest: 0.45,
-          transparent: false,
-          depthWrite: true,
-          side: THREE.DoubleSide,
-        }),
-      );
+      mat.needsUpdate = true;
     }
   });
 }
