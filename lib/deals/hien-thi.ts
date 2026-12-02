@@ -1,3 +1,4 @@
+import { layHomNay } from "./hom-nay";
 import type { Deal } from "@/lib/data/types";
 
 const TRANG_THAI_CHO_PHEP = new Set(["DANG_CHAY", "DA_DUYET"]);
@@ -5,7 +6,7 @@ const TRANG_THAI_CHO_PHEP = new Set(["DANG_CHAY", "DA_DUYET"]);
 /**
  * Chuẩn hóa ngày về dạng YYYY-MM-DD theo múi giờ Việt Nam (Asia/Ho_Chi_Minh).
  */
-export function chuanHoaNgay(homNay: string | Date = new Date()): string {
+export function chuanHoaNgay(homNay: string | Date = layHomNay()): string {
   if (typeof homNay === "string") {
     const sach = homNay.trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(sach)) {
@@ -44,7 +45,7 @@ function dinhDangNgayVN(date: Date): string {
  *   AND (not may_rui OR da_dang_ky)
  *   AND bat_dau <= homNay <= ket_thuc
  */
-export function hienThi(deal: Deal, homNay: string | Date = new Date()): boolean {
+export function hienThi(deal: Deal, homNay: string | Date = layHomNay()): boolean {
   if (!TRANG_THAI_CHO_PHEP.has(deal.trang_thai)) {
     return false;
   }
@@ -71,7 +72,7 @@ export function hienThi(deal: Deal, homNay: string | Date = new Date()): boolean
  */
 export function layDealHienThi(
   deals: Deal[],
-  homNay: string | Date = new Date()
+  homNay: string | Date = layHomNay()
 ): Deal[] {
   const ngay = chuanHoaNgay(homNay);
   return deals.filter((deal) => hienThi(deal, ngay));

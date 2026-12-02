@@ -1,4 +1,5 @@
 "use client";
+import { layHomNay } from "@/lib/deals/hom-nay";
 import { lopNut } from "@/components/ui/Nut";
 
 import { useEffect, useState, useTransition } from "react";
@@ -64,7 +65,7 @@ export function FormGiuHang({ gioBanDau }: Props) {
 
   const ketQua = tinhGio(mucGioInput, sanPham, deals);
   const tongSoMon = gio.reduce((acc, it) => acc + it.soLuong, 0);
-  const thuong = layThuongGiuHang(deals, chuanHoaNgay(new Date()), ngonNgu);
+  const thuong = layThuongGiuHang(deals, chuanHoaNgay(layHomNay()), ngonNgu);
   const dongThuong = thuong
     ? thuong.daTuNgay
       ? t("thuong.daTuNgay", { qua: thuong.qua })

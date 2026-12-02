@@ -333,6 +333,10 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
 
   const tiltX = reducedMotion || isTouch ? 0 : -mousePos.y * 5;
   const tiltY = reducedMotion || isTouch ? 0 : mousePos.x * 8;
+  const ssrHeroItem =
+    !renderState && cacCanh[0]?.vatThe
+      ? layVatTheTheoCheDo(cacCanh[0].vatThe, "doc").find((v) => v.an !== 1 && v.anh) ?? null
+      : null;
 
   return (
     <>
@@ -355,7 +359,7 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
           pointerEvents: "none",
           overflow: "hidden",
           visibility: hiddenPastShelf ? "hidden" : "visible",
-          opacity: mounted ? 1 : 0,
+          opacity: mounted || !renderState ? 1 : 0,
           perspective: !reducedMotion && !isTouch ? "1200px" : undefined,
           transition: "none",
         }}
@@ -389,6 +393,22 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
             transformStyle: !reducedMotion && !isTouch ? "preserve-3d" : undefined,
           }}
         >
+          {ssrHeroItem && (
+            <div className="absolute inset-x-0 top-[76px] md:top-[18svh] md:left-[50%] flex justify-center pointer-events-none">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ssrHeroItem.anh}
+                srcSet={`${ssrHeroItem.anh} 600w, ${ssrHeroItem.anh} 1200w`}
+                sizes="(max-width: 759px) 180px, 320px"
+                alt={ssrHeroItem.ten || ssrHeroItem.id}
+                data-part="than"
+                fetchPriority="high"
+                loading="eager"
+                decoding="sync"
+                className="object-contain select-none h-[34svh] md:h-[58svh] w-auto"
+              />
+            </div>
+          )}
           {renderState?.items.map(({ item, dat }) => {
             const opacity = clamp(1 - dat.an, 0, 1);
             const showDroplet = cheDo === "ngang" && dat.mo > 0.9;
@@ -476,6 +496,7 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
                         }}
                         className="object-contain select-none shrink-0"
                         loading="eager"
+                        fetchPriority={renderState.stageIdx === 0 ? "high" : undefined}
                       />
                     </>
                   ) : (
@@ -492,6 +513,7 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
                       }}
                       className="object-contain select-none shrink-0"
                       loading="eager"
+                      fetchPriority={renderState.stageIdx === 0 ? "high" : undefined}
                     />
                   )}
                 </div>

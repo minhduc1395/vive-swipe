@@ -150,6 +150,27 @@ export async function caiDatMockSupabase(
   );
 }
 
+/**
+ * Nhận biết WebGL vẽ bằng phần mềm (SwiftShader / llvmpipe / softpipe...), thường gặp ở CI.
+ * Trả về tên renderer và cờ phanMem. Không đọc được renderer thì coi là phần mềm
+ * (an toàn: chỉ ghi số, không assert ngưỡng hiệu năng).
+ */
+export async function doWebGl(page: Page): Promise<{ renderer: string; phanMem: boolean }> {
+  return page.evaluate(() => {
+    let renderer = "khong-doc-duoc";
+    try {
+      const gl = document.createElement("canvas").getContext("webgl") as WebGLRenderingContext | null;
+      if (gl) {
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        renderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      }
+    } catch {
+      // bỏ qua
+    }
+    return { renderer, phanMem: renderer === "khong-doc-duoc" || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer) };
+  });
+}
+
 export async function datDaKhaoSat(page: Page) {
   try {
     await page.context().addCookies([
