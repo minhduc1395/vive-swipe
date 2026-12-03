@@ -77,9 +77,9 @@ test.describe("W044 · trang-chu song ngữ VI | EN", () => {
     });
   }
 
-  test("trang chủ ở en: tiêu đề khối, nút, giá và dải thông báo bằng tiếng Anh", async ({ page }) => {
+  test("trang chủ ở en: tiêu đề khối, nút, giá và dải thông báo bằng tiếng Anh (This Christmas)", async ({ page }) => {
     await page.goto("/?lang=en");
-    await expect(page.locator(".tc-v3 .dai")).toContainText("View ›", { timeout: 30000 });
+    await expect(page.locator(".tc-v3 .dai")).toContainText("Christmas Square", { timeout: 30000 });
     await expect(page.getByRole("heading", { name: "Picked by Koreans." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "More combos." })).toBeAttached();
     await expect(page.getByRole("link", { name: "View all deals" })).toBeAttached();

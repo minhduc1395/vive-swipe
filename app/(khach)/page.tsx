@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function TrangChu() {
   const dealIdsCanDung = new Set(
     [
-      TRANG_CHU_CONFIG.dai_thong_bao.deal_id,
+      TRANG_CHU_CONFIG.dai_thong_bao.deal_id, // tùy chọn: dải chế độ thông báo không có deal
       TRANG_CHU_CONFIG.qua_lopoe.deal_id,
       ...TRANG_CHU_CONFIG.luoi_doi.map((o) => o.deal_id).filter(Boolean),
       ...TRANG_CHU_CONFIG.truot_combo.the.map((t) => t.deal_id),
