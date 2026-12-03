@@ -142,7 +142,7 @@ describe("W050 + W041 · Cấu hình trang chủ YAML & kiểm đích", () => {
     const cfg = parseTrangChuYaml(yamlText);
 
     const cacNut: { nhom: string; nut: NutTrangChu }[] = [
-      { nhom: "dai_thong_bao", nut: cfg.dai_thong_bao.nut },
+      ...(cfg.dai_thong_bao.nut ? [{ nhom: "dai_thong_bao", nut: cfg.dai_thong_bao.nut }] : []),
       ...cfg.cua_hang.nut.map((n) => ({ nhom: "cua_hang", nut: n })),
       ...LOPOE_3D.mo_dau.nut.map((n) => ({ nhom: "lopoe_3d.mo_dau", nut: { ...n, kieu: "chinh" as const } })),
       ...LOPOE_3D.khoi.flatMap((k) => k.nut.map((n) => ({ nhom: `lopoe_3d.${k.id}`, nut: { ...n, kieu: "chinh" as const } }))),
@@ -297,7 +297,7 @@ describe("W050 + W041 · Cấu hình trang chủ YAML & kiểm đích", () => {
 
     // Đảm bảo không trỏ tới deal may rủi hoặc deal ẩn
     const idsDungTrenTrangChu = [
-      TRANG_CHU_CONFIG.dai_thong_bao.deal_id,
+      ...(TRANG_CHU_CONFIG.dai_thong_bao.deal_id ? [TRANG_CHU_CONFIG.dai_thong_bao.deal_id] : []),
       TRANG_CHU_CONFIG.qua_lopoe.deal_id,
       ...TRANG_CHU_CONFIG.luoi_doi.flatMap((o) =>
         o.deal_id ? [o.deal_id] : []

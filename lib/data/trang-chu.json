@@ -1,14 +1,9 @@
 {
   "dai_thong_bao": {
-    "deal_id": "BAC-HOA-DON",
-    "mac_dinh_chu": "Hóa đơn từ 800K tặng sữa rửa mặt LOPOE",
-    "mac_dinh_chu_en": "Spend 800K, get a free LOPOE cleanser",
-    "nut": {
-      "chu": "Xem ›",
-      "chu_en": "View ›",
-      "den": "/deal?id=BAC-HOA-DON",
-      "kieu": "chinh"
-    }
+    "mac_dinh_chu": "Giáng sinh này, hẹn gặp bạn tại VIVE · Christmas Square, Union Square · 11/12 – 03/01",
+    "mac_dinh_chu_en": "This Christmas, meet us at VIVE · Christmas Square, Union Square · 11 Dec – 3 Jan",
+    "chu_ngan": "Hẹn gặp bạn tại VIVE · Christmas Square 11/12 – 03/01",
+    "chu_ngan_en": "See you at VIVE · Christmas Square, 11 Dec – 3 Jan"
   },
   "cua_hang": {
     "phu_de": "K-Beauty Experience",

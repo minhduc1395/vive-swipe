@@ -25,10 +25,12 @@ export const NutTrangChuSchema = z
 export type NutTrangChu = z.infer<typeof NutTrangChuSchema>;
 
 export const DaiThongBaoSchema = z.object({
-  deal_id: z.string().min(1),
+  deal_id: z.string().min(1).optional(),
   mac_dinh_chu: z.string().min(1),
   mac_dinh_chu_en: z.string().optional(),
-  nut: NutTrangChuSchema,
+  chu_ngan: z.string().min(1).optional(),
+  chu_ngan_en: z.string().optional(),
+  nut: NutTrangChuSchema.optional(),
 });
 
 export const CuaHangKhoiSchema = z.object({

@@ -35,6 +35,36 @@
   padding: 14px 20px;
 }
 
+/* Chữ dài từ 768px, chữ ngắn dưới 768px; 1 dòng gọn trên điện thoại */
+.tc-v3 .dai .dai-ngan {
+  display: inline;
+}
+
+.tc-v3 .dai .dai-dai {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .tc-v3 .dai {
+    font-size: 12px;
+    line-height: 20px;
+    padding: 8px 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (min-width: 768px) {
+  .tc-v3 .dai .dai-dai {
+    display: inline;
+  }
+
+  .tc-v3 .dai .dai-ngan {
+    display: none;
+  }
+}
+
 .tc-v3 .dai a,
 .tc-v3 .dai button {
   display: inline-flex;

@@ -114,13 +114,10 @@ export function TrangChuClient({
     return new Map<string, Deal>(deals.map((d) => [d.id, d]));
   }, [deals]);
 
-  // Chữ và số liệu lấy trực tiếp từ data/ (không gõ tay)
-  const km13 = dealsMap.get(cauHinh.dai_thong_bao.deal_id);
-  // en: dùng hook_en của deal nếu dữ liệu có, không thì câu mặc định bản en trong yaml (không hiện hook tiếng Việt)
-  const chuDaiKhuyenMai =
-    ngonNgu === "en"
-      ? (km13 as { hook_en?: string } | undefined)?.hook_en || cauHinh.dai_thong_bao.mac_dinh_chu
-      : km13?.hook || cauHinh.dai_thong_bao.mac_dinh_chu;
+  // Dải thông báo: chữ dài/ngắn lấy từ yaml (đã chọn bản vi/en), CSS đổi theo độ rộng
+  const dai = cauHinh.dai_thong_bao;
+  const chuDaiDai = dai.mac_dinh_chu;
+  const chuDaiNgan = dai.chu_ngan || dai.mac_dinh_chu;
 
   const km08 = dealsMap.get(cauHinh.qua_lopoe.deal_id);
   const mocDauKm08 = km08?.moc?.[0]?.tu ? dinhDangNgan(km08.moc[0].tu) : "";
@@ -346,21 +343,23 @@ export function TrangChuClient({
     <div ref={rootRef} className={daTaiAnhDuoi ? "tc-v3 co-serif" : "tc-v3"}>
       {/* Dải khuyến mãi trên cùng */}
       <div className="dai">
-        <span>{chuDaiKhuyenMai}. </span>
-        {cauHinh.dai_thong_bao.nut.sap_co || !cauHinh.dai_thong_bao.nut.den ? (
-          <button
-            type="button"
-            data-sap-co="true"
-            onClick={() => hienToast(t("sapRaMat"))}
-            className="cursor-pointer border-0 bg-transparent font-[inherit]"
-          >
-            {cauHinh.dai_thong_bao.nut.chu}
-          </button>
-        ) : (
-          <Link href={cauHinh.dai_thong_bao.nut.den} prefetch={false}>
-            {cauHinh.dai_thong_bao.nut.chu}
-          </Link>
-        )}
+        <span className="dai-dai">{chuDaiDai}</span>
+        <span className="dai-ngan">{chuDaiNgan}</span>
+        {dai.nut &&
+          (dai.nut.sap_co || !dai.nut.den ? (
+            <button
+              type="button"
+              data-sap-co="true"
+              onClick={() => hienToast(t("sapRaMat"))}
+              className="cursor-pointer border-0 bg-transparent font-[inherit]"
+            >
+              {dai.nut.chu}
+            </button>
+          ) : (
+            <Link href={dai.nut.den} prefetch={false}>
+              {dai.nut.chu}
+            </Link>
+          ))}
       </div>
 
       <main>
