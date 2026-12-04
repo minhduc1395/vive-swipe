@@ -84,6 +84,11 @@ export const XoayAnhSchema = z.object({
   than_mo: z.string().min(1).optional(),
   nap: z.string().min(1).optional(),
   co: z.string().min(1).optional(),
+  /**
+   * Bộ ảnh rút nắp v6b (DES 05/12 01:23, CHỜ BOD duyệt): `so` ảnh thân theo độ nhấc `<thu_muc>/ampoule-than-nhac-JJ.webp` (JJ = 01..so)
+   * + ảnh nắp ống thủy tinh trong. Bật khi `bat: true` hoặc URL có `?nhac=1`; `?nhac=0` tắt. Chỉ cảnh three.js (máy tính).
+   */
+  nhac: z.object({ bat: z.boolean().default(false), thu_muc: z.string().min(1), so: z.number().int().min(1), nap: z.string().min(1) }).optional(),
 });
 export type CauHinhXoayAnh = z.infer<typeof XoayAnhSchema>;
 export const CauHinhLopoe3DSchema = z.object({

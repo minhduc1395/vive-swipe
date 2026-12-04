@@ -204,3 +204,10 @@ xoay_anh:
   than_mo: /thu-nghiem/lopoe-3d/xoay/ampoule-than-mo.webp
   nap: /thu-nghiem/lopoe-3d/xoay/ampoule-nap.webp
   co: /thu-nghiem/lopoe-3d/xoay/ampoule-co.webp
+  # Bộ ảnh rút nắp v6b (DES 05/12 01:23, sửa theo BOD 00:30: ống là thủy tinh trong, lọ không đổi khi rút nắp). CHỜ BOD DUYỆT:
+  # xem trước ở /?nhac=1 (máy tính). BOD duyệt thì đặt bat: true và chụp lại khung điện thoại đoạn nhấc nắp (cảnh 0,43 – 0,525).
+  nhac:
+    bat: false
+    thu_muc: /thu-nghiem/lopoe-3d/xoay
+    so: 24
+    nap: /thu-nghiem/lopoe-3d/xoay/ampoule-nap-nhac.webp

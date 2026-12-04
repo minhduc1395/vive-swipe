@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { XoayAnhSchema, parseCauHinhLopoe3D } from "@/lib/thu-nghiem/lopoe-3d";
-import { anhXoay, khungXoay, tuTheAmp } from "@/components/cuon-3d/canh";
+import { anhNhac, anhXoay, khungNhac, khungXoay, tuTheAmp } from "@/components/cuon-3d/canh";
 
 /** #175: chuỗi 48 ảnh xoay thân ampoule (Cycles v5f) sau công tắc `xoay_anh` trong data/thu-nghiem/lopoe-3d.yaml */
 describe("#175 · ảnh xoay thân ampoule", () => {
@@ -12,7 +12,10 @@ describe("#175 · ảnh xoay thân ampoule", () => {
 
   it("yaml (#180): BẬT, đúng thư mục và số ảnh, đủ thân mở + nắp + cổ bản v6; các công tắc khác giữ TẮT", () => {
     const X = "/thu-nghiem/lopoe-3d/xoay";
-    expect(cfg.xoay_anh).toEqual({ bat: true, thu_muc: X, so: 48, than_mo: `${X}/ampoule-than-mo.webp`, nap: `${X}/ampoule-nap.webp`, co: `${X}/ampoule-co.webp` });
+    expect(cfg.xoay_anh).toEqual({
+      bat: true, thu_muc: X, so: 48, than_mo: `${X}/ampoule-than-mo.webp`, nap: `${X}/ampoule-nap.webp`, co: `${X}/ampoule-co.webp`,
+      nhac: { bat: false, thu_muc: X, so: 24, nap: `${X}/ampoule-nap-nhac.webp` },
+    });
     for (const f of [cfg.xoay_anh!.than_mo!, cfg.xoay_anh!.nap!, cfg.xoay_anh!.co!]) expect(fs.existsSync(pub(f)), f).toBe(true);
     expect(cfg.glb?.bat).toBe(false);
     expect(cfg.bot_nuoc?.bat).toBe(false);
@@ -53,5 +56,23 @@ describe("#175 · ảnh xoay thân ampoule", () => {
     const thay = new Set<number>();
     for (let p = 0.65; p <= 0.72; p += 0.0005) thay.add(khungXoay(tuTheAmp(p, false, false).ry, 48));
     expect(thay.size).toBe(48);
+  });
+
+  it("bộ rút nắp v6b (chờ BOD duyệt): công tắc nhac TẮT mặc định, đủ 24 ảnh thân + ảnh nắp trong public/", () => {
+    const nh = cfg.xoay_anh!.nhac!;
+    expect(nh.bat).toBe(false);
+    for (let j = 1; j <= nh.so; j++) expect(fs.existsSync(pub(anhNhac(nh.thu_muc, j))), anhNhac(nh.thu_muc, j)).toBe(true);
+    expect(anhNhac(nh.thu_muc, 1)).toBe("/thu-nghiem/lopoe-3d/xoay/ampoule-than-nhac-01.webp");
+    expect(anhNhac(nh.thu_muc, 24)).toBe("/thu-nghiem/lopoe-3d/xoay/ampoule-than-nhac-24.webp");
+    expect(fs.existsSync(pub(nh.nap))).toBe(true);
+  });
+
+  it("khungNhac: 0 khi đóng nắp, còn lại j = round(nhac × so) kẹp trong 1..so", () => {
+    expect(khungNhac(0, 24)).toBe(0);
+    expect(khungNhac(-0.1, 24)).toBe(0);
+    expect(khungNhac(0.001, 24)).toBe(1);
+    expect(khungNhac(0.5, 24)).toBe(12);
+    expect(khungNhac(0.99, 24)).toBe(24);
+    expect(khungNhac(1, 24)).toBe(24);
   });
 });
