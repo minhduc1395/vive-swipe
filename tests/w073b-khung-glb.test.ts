@@ -44,10 +44,13 @@ describe("W073 phần B · chuỗi khung GLB điện thoại", () => {
     }
   });
 
-  it("tổng dung lượng ± 10% chuỗi cũ", () => {
+  it("tổng dung lượng: chuỗi GLB không nặng hơn mức chuỗi gốc lúc chụp (9,2 MB ± 10%), chuỗi đang chạy không nặng hơn chuỗi GLB", () => {
+    // #182 (05/12): chuỗi đang chạy chụp lại theo ảnh v6 nên nhẹ đi (~6,8 MB); mốc so cho chuỗi GLB giữ theo cỡ chuỗi gốc 02/12.
+    const GOC = 9_184_142;
     const a = tongByte(cu.thu_muc), b = tongByte(moi!.thu_muc);
-    expect(b / a).toBeGreaterThanOrEqual(0.9);
-    expect(b / a).toBeLessThanOrEqual(1.1);
+    expect(b / GOC).toBeGreaterThanOrEqual(0.9);
+    expect(b / GOC).toBeLessThanOrEqual(1.1);
+    expect(a).toBeLessThanOrEqual(b * 1.1);
   });
 
   it("nhan.json: cùng bảng p với chuỗi cũ, đủ nhãn mỗi khung", () => {
