@@ -228,6 +228,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
   const bn = botNuoc && cfg.bot_nuoc ? cfg.bot_nuoc : null;
   // W073: chai ampoule 3D GLB (cảnh three.js, máy tính): bật bằng yaml (glb.bat) hoặc ?glb=1 (xem trước, đọc phía client)
   const [glb, setGlb] = useState(!!cfg.glb?.bat);
+  // #175: thân ampoule là chuỗi ảnh xoay dựng sẵn (cảnh three.js, máy tính): bật bằng yaml (xoay_anh.bat) hoặc ?xoay=1 (đọc phía client)
+  const [xoay, setXoay] = useState(!!cfg.xoay_anh?.bat);
   // W073 phần B: ?fps=1 hiện số khung/giây ở góc (đo hiệu năng); chữ ghi bằng textContent, không phải chữ cho khách
   const oFps = useRef<HTMLDivElement>(null);
   const [hienFps, setHienFps] = useState(false);
@@ -244,8 +246,9 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     setCheDo(giam ? "tinh" : dungKhung ? "khung" : coWebGL ? "3d" : "tinh");
     if (cfg.bot_nuoc && (cfg.bot_nuoc.bat || thamSo.get("bot-nuoc") === "1")) setBotNuoc(true);
     if (cfg.glb && (cfg.glb.bat || thamSo.get("glb") === "1")) setGlb(true);
+    if (cfg.xoay_anh && (cfg.xoay_anh.bat || thamSo.get("xoay") === "1")) setXoay(true);
     if (thamSo.has("fps")) setHienFps(true);
-  }, [cfg.khung_dien_thoai, cfg.bot_nuoc, cfg.glb]);
+  }, [cfg.khung_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh]);
 
   // W073 phần B: đếm khung trình duyệt thật vẽ (rAF), số trung bình mỗi 0,5 giây + khung lâu nhất; ghi window.__lopoeFps cho e2e
   useEffect(() => {
@@ -678,6 +681,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
           anHatAmp: botNuoc,
           // W073: chỉ cảnh three.js (máy tính, hoặc ?ba-chieu) dùng GLB; điện thoại chạy chuỗi ảnh khung (chuỗi GLB chụp sẵn) nên không tải GLB
           glb: glb && cfg.glb ? { ampoule: cfg.glb.ampoule, srm: cfg.glb.srm, kem: cfg.glb.kem } : undefined,
+          // #175: chỉ cảnh three.js dùng chuỗi ảnh xoay; điện thoại (chuỗi khung) không tải
+          xoay: xoay && cfg.xoay_anh ? { thuMuc: cfg.xoay_anh.thu_muc, so: cfg.xoay_anh.so } : undefined,
           onSanSang: () => { sanSangVe = true; setDaTai(true); },
         });
         p = tienTrinh();
@@ -685,11 +690,13 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       });
     };
     // W073: GLB + Draco chỉ tải khi khách đã cuộn (scrollY > 0) và khối cách khung nhìn ≤ 1 màn; mở trang mà chưa cuộn thì không tải
-    let ganGlb = false, daNapGlb = !glb;
+    // #175: 47 ảnh xoay còn lại nạp cùng chỗ, cùng điều kiện
+    let ganGlb = false, daNapGlb = !glb && !xoay;
     const thuNapGlb = () => {
       if (daNapGlb || !canh || !ganGlb || scrollY <= 0) return;
       daNapGlb = true;
       canh.napGlb();
+      canh.napXoay();
       ioGlb?.disconnect();
       removeEventListener("scroll", thuNapGlb);
     };
@@ -739,7 +746,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       removeEventListener("resize", doiCo);
       canh?.huy();
     };
-  }, [cheDo, cfg, botNuoc, glb]);
+  }, [cheDo, cfg, botNuoc, glb, xoay]);
 
   if (cheDo === "tinh") return <BanTinh cfg={cfg} id={id} botNuoc={bn} veNut={veNut} />;
   const nutKet = cfg.khoi.find((k) => k.id === "ket")?.nut ?? [];
