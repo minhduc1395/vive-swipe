@@ -101,6 +101,15 @@ export interface TaiSan { ampoule_than: string; ampoule_nap: string; ampoule_co:
 /** W073: đường dẫn GLB (null = giữ ảnh phẳng). Chỉ nạp khi gọi canh.napGlb() (CuonLopoe3D gọi khi khách đã cuộn tới gần khối). */
 export interface TaiSanGlb { ampoule: string | null; srm: string | null; kem: string | null }
 export interface ViTriNhan { x: number; y: number; o: number }
+/** #175: chuỗi ảnh xoay thân ampoule (thu_muc, so ảnh). Ảnh 0 dùng ngay; còn lại chỉ nạp khi gọi canh.napXoay(). */
+export interface TaiSanXoay { thuMuc: string; so: number }
+/** #175: khung ảnh xoay theo góc ry (rad): k = round((ry mod 2π) / 2π × so) mod so. */
+export const khungXoay = (ry: number, so: number) => {
+  const vong = ((ry % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return Math.round((vong / (Math.PI * 2)) * so) % so;
+};
+/** #175: đường dẫn ảnh xoay thứ i: <thuMuc>/ampoule-than-AAAA.webp, AAAA = góc × 10 (4 chữ số). */
+export const anhXoay = (thuMuc: string, i: number, so: number) => `${thuMuc}/ampoule-than-${String(Math.round((i * 3600) / so)).padStart(4, "0")}.webp`;
 
 export interface Canh {
   /** mieng: miệng chai ampoule trên màn hình (px); chai: hộp bao chai ampoule (px), cho đoạn bọt nước (W072). */
@@ -109,11 +118,13 @@ export interface Canh {
   huy: () => void;
   /** W073: bắt đầu nạp GLB (gọi nhiều lần chỉ nạp 1 lần; không có opts.glb thì không làm gì). */
   napGlb: () => void;
+  /** #175: bắt đầu nạp các ảnh xoay còn lại (gọi nhiều lần chỉ nạp 1 lần; không có opts.xoay thì không làm gì). */
+  napXoay: () => void;
 }
 
 export function taoCanh(
   canvas: HTMLCanvasElement,
-  opts: { taiSan: TaiSan; hatSrm: LoaiHat[]; hatAmp: LoaiHat[]; anhHat?: Partial<Record<LoaiHat, string>>; so1: string; hienSo1?: boolean; giamChuyenDong: boolean; thoiGianTheoP?: boolean; tiLeDiemAnh?: number; anHatAmp?: boolean; glb?: TaiSanGlb; onSanSang?: () => void },
+  opts: { taiSan: TaiSan; hatSrm: LoaiHat[]; hatAmp: LoaiHat[]; anhHat?: Partial<Record<LoaiHat, string>>; so1: string; hienSo1?: boolean; giamChuyenDong: boolean; thoiGianTheoP?: boolean; tiLeDiemAnh?: number; anHatAmp?: boolean; glb?: TaiSanGlb; xoay?: TaiSanXoay; onSanSang?: () => void },
 ): Canh {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const dt0 = window.innerWidth < 768;
@@ -209,6 +220,12 @@ export function taoCanh(
   let caoAmpDong = CAO; // chiều cao chai ảnh khi đóng nắp (thân + phần nắp trên miệng): mô hình GLB chia tỷ lệ theo số này
   const anhAmp: THREE.Mesh[] = []; // 3 ảnh phẳng của chai (thân, cổ, nắp): bỏ khi mô hình GLB nạp xong
   let chaiGlb: ChaiGlb | null = null;
+  // #175: chuỗi ảnh xoay thân ampoule (null = tắt). anh[i]: texture đã nạp xong (nạp 1 lần, đổi material.map khi vẽ).
+  const xoay = opts.xoay ? { ...opts.xoay, anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null), daNap: 0, hien: 0, than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null } : null;
+  const ghiXoay = (k: number | null) => {
+    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, daNap: xoay ? xoay.daNap : 0 };
+  };
+  ghiXoay(xoay ? 0 : null);
   const caoCoChai = (CAO / 989) * 92; // cổ chai nhô lên (ảnh ampoule-co: 92px), cùng đơn vị DV
   const longMat = () => new THREE.MeshPhysicalMaterial({ color: 0x86afe6, roughness: 0.15, clearcoat: 0.8, envMapIntensity: 1.1, transparent: true, opacity: 0.85, depthWrite: false });
   {
@@ -219,7 +236,10 @@ export function taoCanh(
     caoThanAmp = caoThan;
     caoAmpDong = caoThan + dayCoNap;
     const taiAnh = (url: string) => { const t = tai.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    const than = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoThan), new THREE.MeshBasicMaterial({ map: taiAnh(opts.taiSan.ampoule_than), transparent: true, toneMapped: false, depthWrite: false }));
+    // #175: bật ảnh xoay thì ảnh 0000 (mặt trước, cùng khung và điểm chân) thay ảnh thân cũ ngay từ đầu
+    const anhThan = xoay ? anhXoay(xoay.thuMuc, 0, xoay.so) : opts.taiSan.ampoule_than;
+    const than = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoThan), new THREE.MeshBasicMaterial({ map: taiAnh(anhThan), transparent: true, toneMapped: false, depthWrite: false }));
+    if (xoay) { xoay.anh[0] = than.material.map; xoay.daNap = 1; xoay.than = than; }
     than.position.y = -CAO / 2 + caoThan / 2;
     than.renderOrder = 2;
     ampG.add(than);
@@ -261,7 +281,32 @@ export function taoCanh(
   }
 
   // W073: mô hình 3D GLB thay ảnh phẳng (sau công tắc). Trong lúc nạp hoặc nạp lỗi: giữ ảnh phẳng như cũ.
-  let daHuy = false, daGoiNap = false;
+  let daHuy = false, daGoiNap = false, daGoiNapXoay = false;
+  // #175: nạp lười các ảnh xoay còn lại (loader riêng để không gọi lại onSanSang của loader chung)
+  const napXoay = () => {
+    if (!xoay || daGoiNapXoay || daHuy) return;
+    daGoiNapXoay = true;
+    const taiXoay = new THREE.TextureLoader(new THREE.LoadingManager());
+    for (let i = 1; i < xoay.so; i++) {
+      taiXoay.load(anhXoay(xoay.thuMuc, i, xoay.so), (t) => {
+        if (daHuy || !xoay.than) { t.dispose(); return; }
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        renderer.initTexture(t); // đưa lên GPU ngay khi nạp, không để lần đổi map đầu tiên bị khựng
+        xoay.anh[i] = t;
+        xoay.daNap++;
+      }, undefined, () => console.warn("[lopoe-3d] rotation frame failed", i));
+    }
+  };
+  /** #175: khung đã nạp gần k nhất (theo vòng tròn); chưa nạp thì giữ khung gần nhất đã có. */
+  const khungGanNhat = (k: number) => {
+    if (!xoay) return 0;
+    for (let d = 0; d <= xoay.so / 2; d++) {
+      if (xoay.anh[(k + d) % xoay.so]) return (k + d) % xoay.so;
+      if (xoay.anh[(k - d + xoay.so) % xoay.so]) return (k - d + xoay.so) % xoay.so;
+    }
+    return xoay.hien;
+  };
   const napGlb = () => {
     const glb = opts.glb;
     if (daGoiNap || daHuy || !glb || !(glb.ampoule || glb.srm || glb.kem)) return;
@@ -289,6 +334,7 @@ export function taoCanh(
           a.geometry.dispose();
         }
         anhAmp.length = 0;
+        if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.anh.fill(null); xoay.than = null; } // #175: thân ảnh đã gỡ, bỏ luôn chuỗi xoay
         NAP.nhom?.removeFromParent();
         ampG.add(c.than, c.nap);
         NAP.nhom = c.nap;
@@ -501,7 +547,15 @@ export function taoCanh(
       const tho = opts.giamChuyenDong || dienThoai ? 0 : Math.sin(time * 0.0011 + (k === "amp" ? 1 : k === "kem" ? 2 : 0)) * 0.035;
       g.position.set(s.x * nuaW, s.y * nuaH + tho, s.z);
       g.scale.setScalar(s.s);
-      g.rotation.set(0, kep(s.ry, -0.32, 0.32), s.rz);
+      // #175: bật ảnh xoay (và thân còn là ảnh) thì chai ampoule không xoay mặt phẳng: đổi ảnh thân theo góc ry
+      const xoayAnh = k === "amp" && !!xoay?.than;
+      g.rotation.set(0, xoayAnh ? 0 : kep(s.ry, -0.32, 0.32), s.rz);
+      if (xoayAnh) {
+        const kx = khungXoay(s.ry, xoay!.so), i = khungGanNhat(kx), map = xoay!.anh[i];
+        if (map && xoay!.than!.material.map !== map) xoay!.than!.material.map = map;
+        xoay!.hien = i;
+        ghiXoay(kx);
+      }
       datMo(g, s.o);
       if (SP[k].bong) SP[k].bong!.visible = Math.abs(s.rz) < 0.35;
       g.updateMatrixWorld();
@@ -678,10 +732,11 @@ export function taoCanh(
       o.geometry?.dispose?.();
       for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose?.(); m.dispose?.(); }
     });
+    if (xoay) for (const t of xoay.anh) t?.dispose();
     envTex?.dispose();
     (studioPmrem ?? pmrem).dispose();
     renderer.dispose();
   };
 
-  return { ve, doiCo, huy, napGlb };
+  return { ve, doiCo, huy, napGlb, napXoay };
 }

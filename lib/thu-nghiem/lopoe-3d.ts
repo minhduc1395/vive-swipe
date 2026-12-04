@@ -72,6 +72,16 @@ export const GlbSchema = z.object({
   khung_dien_thoai: KhungDienThoaiSchema.optional(),
 });
 export type CauHinhGlb = z.infer<typeof GlbSchema>;
+/**
+ * #175: thân chai ampoule là chuỗi `so` ảnh xoay dựng sẵn (Cycles v5f, DES 04/12) thay xoay mặt phẳng, máy tính (cảnh three.js).
+ * Bật khi `bat: true` hoặc URL có `?xoay=1`. Ảnh `<thu_muc>/ampoule-than-AAAA.webp`, AAAA = góc × 10 (0000 = mặt trước).
+ */
+export const XoayAnhSchema = z.object({
+  bat: z.boolean().default(false),
+  thu_muc: z.string().min(1),
+  so: z.number().int().min(2),
+});
+export type CauHinhXoayAnh = z.infer<typeof XoayAnhSchema>;
 export const CauHinhLopoe3DSchema = z.object({
   hien_cho_duyet: z.boolean().default(false),
   tai_san: z.object({ ampoule_than: z.string(), ampoule_nap: z.string(), ampoule_co: z.string(), giot: z.string(), sua_rua_mat: z.string(), kem_duong: z.string() }),
@@ -84,6 +94,7 @@ export const CauHinhLopoe3DSchema = z.object({
   so_1_en: z.string().optional(),
   bot_nuoc: BotNuocSchema.optional(),
   glb: GlbSchema.optional(),
+  xoay_anh: XoayAnhSchema.optional(),
   khung_dien_thoai: KhungDienThoaiSchema.optional(),
 });
 export type KhoiChu3D = z.infer<typeof KhoiChu3DSchema>;
