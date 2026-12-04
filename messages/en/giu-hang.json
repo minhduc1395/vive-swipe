@@ -43,6 +43,7 @@
       "gio_trong": "Your cart is empty. Please add products before reserving.",
       "gioi_han": "Each phone number can hold up to 3 codes at the booth at a time. Please pick up your earlier reservations or wait for them to expire.",
       "khong_hop_le": "There are no valid products in your cart.",
+      "tam_dung": "Reservations are paused. See you at VIVE · Christmas Square, Level LL2 Union Square from 11 Dec.",
       "he_thong": "We could not complete your reservation due to a system error. Please try again in a few minutes or come to the booth for help."
     }
   },
@@ -82,5 +83,8 @@
     "tieuDe": "Pick up reservation {ma} at VIVE Pop-up",
     "moTa": "Reservation code: {ma}\\nEstimated total: {tong}\\nAddress: LL2 Union Square, 171 Dong Khoi",
     "diaDiem": "VIVE | K-Beauty Experience, Level LL2, Union Square, 171 Dong Khoi"
+  },
+  "tamDung": {
+    "thongBao": "Reservations are paused. See you at VIVE · Christmas Square, Level LL2 Union Square from 11 Dec."
   }
 }

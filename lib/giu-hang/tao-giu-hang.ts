@@ -16,6 +16,7 @@ import {
   luuDonGiuHang,
   LoiKhoGiuHang,
 } from "./kho-giu-hang";
+import { dangTamDungGiuHang } from "./tam-dung";
 import type {
   DonGiuHangChiTiet,
   DongGiuHangXacNhan,
@@ -120,6 +121,15 @@ export async function xuLyTaoGiuHang(
   input: ThongTinDatGiuHangInput,
 ): Promise<KetQuaTaoGiuHang> {
   const { ten, sdt, email, ngayDen, dongYChinhSach, gio, khachId } = input;
+
+  // 0. #177: booth đang đóng thì không tạo đơn, không ghi Supabase (kể cả khi gọi thẳng hành động này)
+  if (dangTamDungGiuHang()) {
+    return {
+      ok: false,
+      loi: "Giữ hàng tạm dừng. Hẹn gặp bạn tại VIVE · Christmas Square, Tầng LL2 Union Square từ 11/12.",
+      maLoi: "tam_dung",
+    };
+  }
 
   // 1. Kiểm tra chính sách
   if (!dongYChinhSach) {

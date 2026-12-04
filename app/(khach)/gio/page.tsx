@@ -5,6 +5,7 @@ import { lopNut } from "@/components/ui/Nut";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { useTamDungGiuHang } from "@/lib/giu-hang/dung-tam-dung";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import { dinhDangGia } from "@/lib/dinh-dang";
 import { dichQua, dieuKienDeal, tenDeal } from "@/lib/deals/ngon-ngu";
@@ -56,6 +57,9 @@ function AnhHoacChu({
 
 export default function TrangGio() {
   const t = useTranslations("deal");
+  const tGiuHang = useTranslations("giu-hang");
+  // #177: booth đóng thì không dẫn tới form giữ hàng, hiện dòng hẹn gặp (null = chưa biết, trước khi hydrate)
+  const tamDungGiuHang = useTamDungGiuHang();
   const nn = useLocale();
   const { sanPham, deals, timSanPham } = useDuLieu();
   const g = (so: number) => dinhDangGia(so, nn);
@@ -590,23 +594,33 @@ export default function TrangGio() {
             </section>
 
             {/* 4. Nút Giữ hàng tại booth */}
-            <div className="flex flex-col gap-2 items-center pt-2">
-              <Link
-                href="/giu-hang"
-                onClick={() =>
-                  ghiSuKien("bat_dau_giu_hang", {
-                    so_luong: tongSoLuongGio,
-                    tong_tam_tinh: ketQua.tong_tam_tinh,
-                  })
-                }
-                className={lopNut("dam","lon",true) + " h-14 text-[17px] shadow-sm"}
+            {tamDungGiuHang ? (
+              <p
+                role="status"
+                data-tam-dung-giu-hang
+                className="m-0 mt-2 rounded-[18px] bg-kem px-4 py-4 text-center text-[15px] leading-[1.5] font-medium text-den"
               >
-                {t("gio.giuHang")}
-              </Link>
-              <span className="text-[12px] text-xam text-center">
-                {t("gio.diaChiBooth")}
-              </span>
-            </div>
+                {tGiuHang("tamDung.thongBao")}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2 items-center pt-2">
+                <Link
+                  href="/giu-hang"
+                  onClick={() =>
+                    ghiSuKien("bat_dau_giu_hang", {
+                      so_luong: tongSoLuongGio,
+                      tong_tam_tinh: ketQua.tong_tam_tinh,
+                    })
+                  }
+                  className={lopNut("dam","lon",true) + " h-14 text-[17px] shadow-sm"}
+                >
+                  {t("gio.giuHang")}
+                </Link>
+                <span className="text-[12px] text-xam text-center">
+                  {t("gio.diaChiBooth")}
+                </span>
+              </div>
+            )}
           </div>
             </div>
           </div>

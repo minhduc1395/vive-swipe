@@ -1,9 +1,11 @@
 import yaml from "js-yaml";
 import { z } from "zod";
 import {
+  CauHinhGiuHangSchema,
   DealSchema,
   DoanhNghiepSchema,
   SanPhamSchema,
+  type CauHinhGiuHang,
   type Deal,
   type DoanhNghiep,
   type SanPham,
@@ -298,6 +300,22 @@ export function parseDoanhNghiepYaml(yamlText: string): DoanhNghiep {
     throw new Error(`YAML doanh-nghiep: ${dinhDangLoiZod(ketQua.error)}`);
   }
 
+  return ketQua.data;
+}
+
+/** #177: đọc và kiểm tra data/giu-hang.yaml (cấu hình tạm dừng giữ hàng). */
+export function parseGiuHangYaml(yamlText: string): CauHinhGiuHang {
+  let taiLieu: unknown;
+  try {
+    taiLieu = yaml.load(yamlText, { schema: yaml.JSON_SCHEMA });
+  } catch (err) {
+    const chiTiet = err instanceof Error ? err.message : String(err);
+    throw new Error(`YAML giu-hang sai cú pháp: ${chiTiet}`);
+  }
+  const ketQua = CauHinhGiuHangSchema.safeParse(taiLieu ?? {});
+  if (!ketQua.success) {
+    throw new Error(`YAML giu-hang: ${dinhDangLoiZod(ketQua.error)}`);
+  }
   return ketQua.data;
 }
 

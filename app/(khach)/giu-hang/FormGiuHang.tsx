@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useTamDungGiuHang } from "@/lib/giu-hang/dung-tam-dung";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import { dinhDangGia, dinhDangNgayNgan, dinhDangTien } from "@/lib/dinh-dang";
 import { tinhGio } from "@/lib/deals/gio-hang";
@@ -29,6 +30,8 @@ export function FormGiuHang({ gioBanDau }: Props) {
   const ngonNgu = useLocale();
   const t = useTranslations("giu-hang");
   const { sanPham, deals, daSanSang } = useDuLieu();
+  // #177: booth đóng thì không hiện form tạo đơn (null = chưa biết, trước khi hydrate)
+  const tamDung = useTamDungGiuHang();
 
   const [mounted, setMounted] = useState(false);
   const [gio, setGio] = useState<ItemGioHang[]>(gioBanDau || []);
@@ -85,6 +88,23 @@ export function FormGiuHang({ gioBanDau }: Props) {
         <div className="h-[50px] rounded-[14px] bg-kem/40" />
         <div className="h-[50px] rounded-[14px] bg-kem/40" />
         <div className="h-[54px] rounded-full bg-kem/70" />
+      </div>
+    );
+  }
+
+  if (tamDung) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+        <p
+          role="status"
+          data-tam-dung-giu-hang
+          className="m-0 rounded-[18px] bg-kem px-5 py-5 text-[16px] leading-[1.5] font-medium text-den max-w-[420px]"
+        >
+          {t("tamDung.thongBao")}
+        </p>
+        <Link href="/gio" className={lopNut("phu", "vua") + " mt-5"}>
+          {t("chung.quayLai")}
+        </Link>
       </div>
     );
   }
