@@ -6,8 +6,9 @@ import { parseCauHinhLopoe3D } from "../../lib/thu-nghiem/lopoe-3d";
 import { MOC_CANH_AMP, pTuCanh } from "../../components/cuon-3d/phat-khung";
 
 /**
- * #175 (W077): thân chai ampoule là chuỗi 48 ảnh xoay dựng sẵn (Cycles v5f) thay xoay mặt phẳng, máy tính,
- * sau công tắc `xoay_anh` (mặc định tắt) / `?xoay=1`. Ảnh 0000 dùng ngay, 47 ảnh còn lại nạp lười cùng chỗ GLB.
+ * #175 (W077): thân chai ampoule là chuỗi 48 ảnh xoay dựng sẵn thay xoay mặt phẳng, máy tính. Ảnh 0000 dùng ngay, 47 ảnh còn lại nạp lười cùng chỗ GLB.
+ * #180 (BOD 05/12): bộ ảnh v6, công tắc `xoay_anh` BẬT mặc định (`?xoay=0` tắt); nắp nhấc thì thân đổi sang ảnh mở nắp (không thấy 2 ống);
+ * tuýp sữa rửa mặt, kem không xoay tấm ảnh quanh trục Y.
  * Không assert ngưỡng fps (GPU phần mềm trên CI, theo #169).
  */
 const cfg = parseCauHinhLopoe3D(fs.readFileSync(path.join(process.cwd(), "data/thu-nghiem/lopoe-3d.yaml"), "utf8"));
@@ -15,7 +16,9 @@ const LA_XOAY = /\/thu-nghiem\/lopoe-3d\/xoay\//;
 const AMP = cfg.khoi.find((k) => k.id === "amp-thanh-phan");
 /** Tiến trình cuộn ứng với tiến trình cảnh (cảnh giữ mốc gốc, yaml nới đoạn 4 hoạt chất) */
 const pCuon = (pc: number) => pTuCanh(pc, AMP?.a ?? MOC_CANH_AMP.a, AMP?.b ?? MOC_CANH_AMP.b);
-type Xoay = { bat: boolean; k: number | null; daNap: number };
+type Xoay = { bat: boolean; k: number | null; daNap: number; mo: boolean; ry: { srm: number; amp: number; kem: number } };
+/** #180: ngoài 48 khung còn thân mở nắp, nắp, cổ chai bản v6 (nạp cùng lúc khung 0000) */
+const NAP_NGAY = /ampoule-(than-0000|than-mo|nap|co)\.webp/;
 const docXoay = (page: Page) => page.evaluate(() => (window as unknown as { __lopoeXoay?: Xoay }).__lopoeXoay ?? null);
 
 async function trangMayTinh(browser: Browser) {
@@ -60,13 +63,13 @@ async function denP(page: Page, p: number) {
 
 const coBanDinh = async (page: Page) => (await page.locator("#lopoe canvas").count()) > 0;
 
-test.describe("#175 · Ampoule LOPOE: chuỗi 48 ảnh xoay sau công tắc", () => {
+test.describe("#175 #180 · Ampoule LOPOE: chuỗi 48 ảnh xoay", () => {
   test.beforeEach(() => test.setTimeout(180_000));
 
-  test("mặc định (công tắc tắt, không ?xoay): cuộn qua cả khối không tải ảnh nào trong xoay/", async ({ browser }) => {
+  test("?xoay=0 (tắt để so bản cũ): cuộn qua cả khối không tải ảnh nào trong xoay/", async ({ browser }) => {
     const page = await trangMayTinh(browser);
     const ds = batRequestXoay(page);
-    await moTrang(page, "/");
+    await moTrang(page, "/?xoay=0");
     if (await coBanDinh(page)) {
       for (const pc of [0.02, 0.45, 0.66, 0.69, 0.71, 0.97]) {
         await denP(page, pCuon(pc));
@@ -79,22 +82,39 @@ test.describe("#175 · Ampoule LOPOE: chuỗi 48 ảnh xoay sau công tắc", ()
     await page.context().close();
   });
 
-  test("?xoay=1 máy tính 1440: ảnh 0000 dùng ngay, 47 ảnh nạp lười, cuộn qua đoạn chai xoay thì k đổi ≥ 3 giá trị, không lỗi console", async ({ browser }) => {
+  test("mặc định máy tính 1440: ảnh 0000 dùng ngay, 47 ảnh nạp lười, chai xoay thì k đổi ≥ 3 giá trị, nhấc nắp thì thân mở, 2 tuýp không xoay phẳng, không lỗi console", async ({ browser }) => {
     const page = await trangMayTinh(browser);
     const ds = batRequestXoay(page);
     const loi = batLoi(page);
-    await moTrang(page, "/?xoay=1");
+    await moTrang(page, "/");
     if (!(await coBanDinh(page))) return; // không WebGL: bản tĩnh
 
     // Chưa cuộn tới khối: chỉ (nhiều nhất) ảnh 0000, chưa nạp 47 ảnh còn lại
     await page.waitForTimeout(5000);
-    expect(ds.filter((u) => !/ampoule-than-0000\.webp/.test(u)), "ảnh xoay nạp khi chưa cuộn gần khối").toEqual([]);
+    expect(ds.filter((u) => !NAP_NGAY.test(u)), "ảnh xoay nạp khi chưa cuộn gần khối").toEqual([]);
 
     await denP(page, pCuon(0.02));
     await expect.poll(async () => (await docXoay(page))?.bat ?? false, { timeout: 60_000 }).toBe(true);
     expect(ds.some((u) => /ampoule-than-0000\.webp/.test(u))).toBe(true);
     await expect.poll(async () => (await docXoay(page))?.daNap ?? 0, { timeout: 60_000 }).toBe(cfg.xoay_anh!.so);
-    expect(new Set(ds).size).toBe(cfg.xoay_anh!.so);
+    expect(new Set(ds.filter((u) => /ampoule-than-\d{4}\.webp/.test(u))).size).toBe(cfg.xoay_anh!.so);
+    for (const f of [cfg.xoay_anh!.than_mo!, cfg.xoay_anh!.nap!, cfg.xoay_anh!.co!]) expect(ds.some((u) => u.endsWith(f)), f).toBe(true);
+
+    // #180: 2 tuýp còn là ảnh phẳng thì không xoay tấm ảnh quanh trục Y (trước đây bị kẹp ±0,32 rad: nhãn bóp, mép xiên)
+    for (const pc of [0.11, 0.15, 0.33]) {
+      await denP(page, pCuon(pc));
+      await page.waitForTimeout(400);
+      const x = await docXoay(page);
+      expect(x?.ry.srm, `ry tuýp sữa rửa mặt tại ${pc}`).toBe(0);
+      expect(x?.ry.kem, `ry tuýp kem tại ${pc}`).toBe(0);
+      expect(x?.ry.amp, `ry chai ampoule tại ${pc}`).toBe(0);
+    }
+
+    // #180: nắp đang nhấc (cảnh 0,43 → 0,525) thì thân là ảnh mở nắp; nắp đóng thì quay lại chuỗi khung
+    await denP(page, pCuon(0.47));
+    await expect.poll(async () => (await docXoay(page))?.mo ?? false, { timeout: 10_000 }).toBe(true);
+    await denP(page, pCuon(0.56));
+    await expect.poll(async () => (await docXoay(page))?.mo ?? true, { timeout: 10_000 }).toBe(false);
 
     // Đoạn chai xoay 1 vòng (cảnh 0,65 → 0,72): k đổi qua nhiều giá trị
     const thay = new Set<number>();
@@ -110,10 +130,10 @@ test.describe("#175 · Ampoule LOPOE: chuỗi 48 ảnh xoay sau công tắc", ()
     await page.context().close();
   });
 
-  test("điện thoại 390×844 với ?xoay=1: vẫn chuỗi khung cũ, không tải ảnh xoay", async ({ page }) => {
+  test("điện thoại 390×844: chạy chuỗi khung chụp sẵn, không tải ảnh xoay", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const ds = batRequestXoay(page);
-    await moTrang(page, "/?xoay=1");
+    await moTrang(page, "/");
     if (!(await coBanDinh(page))) return;
     for (const pc of [0.02, 0.66, 0.7, 0.97]) {
       await denP(page, pCuon(pc));

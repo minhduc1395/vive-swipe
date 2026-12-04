@@ -192,10 +192,14 @@ glb:
     vp_rong: 390
     vp_cao: 844
     nhan: /thu-nghiem/lopoe-khung-glb/nhan.json
-# #175 (BOD 04/12 13:36): thân chai ampoule là chuỗi 48 ảnh xoay dựng sẵn (Cycles v5f, DES 04/12 14:59) thay xoay mặt phẳng.
-# Chỉ máy tính (cảnh three.js); điện thoại vẫn chuỗi khung cũ. Công tắc mặc định TẮT; xem trước bằng ?xoay=1.
+# #175 (BOD 04/12 13:36): thân chai ampoule là chuỗi 48 ảnh xoay dựng sẵn thay xoay mặt phẳng.
+# #180 (BOD 05/12): bộ ảnh v6 (DES 05/12 00:19, BOD duyệt phần đóng nắp 00:30), BẬT cho khách; ?xoay=0 tắt để so với bản cũ.
 # Ảnh: <thu_muc>/ampoule-than-AAAA.webp, AAAA = góc × 10 (0000 = mặt trước, cách 360/so độ). Ảnh 0000 thay ampoule_than ngay, còn lại nạp lười.
+# than_mo: thân mở nắp (không ống) dùng khi nắp đang nhấc; nap, co: nắp và cổ chai cùng bộ v6. Phần rút nắp DES còn sửa: có bản mới thì thay file cùng tên.
 xoay_anh:
-  bat: false
+  bat: true
   thu_muc: /thu-nghiem/lopoe-3d/xoay
   so: 48
+  than_mo: /thu-nghiem/lopoe-3d/xoay/ampoule-than-mo.webp
+  nap: /thu-nghiem/lopoe-3d/xoay/ampoule-nap.webp
+  co: /thu-nghiem/lopoe-3d/xoay/ampoule-co.webp
