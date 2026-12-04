@@ -35,3 +35,5 @@ Trang chủ và landing: khối mở đầu, khối LOPOE cuộn 3D, lưới com
 
 ## Việc đang mở (không giao job trùng)
 - 2026-11-21 W064: bật chuỗi ảnh LOPOE trên điện thoại ở trang chủ (CĐT giữ cách này). Landing `/new-arrival` dùng `CuonLopoe3D` khi chiến dịch có `cuon_3d: lopoe`; khối "Đủ bộ, đỡ tốn." chạy kiểu phẳng (`phang`).
+- 2026-12-05 (#178, BOD 04/12): dòng booth đổi sang đợt 2 "Christmas Square · 11/12 – 03/01" (EN "11 Dec – 3 Jan") ở `data/chien-dich/*.yaml` (`ngay_cuoi`) và `messages/{vi,en}/trang-chu.json` (`ngayCuoi`). Không đổi giá, deal, khối `#qua-lopoe`. Test: `tests/w178-booth-dot-2.test.ts`.
+- 2026-12-05 (#182): chuỗi 799 khung điện thoại chụp lại theo ảnh v6; `chup.mjs` đổi tiến trình cảnh sang tiến trình cuộn (`pTuCanh`) trước khi ghim `window.__p`; `nhan.json` có lại độ lệch nhãn 40/46px (bản 02/12 thiếu nên nhãn đè biểu tượng).
