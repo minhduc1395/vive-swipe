@@ -331,8 +331,14 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
   const vw = renderState?.vw ?? 390;
   const hiddenPastShelf = vuot > vh * 1.2;
 
-  const tiltX = reducedMotion || isTouch ? 0 : -mousePos.y * 5;
-  const tiltY = reducedMotion || isTouch ? 0 : mousePos.x * 8;
+  // #181 (BOD 05/12: "như cắt ra từ một hình phẳng"): không nghiêng cả sân khấu ảnh phẳng trong không gian 3D nữa
+  // (perspective + rotateX/rotateY làm lộ mặt phẳng). Di chuột thì từng sản phẩm trượt nhẹ theo lớp: vật to (gần) trượt nhiều hơn.
+  const truotTheoChuot = !reducedMotion && !isTouch;
+  const truot = (bodyH: number) => {
+    if (!truotTheoChuot) return { x: 0, y: 0 };
+    const sau = lerp(4, 10, clamp(bodyH / (vh * 0.6), 0, 1));
+    return { x: -mousePos.x * sau, y: -mousePos.y * sau * 0.6 };
+  };
   const ssrHeroItem =
     !renderState && cacCanh[0]?.vatThe
       ? layVatTheTheoCheDo(cacCanh[0].vatThe, "doc").find((v) => v.an !== 1 && v.anh) ?? null
@@ -360,7 +366,6 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
           overflow: "hidden",
           visibility: hiddenPastShelf ? "hidden" : "visible",
           opacity: mounted || !renderState ? 1 : 0,
-          perspective: !reducedMotion && !isTouch ? "1200px" : undefined,
           transition: "none",
         }}
       >
@@ -385,12 +390,7 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
         <div
           className="relative w-full h-full"
           style={{
-            transform: `${
-              !reducedMotion && !isTouch
-                ? `rotateX(${tiltX}deg) rotateY(${tiltY}deg) `
-                : ""
-            }translateY(${(-vuot).toFixed(1)}px)`,
-            transformStyle: !reducedMotion && !isTouch ? "preserve-3d" : undefined,
+            transform: `translateY(${(-vuot).toFixed(1)}px)`,
           }}
         >
           {ssrHeroItem && (
@@ -412,6 +412,7 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
           {renderState?.items.map(({ item, dat }) => {
             const opacity = clamp(1 - dat.an, 0, 1);
             const showDroplet = cheDo === "ngang" && dat.mo > 0.9;
+            const tr = truot(dat.bodyH);
 
             return (
               <div
@@ -424,9 +425,10 @@ export function LandingStage3D({ cacCanh }: LandingStage3DProps) {
                   height: `${dat.totalH.toFixed(1)}px`,
                   opacity,
                   transition: "none",
-                  transform: `translate(${(dat.cx - dat.bodyW / 2).toFixed(1)}px, ${(
+                  transform: `translate(${(dat.cx - dat.bodyW / 2 + tr.x).toFixed(1)}px, ${(
                     dat.cy -
-                    dat.totalH / 2
+                    dat.totalH / 2 +
+                    tr.y
                   ).toFixed(1)}px) rotate(${dat.xoayDeg.toFixed(1)}deg)`,
                   filter:
                     cheDo === "doc"

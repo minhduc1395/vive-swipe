@@ -181,3 +181,13 @@ export const DoanhNghiepSchema = z.object({
 });
 
 export type DoanhNghiep = z.infer<typeof DoanhNghiepSchema>;
+
+const NgayIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày phải dạng YYYY-MM-DD");
+/** #177: data/giu-hang.yaml. tam_dung: khoảng ngày (giờ VN, tính cả 2 đầu) web không cho tạo đơn giữ hàng. */
+export const CauHinhGiuHangSchema = z.object({
+  tam_dung: z
+    .object({ bat: z.boolean().default(false), tu_ngay: NgayIso, den_het_ngay: NgayIso })
+    .refine((t) => t.tu_ngay <= t.den_het_ngay, "tu_ngay phải trước hoặc bằng den_het_ngay")
+    .optional(),
+});
+export type CauHinhGiuHang = z.infer<typeof CauHinhGiuHangSchema>;

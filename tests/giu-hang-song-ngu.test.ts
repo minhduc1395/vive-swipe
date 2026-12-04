@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, afterAll, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DEALS } from "@/lib/data";
@@ -43,6 +43,9 @@ function dongCoChuViet(noiDung: string): string[] {
 }
 
 describe("W044 · module giu-hang song ngữ", () => {
+  // #177: giữ hàng tạm dừng 30/11 – hết 10/12; ca maLoi kiểm luồng lúc đang mở
+  beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_NGAY_GIA_LAP", "2026-11-25T12:00:00+07:00"); });
+  afterAll(() => vi.unstubAllEnvs());
   it("TSX của trang giữ hàng không còn chữ có dấu tiếng Việt ngoài comment", () => {
     const tep = layTsx(join("app", "(khach)", "giu-hang"));
     expect(tep.length).toBeGreaterThanOrEqual(3);

@@ -48,6 +48,7 @@ export function buildStaticData({
   csvPath = path.join(ROOT, "data", "products.csv"),
   yamlPath = path.join(ROOT, "data", "deals.yaml"),
   doanhNghiepPath = path.join(ROOT, "data", "doanh-nghiep.yaml"),
+  giuHangPath = path.join(ROOT, "data", "giu-hang.yaml"),
   chienDichDir = path.join(ROOT, "data", "chien-dich"),
   trangChuPath = path.join(ROOT, "data", "chien-dich", "trang-chu.yaml"),
   publicDir = path.join(ROOT, "public"),
@@ -57,6 +58,7 @@ export function buildStaticData({
     parseProductsCsv,
     parseDealsYaml,
     parseDoanhNghiepYaml,
+    parseGiuHangYaml,
     parseTrangChuYaml,
   } = loadParseModule();
 
@@ -68,6 +70,9 @@ export function buildStaticData({
 
   const doanhNghiepText = fs.readFileSync(doanhNghiepPath, "utf8");
   const doanhNghiep = parseDoanhNghiepYaml(doanhNghiepText);
+
+  // #177: cấu hình giữ hàng (tạm dừng theo khoảng ngày); thiếu file thì coi như không tạm dừng
+  const giuHang = parseGiuHangYaml(fs.existsSync(giuHangPath) ? fs.readFileSync(giuHangPath, "utf8") : "{}");
 
   const yaml = require("js-yaml");
   const chienDichList = [];
@@ -116,6 +121,11 @@ export function buildStaticData({
   fs.writeFileSync(
     path.join(outDir, "doanh-nghiep.json"),
     `${JSON.stringify(doanhNghiep, null, 2)}\n`,
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(outDir, "giu-hang.json"),
+    `${JSON.stringify(giuHang, null, 2)}\n`,
     "utf8"
   );
   if (trangChu) {

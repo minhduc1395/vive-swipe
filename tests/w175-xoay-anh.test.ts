@@ -10,8 +10,10 @@ describe("#175 · ảnh xoay thân ampoule", () => {
   const cfg = parseCauHinhLopoe3D(yaml);
   const pub = (p: string) => path.join(process.cwd(), "public", p);
 
-  it("yaml: mặc định TẮT, đúng thư mục và số ảnh; các công tắc khác giữ nguyên", () => {
-    expect(cfg.xoay_anh).toEqual({ bat: false, thu_muc: "/thu-nghiem/lopoe-3d/xoay", so: 48 });
+  it("yaml (#180): BẬT, đúng thư mục và số ảnh, đủ thân mở + nắp + cổ bản v6; các công tắc khác giữ TẮT", () => {
+    const X = "/thu-nghiem/lopoe-3d/xoay";
+    expect(cfg.xoay_anh).toEqual({ bat: true, thu_muc: X, so: 48, than_mo: `${X}/ampoule-than-mo.webp`, nap: `${X}/ampoule-nap.webp`, co: `${X}/ampoule-co.webp` });
+    for (const f of [cfg.xoay_anh!.than_mo!, cfg.xoay_anh!.nap!, cfg.xoay_anh!.co!]) expect(fs.existsSync(pub(f)), f).toBe(true);
     expect(cfg.glb?.bat).toBe(false);
     expect(cfg.bot_nuoc?.bat).toBe(false);
   });
@@ -29,8 +31,9 @@ describe("#175 · ảnh xoay thân ampoule", () => {
     expect(() => XoayAnhSchema.parse({ bat: true, thu_muc: "", so: 48 })).toThrow();
     expect(() => XoayAnhSchema.parse({ bat: true, thu_muc: "/x", so: 1 })).toThrow();
     expect(() => XoayAnhSchema.parse({ bat: true, thu_muc: "/x", so: 4.5 })).toThrow();
+    expect(() => XoayAnhSchema.parse({ bat: true, thu_muc: "/x", so: 48, than_mo: "" })).toThrow();
     // yaml không có khối xoay_anh vẫn đọc được (công tắc coi như tắt)
-    expect(parseCauHinhLopoe3D(yaml.replace(/\nxoay_anh:\n(?: {2}.*\n)+/, "\n")).xoay_anh).toBeUndefined();
+    expect(parseCauHinhLopoe3D(yaml.replace(/\nxoay_anh:\n(?: {2}.*\n?)+/, "\n")).xoay_anh).toBeUndefined();
   });
 
   it("khungXoay: k = round((ry mod 2π) / 2π × 48) mod 48", () => {

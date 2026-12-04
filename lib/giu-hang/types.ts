@@ -33,6 +33,7 @@ export type MaLoiGiuHang =
   | "gio_trong"
   | "gioi_han"
   | "khong_hop_le"
+  | "tam_dung"
   | "he_thong";
 
 export interface KetQuaTaoGiuHang {

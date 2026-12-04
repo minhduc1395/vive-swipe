@@ -1,0 +1,8 @@
+# Giữ hàng tại booth: cấu hình tạm dừng (#177, BOD 04/12).
+# Booth đóng 30/11–10/12, mở lại 11/12 (Christmas Square, Tầng LL2 Union Square).
+# Trong khoảng tạm dừng (giờ Việt Nam, tính cả 2 đầu): web không cho tạo đơn giữ hàng, hiện dòng hẹn gặp; hết khoảng thì tự mở lại, không cần deploy.
+# Tắt hẳn: bat: false. Đổi ngày thì chạy `npm run build:data`.
+tam_dung:
+  bat: true
+  tu_ngay: "2026-11-30"
+  den_het_ngay: "2026-12-10"   # từ 2026-12-11 tự mở lại

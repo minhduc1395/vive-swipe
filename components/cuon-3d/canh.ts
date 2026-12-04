@@ -101,8 +101,13 @@ export interface TaiSan { ampoule_than: string; ampoule_nap: string; ampoule_co:
 /** W073: đường dẫn GLB (null = giữ ảnh phẳng). Chỉ nạp khi gọi canh.napGlb() (CuonLopoe3D gọi khi khách đã cuộn tới gần khối). */
 export interface TaiSanGlb { ampoule: string | null; srm: string | null; kem: string | null }
 export interface ViTriNhan { x: number; y: number; o: number }
-/** #175: chuỗi ảnh xoay thân ampoule (thu_muc, so ảnh). Ảnh 0 dùng ngay; còn lại chỉ nạp khi gọi canh.napXoay(). */
-export interface TaiSanXoay { thuMuc: string; so: number }
+/**
+ * #175: chuỗi ảnh xoay thân ampoule (thu_muc, so ảnh). Ảnh 0 dùng ngay; còn lại chỉ nạp khi gọi canh.napXoay().
+ * #180 (bộ ảnh v6): thanMo = thân mở nắp, không ống (dùng khi nắp đang nhấc); nap, co = ảnh nắp và cổ chai cùng bộ với chuỗi ảnh.
+ */
+export interface TaiSanXoay { thuMuc: string; so: number; thanMo?: string; nap?: string; co?: string }
+/** #180: trong ảnh nắp v6, cổ nắp và đầu ống nằm cao hơn ảnh nắp cũ 26px (đáy cổ nắp y≈340 thay vì 366). */
+export const NAP_V6_CAO_HON_PX = 26;
 /** #175: khung ảnh xoay theo góc ry (rad): k = round((ry mod 2π) / 2π × so) mod so. */
 export const khungXoay = (ry: number, so: number) => {
   const vong = ((ry % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
@@ -221,10 +226,13 @@ export function taoCanh(
   const anhAmp: THREE.Mesh[] = []; // 3 ảnh phẳng của chai (thân, cổ, nắp): bỏ khi mô hình GLB nạp xong
   let chaiGlb: ChaiGlb | null = null;
   // #175: chuỗi ảnh xoay thân ampoule (null = tắt). anh[i]: texture đã nạp xong (nạp 1 lần, đổi material.map khi vẽ).
-  const xoay = opts.xoay ? { ...opts.xoay, anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null), daNap: 0, hien: 0, than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null } : null;
+  const xoay = opts.xoay ? { ...opts.xoay, anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null), daNap: 0, hien: 0, than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, mo: null as THREE.Texture | null, dangMo: false } : null;
+  // #180: ry = góc xoay quanh trục Y đang áp vào nhóm của từng sản phẩm (ảnh phẳng luôn = 0), mo = thân đang là ảnh mở nắp
+  const ryHien = { srm: 0, amp: 0, kem: 0 };
   const ghiXoay = (k: number | null) => {
-    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, daNap: xoay ? xoay.daNap : 0 };
+    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, so: xoay ? xoay.so : 0, daNap: xoay ? xoay.daNap : 0, mo: !!xoay?.dangMo, ry: { ...ryHien } };
   };
+  let lechOngV6 = 0; // #180: đầu ống của ảnh nắp v6 cao hơn ảnh cũ (đơn vị cảnh), giọt xuất phát cao hơn chừng đó
   ghiXoay(xoay ? 0 : null);
   const caoCoChai = (CAO / 989) * 92; // cổ chai nhô lên (ảnh ampoule-co: 92px), cùng đơn vị DV
   const longMat = () => new THREE.MeshPhysicalMaterial({ color: 0x86afe6, roughness: 0.15, clearcoat: 0.8, envMapIntensity: 1.1, transparent: true, opacity: 0.85, depthWrite: false });
@@ -239,19 +247,24 @@ export function taoCanh(
     // #175: bật ảnh xoay thì ảnh 0000 (mặt trước, cùng khung và điểm chân) thay ảnh thân cũ ngay từ đầu
     const anhThan = xoay ? anhXoay(xoay.thuMuc, 0, xoay.so) : opts.taiSan.ampoule_than;
     const than = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoThan), new THREE.MeshBasicMaterial({ map: taiAnh(anhThan), transparent: true, toneMapped: false, depthWrite: false }));
-    if (xoay) { xoay.anh[0] = than.material.map; xoay.daNap = 1; xoay.than = than; }
+    if (xoay) {
+      xoay.anh[0] = than.material.map; xoay.daNap = 1; xoay.than = than;
+      // #180: thân mở nắp nạp cùng lúc khung 0000 để lúc nhấc nắp không chớp
+      if (xoay.thanMo) xoay.mo = taiAnh(xoay.thanMo);
+      if (xoay.nap) lechOngV6 = NAP_V6_CAO_HON_PX * DV;
+    }
     than.position.y = -CAO / 2 + caoThan / 2;
     than.renderOrder = 2;
     ampG.add(than);
     // Cổ chai nhô lên (cắt từ ảnh thật IMG_9765, thuỷ tinh có ren, ảnh 294×100, cổ cao 92px, chồng 8px lên vai chai): nằm sau nắp để cổ nắp che kín khi đóng, lộ ra khi nhấc
     const caoCo = 100 * DV;
-    const co = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoCo), new THREE.MeshBasicMaterial({ map: taiAnh(opts.taiSan.ampoule_co), transparent: true, toneMapped: false, depthWrite: false }));
+    const co = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoCo), new THREE.MeshBasicMaterial({ map: taiAnh(xoay?.co ?? opts.taiSan.ampoule_co), transparent: true, toneMapped: false, depthWrite: false }));
     co.position.y = -CAO / 2 + caoThan - 8 * DV + caoCo / 2;
     co.position.z = -0.02;
     co.renderOrder = 0;
     ampG.add(co);
     const nap = new THREE.Group();
-    const anhNap = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoNap), new THREE.MeshBasicMaterial({ map: taiAnh(opts.taiSan.ampoule_nap), transparent: true, toneMapped: false, depthWrite: false }));
+    const anhNap = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoNap), new THREE.MeshBasicMaterial({ map: taiAnh(xoay?.nap ?? opts.taiSan.ampoule_nap), transparent: true, toneMapped: false, depthWrite: false }));
     // Cổ nắp đặt sát miệng chai; ống nằm sau thân chai (thấy mờ qua kính), nhấc nắp thì ống đi theo
     anhNap.position.y = -CAO / 2 + caoThan - 0.015 + dayCoNap - caoNap / 2; // đỉnh ảnh = miệng chai + dayCoNap
     anhNap.position.z = -0.01;
@@ -542,6 +555,7 @@ export function taoCanh(
   const ve = (p: number, time: number) => {
     // Chụp chuỗi ảnh khung: chuyển động theo thời gian (bọt lắc, vòng xoay) tính theo p để khung liền nhau không giật
     if (opts.thoiGianTheoP) time = p * 60000;
+    let kxHien: number | null = null;
     for (const k of ["srm", "amp", "kem"] as const) {
       const s = k === "amp" ? tuTheAmp(p, !!opts.anHatAmp, dienThoai) : noiSuy(KHOA[k], p, dienThoai), g = SP[k].g;
       const tho = opts.giamChuyenDong || dienThoai ? 0 : Math.sin(time * 0.0011 + (k === "amp" ? 1 : k === "kem" ? 2 : 0)) * 0.035;
@@ -549,17 +563,28 @@ export function taoCanh(
       g.scale.setScalar(s.s);
       // #175: bật ảnh xoay (và thân còn là ảnh) thì chai ampoule không xoay mặt phẳng: đổi ảnh thân theo góc ry
       const xoayAnh = k === "amp" && !!xoay?.than;
-      g.rotation.set(0, xoayAnh ? 0 : kep(s.ry, -0.32, 0.32), s.rz);
+      // #180 (BOD 05/12: "như cắt ra từ một hình phẳng"): tuýp sữa rửa mặt, kem còn là ảnh phẳng thì không xoay tấm ảnh quanh trục Y
+      // (xoay tấm phẳng làm nhãn bị bóp, mép xiên theo phối cảnh). ry trong KHOA để dành cho chuỗi ảnh xoay / GLB của 2 tuýp.
+      const tuypPhang = k !== "amp" && !!SP[k].anh;
+      const ry = xoayAnh || tuypPhang ? 0 : kep(s.ry, -0.32, 0.32);
+      ryHien[k] = ry;
+      g.rotation.set(0, ry, s.rz);
       if (xoayAnh) {
-        const kx = khungXoay(s.ry, xoay!.so), i = khungGanNhat(kx), map = xoay!.anh[i];
+        // #180: nắp đang nhấc (lúc đó ry = 0) thì thân là ảnh mở nắp (không ống), không thì thấy 2 ống: ống trong ảnh thân + ống của nắp
+        const nhacAmp = seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525);
+        const kx = khungXoay(s.ry, xoay!.so), i = khungGanNhat(kx);
+        const mo = nhacAmp > 0 && !!xoay!.mo;
+        const map = mo ? xoay!.mo : xoay!.anh[i];
         if (map && xoay!.than!.material.map !== map) xoay!.than!.material.map = map;
         xoay!.hien = i;
-        ghiXoay(kx);
+        xoay!.dangMo = mo;
+        kxHien = kx;
       }
       datMo(g, s.o);
       if (SP[k].bong) SP[k].bong!.visible = Math.abs(s.rz) < 0.35;
       g.updateMatrixWorld();
     }
+    ghiXoay(kxHien);
     const srm = SP.srm.g, amp = SP.amp.g;
 
     // 1) Bọt khí
@@ -615,7 +640,7 @@ export function taoCanh(
       } else if (!cg) amp.position.y -= nhac * 0.5; // chai lún nhẹ khi rút nắp để nắp không vượt mép trên màn hình
       NAP.nhom.rotation.z = -lech * 0.02;
       const f = seg(p, 0.466, 0.492), tx = lech * LECH, dayChai = -CAO / 2, mieng = cg ? cg.mieng : dayChai + caoThanAmp;
-      const ty = cg ? cg.dauOng + nhac * LIFT : mieng - 0.02 + nhac * LIFT - 1.03; // giọt rơi từ đầu ống (ảnh: đầu ống cách đáy nắp 400px ≈ 1.03)
+      const ty = cg ? cg.dauOng + nhac * LIFT : mieng - 0.02 + nhac * LIFT - 1.03 + lechOngV6; // giọt rơi từ đầu ống (ảnh: đầu ống cách đáy nắp 400px ≈ 1.03; ảnh nắp v6 cao hơn 26px)
       NAP.giot.visible = f > 0 && f < 1 && nhac > 0.5;
       if (NAP.giot.visible) {
         // 0–0.45: giọt phình ra và kéo dài ở đầu ống; 0.45–1: rơi (gia tốc) vào miệng chai rồi biến mất
@@ -732,7 +757,7 @@ export function taoCanh(
       o.geometry?.dispose?.();
       for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose?.(); m.dispose?.(); }
     });
-    if (xoay) for (const t of xoay.anh) t?.dispose();
+    if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.mo?.dispose(); }
     envTex?.dispose();
     (studioPmrem ?? pmrem).dispose();
     renderer.dispose();

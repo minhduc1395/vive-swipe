@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, afterAll, vi } from "vitest";
 import {
   kiemTraSoDienThoaiVN,
   kiemTraEmail,
@@ -14,8 +14,11 @@ import { layDanhSachEmailDev, xoaToanBoEmailDev } from "@/lib/email/store";
 
 describe("W014 · Xử lý giữ hàng tại booth (Server Action & Nghiệp vụ)", () => {
   beforeEach(() => {
+    // #177: giữ hàng tạm dừng 30/11 – hết 10/12; các ca dưới đây kiểm luồng giữ hàng lúc đang mở (ngày trong đợt 1)
+    vi.stubEnv("NEXT_PUBLIC_NGAY_GIA_LAP", "2026-11-25T12:00:00+07:00");
     xoaToanBoEmailDev();
   });
+  afterAll(() => vi.unstubAllEnvs());
 
   it("chuẩn hoá và kiểm tra định dạng số điện thoại di động Việt Nam", () => {
     expect(kiemTraSoDienThoaiVN("0912345678")).toBe(true);
