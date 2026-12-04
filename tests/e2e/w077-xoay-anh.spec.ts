@@ -16,7 +16,7 @@ const LA_XOAY = /\/thu-nghiem\/lopoe-3d\/xoay\//;
 const AMP = cfg.khoi.find((k) => k.id === "amp-thanh-phan");
 /** Tiến trình cuộn ứng với tiến trình cảnh (cảnh giữ mốc gốc, yaml nới đoạn 4 hoạt chất) */
 const pCuon = (pc: number) => pTuCanh(pc, AMP?.a ?? MOC_CANH_AMP.a, AMP?.b ?? MOC_CANH_AMP.b);
-type Xoay = { bat: boolean; k: number | null; daNap: number; mo: boolean; ry: { srm: number; amp: number; kem: number } };
+type Xoay = { bat: boolean; k: number | null; daNap: number; mo: boolean; nhac: number; daNapNhac: number; ry: { srm: number; amp: number; kem: number } };
 /** #180: ngoài 48 khung còn thân mở nắp, nắp, cổ chai bản v6 (nạp cùng lúc khung 0000) */
 const NAP_NGAY = /ampoule-(than-0000|than-mo|nap|co)\.webp/;
 const docXoay = (page: Page) => page.evaluate(() => (window as unknown as { __lopoeXoay?: Xoay }).__lopoeXoay ?? null);
@@ -126,6 +126,51 @@ test.describe("#175 #180 · Ampoule LOPOE: chuỗi 48 ảnh xoay", () => {
     }
     console.log(`#175 k khi cuộn qua đoạn xoay: ${[...thay].sort((a, b) => a - b).join(",")}`);
     expect(thay.size).toBeGreaterThanOrEqual(3);
+    expect(loi).toEqual([]);
+    await page.context().close();
+  });
+
+  test("?nhac=1 (bộ rút nắp v6b, chờ BOD duyệt): nắp nhấc thì thân đi theo 24 bước, nắp đóng thì về chuỗi khung; mặc định không tải ảnh rút nắp", async ({ browser }) => {
+    const nh = cfg.xoay_anh!.nhac!;
+    const LA_NHAC = /ampoule-(than-nhac-\d{2}|nap-nhac)\.webp/;
+    // Mặc định (công tắc tắt): cuộn qua đoạn nhấc nắp không tải ảnh rút nắp nào, thân dùng ảnh mở nắp như cũ
+    const p0 = await trangMayTinh(browser);
+    const ds0 = batRequestXoay(p0);
+    await moTrang(p0, "/");
+    if (await coBanDinh(p0)) {
+      await denP(p0, pCuon(0.02));
+      await expect.poll(async () => (await docXoay(p0))?.daNap ?? 0, { timeout: 60_000 }).toBe(cfg.xoay_anh!.so);
+      await denP(p0, pCuon(0.47));
+      await expect.poll(async () => (await docXoay(p0))?.mo ?? false, { timeout: 10_000 }).toBe(true);
+      expect((await docXoay(p0))?.nhac).toBe(0);
+    }
+    expect(ds0.filter((u) => LA_NHAC.test(u))).toEqual([]);
+    await p0.context().close();
+
+    const page = await trangMayTinh(browser);
+    const ds = batRequestXoay(page);
+    const loi = batLoi(page);
+    await moTrang(page, "/?nhac=1");
+    if (!(await coBanDinh(page))) return;
+    await denP(page, pCuon(0.02));
+    await expect.poll(async () => (await docXoay(page))?.daNapNhac ?? 0, { timeout: 60_000 }).toBe(nh.so);
+    expect(new Set(ds.filter((u) => /ampoule-than-nhac-\d{2}\.webp/.test(u))).size).toBe(nh.so);
+    expect(ds.some((u) => u.endsWith(nh.nap))).toBe(true);
+    // Nhấc hết (cảnh 0,455 → 0,5): bước cuối, thân không còn là ảnh mở nắp cũ
+    await denP(page, pCuon(0.47));
+    await expect.poll(async () => (await docXoay(page))?.nhac ?? 0, { timeout: 10_000 }).toBe(nh.so);
+    expect((await docXoay(page))?.mo).toBe(false);
+    // Đang nhấc (cảnh 0,43 → 0,455): bước ở giữa
+    const thay = new Set<number>();
+    for (let pc = 0.431; pc < 0.455; pc += 0.003) {
+      await denP(page, pCuon(pc));
+      await page.waitForTimeout(150);
+      thay.add((await docXoay(page))?.nhac ?? 0);
+    }
+    expect([...thay].filter((j) => j > 0 && j < nh.so).length).toBeGreaterThanOrEqual(3);
+    // Nắp đóng lại: về chuỗi khung xoay
+    await denP(page, pCuon(0.56));
+    await expect.poll(async () => (await docXoay(page))?.nhac ?? -1, { timeout: 10_000 }).toBe(0);
     expect(loi).toEqual([]);
     await page.context().close();
   });

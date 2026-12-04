@@ -105,7 +105,16 @@ export interface ViTriNhan { x: number; y: number; o: number }
  * #175: chuỗi ảnh xoay thân ampoule (thu_muc, so ảnh). Ảnh 0 dùng ngay; còn lại chỉ nạp khi gọi canh.napXoay().
  * #180 (bộ ảnh v6): thanMo = thân mở nắp, không ống (dùng khi nắp đang nhấc); nap, co = ảnh nắp và cổ chai cùng bộ với chuỗi ảnh.
  */
-export interface TaiSanXoay { thuMuc: string; so: number; thanMo?: string; nap?: string; co?: string }
+export interface TaiSanXoay { thuMuc: string; so: number; thanMo?: string; nap?: string; co?: string; nhac?: TaiSanNhac }
+/**
+ * Bộ ảnh rút nắp v6b (DES 05/12 01:23): `so` ảnh thân ở góc 0 theo độ nhấc (bước j ứng với nhac = j/so; lọ giữ như khung đóng nắp,
+ * ống trong dung dịch đi lên dần) + ảnh nắp có ống thủy tinh trong. Nạp lười cùng các ảnh xoay.
+ */
+export interface TaiSanNhac { thuMuc: string; so: number; nap: string }
+/** Bước ảnh rút nắp theo độ nhấc nhac (0..1): 0 = đóng nắp (dùng khung xoay), còn lại j = round(nhac × so) kẹp trong 1..so. */
+export const khungNhac = (nhac: number, so: number) => (nhac <= 0 ? 0 : Math.min(so, Math.max(1, Math.round(nhac * so))));
+/** Đường dẫn ảnh thân bước j (1..so): <thuMuc>/ampoule-than-nhac-JJ.webp. */
+export const anhNhac = (thuMuc: string, j: number) => `${thuMuc}/ampoule-than-nhac-${String(j).padStart(2, "0")}.webp`;
 /** #180: trong ảnh nắp v6, cổ nắp và đầu ống nằm cao hơn ảnh nắp cũ 26px (đáy cổ nắp y≈340 thay vì 366). */
 export const NAP_V6_CAO_HON_PX = 26;
 /** #175: khung ảnh xoay theo góc ry (rad): k = round((ry mod 2π) / 2π × so) mod so. */
@@ -226,11 +235,14 @@ export function taoCanh(
   const anhAmp: THREE.Mesh[] = []; // 3 ảnh phẳng của chai (thân, cổ, nắp): bỏ khi mô hình GLB nạp xong
   let chaiGlb: ChaiGlb | null = null;
   // #175: chuỗi ảnh xoay thân ampoule (null = tắt). anh[i]: texture đã nạp xong (nạp 1 lần, đổi material.map khi vẽ).
-  const xoay = opts.xoay ? { ...opts.xoay, anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null), daNap: 0, hien: 0, than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, mo: null as THREE.Texture | null, dangMo: false } : null;
+  const xoay = opts.xoay ? { ...opts.xoay, anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null), daNap: 0, hien: 0, than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, mo: null as THREE.Texture | null, dangMo: false,
+    // bộ rút nắp v6b: nhacAnh[j - 1] = thân bước j; napNhac = nắp ống thủy tinh trong; napGoc = nắp đóng (đã duyệt); jNhac = bước đang hiện (0 = không)
+    nhacAnh: new Array<THREE.Texture | null>(opts.xoay.nhac?.so ?? 0).fill(null), napNhac: null as THREE.Texture | null, napGoc: null as THREE.Texture | null,
+    anhNap: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, jNhac: 0, daNapNhac: 0 } : null;
   // #180: ry = góc xoay quanh trục Y đang áp vào nhóm của từng sản phẩm (ảnh phẳng luôn = 0), mo = thân đang là ảnh mở nắp
   const ryHien = { srm: 0, amp: 0, kem: 0 };
   const ghiXoay = (k: number | null) => {
-    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, so: xoay ? xoay.so : 0, daNap: xoay ? xoay.daNap : 0, mo: !!xoay?.dangMo, ry: { ...ryHien } };
+    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, so: xoay ? xoay.so : 0, daNap: xoay ? xoay.daNap : 0, mo: !!xoay?.dangMo, nhac: xoay ? xoay.jNhac : 0, daNapNhac: xoay ? xoay.daNapNhac : 0, ry: { ...ryHien } };
   };
   let lechOngV6 = 0; // #180: đầu ống của ảnh nắp v6 cao hơn ảnh cũ (đơn vị cảnh), giọt xuất phát cao hơn chừng đó
   ghiXoay(xoay ? 0 : null);
@@ -271,6 +283,7 @@ export function taoCanh(
     anhNap.renderOrder = 1;
     nap.add(anhNap);
     ampG.add(nap);
+    if (xoay) { xoay.anhNap = anhNap; xoay.napGoc = anhNap.material.map; }
     // Giọt tinh chất: sprite giọt nước trong (giot.webp 128×192), hình thành ở đầu ống rồi rơi vào miệng chai
     const giot = new THREE.Sprite(new THREE.SpriteMaterial({ map: taiAnh(opts.taiSan.giot), transparent: true, depthWrite: false, toneMapped: false }));
     giot.visible = false;
@@ -310,6 +323,33 @@ export function taoCanh(
         xoay.daNap++;
       }, undefined, () => console.warn("[lopoe-3d] rotation frame failed", i));
     }
+    // Bộ rút nắp v6b (sau công tắc): ~0,37 MB, nạp cùng lúc để tới đoạn nhấc nắp đã sẵn
+    const nh = xoay.nhac;
+    if (!nh) return;
+    const dat = (t: THREE.Texture) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; renderer.initTexture(t); };
+    for (let j = 1; j <= nh.so; j++) {
+      taiXoay.load(anhNhac(nh.thuMuc, j), (t) => {
+        if (daHuy || !xoay.than) { t.dispose(); return; }
+        dat(t);
+        xoay.nhacAnh[j - 1] = t;
+        xoay.daNapNhac++;
+      }, undefined, () => console.warn("[lopoe-3d] lift frame failed", j));
+    }
+    taiXoay.load(nh.nap, (t) => {
+      if (daHuy || !xoay.than) { t.dispose(); return; }
+      dat(t);
+      xoay.napNhac = t;
+    }, undefined, () => console.warn("[lopoe-3d] lift cap failed"));
+  };
+  /** Bước rút nắp đã nạp gần j nhất (0 = chưa có ảnh nào: giữ cách cũ). */
+  const nhacGanNhat = (j: number) => {
+    if (!xoay || j <= 0) return 0;
+    const n = xoay.nhacAnh.length;
+    for (let d = 0; d < n; d++) {
+      if (j - d >= 1 && xoay.nhacAnh[j - d - 1]) return j - d;
+      if (j + d <= n && xoay.nhacAnh[j + d - 1]) return j + d;
+    }
+    return 0;
   };
   /** #175: khung đã nạp gần k nhất (theo vòng tròn); chưa nạp thì giữ khung gần nhất đã có. */
   const khungGanNhat = (k: number) => {
@@ -573,11 +613,17 @@ export function taoCanh(
         // #180: nắp đang nhấc (lúc đó ry = 0) thì thân là ảnh mở nắp (không ống), không thì thấy 2 ống: ống trong ảnh thân + ống của nắp
         const nhacAmp = seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525);
         const kx = khungXoay(s.ry, xoay!.so), i = khungGanNhat(kx);
-        const mo = nhacAmp > 0 && !!xoay!.mo;
-        const map = mo ? xoay!.mo : xoay!.anh[i];
+        // Bộ rút nắp v6b (sau công tắc): thân theo bước nhấc (lọ không đổi, ống trong dung dịch đi lên dần), nắp đổi sang ống thủy tinh trong.
+        // Chưa nạp xong ảnh nào thì giữ cách cũ (thân mở nắp).
+        const j = xoay!.nhac ? nhacGanNhat(khungNhac(nhacAmp, xoay!.nhac.so)) : 0;
+        const mo = j === 0 && nhacAmp > 0 && !!xoay!.mo;
+        const map = j > 0 ? xoay!.nhacAnh[j - 1] : mo ? xoay!.mo : xoay!.anh[i];
         if (map && xoay!.than!.material.map !== map) xoay!.than!.material.map = map;
+        const mapNap = j > 0 && xoay!.napNhac ? xoay!.napNhac : xoay!.napGoc;
+        if (mapNap && xoay!.anhNap && xoay!.anhNap.material.map !== mapNap) xoay!.anhNap.material.map = mapNap;
         xoay!.hien = i;
         xoay!.dangMo = mo;
+        xoay!.jNhac = j;
         kxHien = kx;
       }
       datMo(g, s.o);
@@ -757,7 +803,7 @@ export function taoCanh(
       o.geometry?.dispose?.();
       for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose?.(); m.dispose?.(); }
     });
-    if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.mo?.dispose(); }
+    if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.mo?.dispose(); for (const t of xoay.nhacAnh) t?.dispose(); xoay.napNhac?.dispose(); xoay.napGoc?.dispose(); }
     envTex?.dispose();
     (studioPmrem ?? pmrem).dispose();
     renderer.dispose();
