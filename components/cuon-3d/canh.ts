@@ -230,7 +230,7 @@ export function taoCanh(
   // #180: ry = góc xoay quanh trục Y đang áp vào nhóm của từng sản phẩm (ảnh phẳng luôn = 0), mo = thân đang là ảnh mở nắp
   const ryHien = { srm: 0, amp: 0, kem: 0 };
   const ghiXoay = (k: number | null) => {
-    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, daNap: xoay ? xoay.daNap : 0, mo: !!xoay?.dangMo, ry: { ...ryHien } };
+    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, so: xoay ? xoay.so : 0, daNap: xoay ? xoay.daNap : 0, mo: !!xoay?.dangMo, ry: { ...ryHien } };
   };
   let lechOngV6 = 0; // #180: đầu ống của ảnh nắp v6 cao hơn ảnh cũ (đơn vị cảnh), giọt xuất phát cao hơn chừng đó
   ghiXoay(xoay ? 0 : null);

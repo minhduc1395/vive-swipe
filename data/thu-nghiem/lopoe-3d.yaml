@@ -17,6 +17,7 @@ tai_san:
   sua_rua_mat: /thu-nghiem/lopoe-3d/srm.webp
   kem_duong: /thu-nghiem/lopoe-3d/kem.webp
 # W063: điện thoại (<768px) dùng 699 khung ảnh chụp từ chính cảnh 3D ở khung nhìn 390×844 @2x (đủ khung đều, dày thêm ở đoạn chuyển động lớn); nhan.json = {p: tiến trình mỗi khung, nhan: vị trí nhãn thành phần}.
+# #182 (05/12): chụp lại từ cảnh mới (ampoule v6 xoay bằng chuỗi ảnh, 2 tuýp không xoay tấm phẳng).
 khung_dien_thoai:
   thu_muc: /thu-nghiem/lopoe-khung
   so: 799

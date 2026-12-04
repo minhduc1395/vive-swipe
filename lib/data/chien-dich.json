@@ -45,8 +45,7 @@
         "hieu_ung": "roi-vao-ke",
         "anh": [
           "/chien-dich/lopoe-better-balance/srm.webp",
-          "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-          "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
+          "/chien-dich/lopoe-better-balance/ampoule.webp",
           "/chien-dich/lopoe-better-balance/kem.webp"
         ],
         "vat_the": {
@@ -55,7 +54,7 @@
               "id": "srm",
               "ten": "LOPOE Cleansing Foam",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.16,
               "y": 0.56,
               "co": 0.52,
@@ -66,9 +65,8 @@
             {
               "id": "ampoule",
               "ten": "LOPOE Better Balance Ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.52,
               "y": 0.52,
               "co": 0.8,
@@ -80,7 +78,7 @@
               "id": "kem",
               "ten": "LOPOE Moisture Cream",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.86,
               "y": 0.58,
               "co": 0.52,
@@ -94,7 +92,7 @@
               "id": "srm",
               "ten": "LOPOE Cleansing Foam",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.2,
               "y": 0.58,
               "co": 0.62,
@@ -105,9 +103,8 @@
             {
               "id": "ampoule",
               "ten": "LOPOE Better Balance Ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.5,
               "y": 0.52,
               "co": 0.92,
@@ -119,7 +116,7 @@
               "id": "kem",
               "ten": "LOPOE Moisture Cream",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.8,
               "y": 0.6,
               "co": 0.62,
@@ -149,8 +146,7 @@
           "den": "/danh-muc?thuong-hieu=LOPOE&sp=LOPOE-AMP"
         },
         "anh": [
-          "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-          "/chien-dich/lopoe-better-balance/ampoule-nap.webp"
+          "/chien-dich/lopoe-better-balance/ampoule.webp"
         ],
         "vat_the": {
           "ngang": [
@@ -158,7 +154,7 @@
               "id": "srm",
               "ten": "LOPOE Cleansing Foam",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.3,
               "y": 0.4,
               "co": 0.4,
@@ -169,21 +165,20 @@
             {
               "id": "ampoule",
               "ten": "LOPOE Better Balance Ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.5,
               "y": 0.54,
               "co": 0.92,
               "xoay": -2.9,
-              "mo": 1,
+              "mo": 0,
               "an": 0
             },
             {
               "id": "kem",
               "ten": "LOPOE Moisture Cream",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.7,
               "y": 0.66,
               "co": 0.4,
@@ -197,7 +192,7 @@
               "id": "srm",
               "ten": "LOPOE Cleansing Foam",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.3,
               "y": 0.45,
               "co": 0.4,
@@ -208,21 +203,20 @@
             {
               "id": "ampoule",
               "ten": "LOPOE Better Balance Ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.5,
               "y": 0.52,
               "co": 0.96,
               "xoay": -2.9,
-              "mo": 1,
+              "mo": 0,
               "an": 0
             },
             {
               "id": "kem",
               "ten": "LOPOE Moisture Cream",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.7,
               "y": 0.6,
               "co": 0.4,
@@ -257,12 +251,12 @@
         ],
         "anh_san_pham": {
           "LOPOE-CF": "/chien-dich/lopoe-better-balance/srm.webp",
-          "LOPOE-AMP": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
+          "LOPOE-AMP": "/chien-dich/lopoe-better-balance/ampoule.webp",
           "LOPOE-CR": "/chien-dich/lopoe-better-balance/kem.webp"
         },
         "anh": [
           "/chien-dich/lopoe-better-balance/srm.webp",
-          "/chien-dich/lopoe-better-balance/ampoule-than.webp",
+          "/chien-dich/lopoe-better-balance/ampoule.webp",
           "/chien-dich/lopoe-better-balance/kem.webp"
         ],
         "vat_the": {
@@ -271,7 +265,7 @@
               "id": "srm",
               "ten": "LOPOE Cleansing Foam",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.17,
               "y": 0.56,
               "co": 0.5,
@@ -282,9 +276,8 @@
             {
               "id": "ampoule",
               "ten": "LOPOE Better Balance Ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.5,
               "y": 0.52,
               "co": 0.66,
@@ -296,7 +289,7 @@
               "id": "kem",
               "ten": "LOPOE Moisture Cream",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.83,
               "y": 0.56,
               "co": 0.5,
@@ -310,7 +303,7 @@
               "id": "srm",
               "ten": "LOPOE Cleansing Foam",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.2,
               "y": 0.56,
               "co": 0.72,
@@ -321,9 +314,8 @@
             {
               "id": "ampoule",
               "ten": "LOPOE Better Balance Ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.5,
               "y": 0.52,
               "co": 0.86,
@@ -335,7 +327,7 @@
               "id": "kem",
               "ten": "LOPOE Moisture Cream",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.8,
               "y": 0.56,
               "co": 0.72,
@@ -426,7 +418,7 @@
         "hieu_ung": "roi-vao-ke",
         "anh": [
           "/chien-dich/lopoe-better-balance/srm.webp",
-          "/chien-dich/lopoe-better-balance/ampoule-than.webp",
+          "/chien-dich/lopoe-better-balance/ampoule.webp",
           "/chien-dich/lopoe-better-balance/kem.webp"
         ],
         "vat_the": {
@@ -434,7 +426,7 @@
             {
               "id": "srm",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.16,
               "y": 0.56,
               "co": 0.52,
@@ -443,9 +435,8 @@
             },
             {
               "id": "ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.52,
               "y": 0.52,
               "co": 0.8,
@@ -456,7 +447,7 @@
             {
               "id": "kem",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.86,
               "y": 0.58,
               "co": 0.52,
@@ -485,14 +476,14 @@
           "den": "/danh-muc"
         },
         "anh": [
-          "/chien-dich/lopoe-better-balance/ampoule-than.webp"
+          "/chien-dich/lopoe-better-balance/ampoule.webp"
         ],
         "vat_the": {
           "ngang": [
             {
               "id": "srm",
               "anh": "/chien-dich/lopoe-better-balance/srm.webp",
-              "ty_le_khung": 2.7,
+              "ty_le_khung": 2.68,
               "x": 0.3,
               "y": 0.4,
               "co": 0.4,
@@ -501,20 +492,19 @@
             },
             {
               "id": "ampoule",
-              "anh": "/chien-dich/lopoe-better-balance/ampoule-than.webp",
-              "nap_anh": "/chien-dich/lopoe-better-balance/ampoule-nap.webp",
-              "ty_le_khung": 2.33,
+              "anh": "/chien-dich/lopoe-better-balance/ampoule.webp",
+              "ty_le_khung": 3.12,
               "x": 0.5,
               "y": 0.54,
               "co": 0.92,
               "xoay": -2.9,
-              "mo": 1,
+              "mo": 0,
               "an": 0
             },
             {
               "id": "kem",
               "anh": "/chien-dich/lopoe-better-balance/kem.webp",
-              "ty_le_khung": 2.66,
+              "ty_le_khung": 2.65,
               "x": 0.7,
               "y": 0.66,
               "co": 0.4,
