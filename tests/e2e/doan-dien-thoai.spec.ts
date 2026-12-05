@@ -35,6 +35,8 @@ async function moKhoi(page: Page, url = "/") {
 async function choNghi(page: Page, k: number) {
   await expect.poll(async () => { const d = await docDoan(page); return d && d.san && !d.dang && d.vu ? d.k : -1; }, { timeout: 20_000 }).toBe(k);
 }
+/** Chờ khung i được vẽ (máy chậm: khung điểm nghỉ có thể giải mã xong sau khi đoạn đã phát hết). */
+const choKhung = (page: Page, i: number) => expect.poll(async () => (await docDoan(page))?.khung ?? -1, { timeout: 20_000 }).toBe(i);
 const cuonThem = (page: Page, dy: number) => page.evaluate((dy) => scrollBy({ top: dy, behavior: "instant" }), dy);
 
 test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", () => {
@@ -45,7 +47,7 @@ test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", ()
     await choNghi(page, 0);
     const d0 = (await docDoan(page))!;
     expect(d0.so).toBe(SO_MOC);
-    expect(d0.khung).toBe(0);
+    await choKhung(page, 0);
     expect(await doMo(page, "[data-mo-dau]")).toBeGreaterThan(0.95);
 
     // 1 lần cuộn: đoạn 0 → 1 chạy; cuộn mạnh thêm trong lúc đang phát không làm nhảy cóc sang đoạn 2
@@ -55,7 +57,7 @@ test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", ()
     await cuonThem(page, 900);
     await choNghi(page, 1);
     const d1 = (await docDoan(page))!;
-    expect(d1.khung).toBe(d1.moc[1]);
+    await choKhung(page, d1.moc[1]);
     // vị trí cuộn đã về đúng chỗ của điểm nghỉ 1
     const c1 = await docCuon(page);
     expect(Math.abs(c1.trong - viTriMoc(1, SO_MOC, c1.quang, dc.du_cuoi))).toBeLessThanOrEqual(3);
@@ -66,7 +68,7 @@ test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", ()
     // lần cuộn kế: đúng 1 đoạn nữa
     await cuonThem(page, 200);
     await choNghi(page, 2);
-    expect((await docDoan(page))!.khung).toBe(d1.moc[2]);
+    await choKhung(page, d1.moc[2]);
     expect(await doMo(page, `[data-khoi="${cfg.khoi[1].id}"]`)).toBeGreaterThan(0.95);
     expect(await doMo(page, `[data-khoi="${cfg.khoi[0].id}"]`)).toBeLessThan(0.05);
 
@@ -79,7 +81,7 @@ test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", ()
     await cuonThem(page, -200);
     await expect.poll(async () => (await docDoan(page))?.dang ?? null, { timeout: 5_000 }).toEqual({ tu: 2, den: 1 });
     await choNghi(page, 1);
-    expect((await docDoan(page))!.khung).toBe(d1.moc[1]);
+    await choKhung(page, d1.moc[1]);
     expect(loi).toEqual([]);
   });
 
@@ -118,7 +120,7 @@ test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", ()
     await page.evaluate(() => { const r = document.querySelector("#lopoe")!.getBoundingClientRect(); scrollTo({ top: scrollY + r.bottom - innerHeight - 40, behavior: "instant" }); });
     await choNghi(page, SO_MOC - 1);
     const d = (await docDoan(page))!;
-    expect(d.khung).toBe(d.moc[SO_MOC - 1]);
+    await choKhung(page, d.moc[SO_MOC - 1]);
     const ket = cfg.khoi[cfg.khoi.length - 1];
     expect(await doMo(page, `[data-khoi="${ket.id}"]`)).toBeGreaterThan(0.95);
     await expect(page.locator(`#lopoe [data-khoi="${ket.id}"] a`).first()).toBeVisible();
