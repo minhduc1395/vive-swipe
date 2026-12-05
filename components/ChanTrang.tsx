@@ -11,6 +11,8 @@ const DOANH_NGHIEP = doanhNghiepJson as DoanhNghiep;
 
 interface ChanTrangProps {
   className?: string;
+  /** Trang chủ: khối "Ghé VIVE" ngay phía trên đã có nút Chỉ đường, không lặp lại ở chân trang (BOD 06/12). */
+  anChiDuong?: boolean;
 }
 
 
@@ -35,7 +37,7 @@ function tachDiaChi(diaChi: string): [string, string | null] {
  * Chân trang thống nhất cho mọi trang khách (W049 bản 2, mẫu design/ChanTrang.html).
  * Đọc toàn bộ thông tin doanh nghiệp, địa chỉ booth, bản đồ và mạng xã hội từ data/doanh-nghiep.yaml.
  */
-export function ChanTrang({ className = "" }: ChanTrangProps) {
+export function ChanTrang({ className = "", anChiDuong = false }: ChanTrangProps) {
   // W044: chữ chân trang lấy từ messages/<ngôn ngữ>/chung.json
   const t = useTranslations("chung.chanTrang");
   const CHU_CHAN_TRANG = {
@@ -114,7 +116,7 @@ export function ChanTrang({ className = "" }: ChanTrangProps) {
 
           {/* Cụm 2: Ghé booth */}
           <section
-            className="ct-cum ct-booth"
+            className={`ct-cum ct-booth${anChiDuong ? " ct-khong-nut" : ""}`}
             aria-label={CHU_CHAN_TRANG.tieuDeGheBooth}
           >
             <h3>{CHU_CHAN_TRANG.tieuDeGheBooth}</h3>
@@ -123,7 +125,7 @@ export function ChanTrang({ className = "" }: ChanTrangProps) {
             <p className="ct-gio">
               {CHU_CHAN_TRANG.moCuaPrefix} {gioHienThi}
             </p>
-            {DOANH_NGHIEP.ban_do && (
+            {DOANH_NGHIEP.ban_do && !anChiDuong && (
               <a
                 className="ct-lien-ket"
                 href={DOANH_NGHIEP.ban_do}

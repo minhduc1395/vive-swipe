@@ -23,6 +23,7 @@ function NutMacDinh({ n, i }: { n: Nut3D; i: number }) {
 const veNutMacDinh: VeNut3D = (n, i) => <NutMacDinh key={n.chu} n={n} i={i} />;
 import type { Canh, LoaiHat } from "./canh";
 import { buocBam, buocGiaiMa, CHAI_KHUNG, CHAI_KHUNG_GLB, chaiDienThoai, chonKhungTaiTiep, duongBay, khungTuP, MOC_CANH_AMP, pCanh, pTuCanh, pTuKhung, tienTrinhBot, type Diem, type TrangThaiPhat } from "./phat-khung";
+import { chuTaiKhung, huongVuot, khungMoc, lichDoan, mocTheoCuon, viTriMoc, type LichDoan } from "./phat-doan";
 
 const kep = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const muot = (t: number) => t * t * (3 - 2 * t);
@@ -232,6 +233,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
   const [xoay, setXoay] = useState(!!cfg.xoay_anh?.bat);
   // Bộ ảnh rút nắp v6b (chờ BOD duyệt): bật bằng yaml (xoay_anh.nhac.bat) hoặc ?nhac=1
   const [rutNap, setRutNap] = useState(!!cfg.xoay_anh?.nhac?.bat);
+  // BOD 06/12: điện thoại phát chuỗi khung theo đoạn (mỗi lần vuốt 1 đoạn, chạy theo thời gian): yaml khung_dien_thoai.doan.bat, ?doan=0 tắt, ?doan=1 bật
+  const [phatDoan, setPhatDoan] = useState(!!cfg.khung_dien_thoai?.doan?.bat);
   // W073 phần B: ?fps=1 hiện số khung/giây ở góc (đo hiệu năng); chữ ghi bằng textContent, không phải chữ cho khách
   const oFps = useRef<HTMLDivElement>(null);
   const [hienFps, setHienFps] = useState(false);
@@ -251,6 +254,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     // #180: mặc định bật trong yaml; ?xoay=0 tắt để so với bản cũ
     if (cfg.xoay_anh) setXoay(thamSo.get("xoay") === "0" ? false : cfg.xoay_anh.bat || thamSo.get("xoay") === "1");
     if (cfg.xoay_anh?.nhac) setRutNap(thamSo.get("nhac") === "0" ? false : cfg.xoay_anh.nhac.bat || thamSo.get("nhac") === "1");
+    if (cfg.khung_dien_thoai?.doan) setPhatDoan(thamSo.get("doan") === "0" ? false : cfg.khung_dien_thoai.doan.bat || thamSo.get("doan") === "1");
     if (thamSo.has("fps")) setHienFps(true);
   }, [cfg.khung_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh]);
 
@@ -305,6 +309,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     const aAmp = kAmp?.a ?? MOC_CANH_AMP.a, bAmp = kAmp?.b ?? MOC_CANH_AMP.b;
     const giu = !!kd && botNuoc;
     const sangCanh = (q: number) => pCanh(q, aAmp, bAmp, giu);
+    // Phát theo đoạn: chỉ chuỗi khung thường (không bọt nước, không chuỗi GLB)
+    const dc = phatDoan && kd && !giu && !khungGlb ? cfg.khung_dien_thoai?.doan ?? null : null;
     const bot = [...elLop.querySelectorAll<HTMLElement>("[data-bot]")].map((el) => ({
       el, anh: el.querySelector<HTMLElement>("[data-bot-anh]"), chu: el.querySelector<HTMLElement>("[data-bot-chu]"),
     }));
@@ -406,6 +412,11 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     const khung = (time: number) => {
       if (huy) return;
       // Đứng yên (không cuộn): vẽ 1/4 số khung để máy đỡ nóng và không giật
+      if (kd && dc) {
+        buocDoan(time);
+        if (hien) raf = requestAnimationFrame(khung);
+        return;
+      }
       if (kd) {
         // Chế độ khung ảnh: khung bám vị trí cuộn bằng lò xo giảm chấn (~0,1 giây): theo tay ngay, dừng khi trang dừng,
         // tốc độ hình đổi liền mạch nên đổi nhịp tay hay nhấc tay không làm hình giật cục
@@ -476,6 +487,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       elCanvas.width = Math.round(elCanvas.clientWidth * dpr);
       elCanvas.height = Math.round(elCanvas.clientHeight * dpr);
       khoaVe = -1; anhDaVe = null; ghep = null; khoaGhep = "";
+      D.canVe = true;
     };
     // W072 phần B, điện thoại: ảnh khung đoạn bọt nước tách 2 lớp (dựng 1 lần cho mỗi ảnh / cỡ canvas):
     // nền sạch (nửa phải lật sang trái, nền cảnh đối xứng) và mảng chai cắt từ ảnh, mép mờ dần để ghép không lộ đường cắt.
@@ -610,7 +622,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       dangGiai.add(i);
       createImageBitmap(bl).then((bm) => {
         dangGiai.delete(i);
-        if (huy || ngoaiCuaSo(i)) { bm.close(); } else {
+        if (huy || (dc ? !giuDoan.has(i) : ngoaiCuaSo(i))) { bm.close(); } else {
           anhKhung[i] = bm;
           daGiai.add(i);
           if (i === tamCuaSo || iDaVe < 0 || Math.abs(i - tamCuaSo) < Math.abs(iDaVe - tamCuaSo)) khoaVe = -1;
@@ -636,28 +648,198 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
         }
       }
     };
+    const hongTai = new Set<number>();
+    const tai = (i: number) => {
+      if (!kd || blobKhung[i] || dangTaiBlob.has(i) || huy) return Promise.resolve();
+      dangTaiBlob.add(i);
+      return fetch(`${kd.thu_muc}/${String(i).padStart(3, "0")}.webp`)
+        .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+        .then((bl) => { blobKhung[i] = bl; canCapNhatCuaSo = true; }, () => { hongTai.add(i); setTimeout(() => { hongTai.delete(i); canCapNhatCuaSo = true; }, 3000); })
+        .finally(() => dangTaiBlob.delete(i));
+    };
+
+    // ───── Phát theo đoạn (điện thoại, BOD 06/12; xem phat-doan.ts) ─────
+    // F: khung của từng điểm nghỉ; lich / nguoc: lịch phát xuôi / ngược của đoạn c (giữa điểm nghỉ c và c + 1);
+    // chu: tiến trình chữ tại điểm nghỉ; tn: mốc chữ tự nhiên của khung điểm nghỉ. k: điểm nghỉ đang đứng; dang: đoạn đang phát.
+    // vu: đã sẵn sàng nhận lần vuốt kế (ref = vị trí cuộn lúc sẵn sàng); ghim: khối đang dính kín màn hình.
+    const D = {
+      san: false, F: [] as number[], lich: [] as LichDoan[], nguoc: [] as number[][], chu: [] as number[], tn: [] as number[],
+      k: 0, canVe: true, vu: false, ref: 0, ghim: false,
+      dang: null as null | { tu: number; den: number; khung: number[]; T: number; t0: number; goi: number; j: number; jVe: number },
+    };
+    let cham = false, lanCuon = -1e9, giuDoan = new Set<number>(), tatCaDoan: number[] = [];
+    const TRUOC_D = 16, SAU_D = 10; // số khung giải mã sẵn phía trước / giữ lại phía sau (đoạn ngược)
+    const ghiDoan = () => {
+      (window as unknown as { __lopoeDoan?: unknown }).__lopoeDoan = { bat: true, san: D.san, k: D.k, so: D.F.length, dang: D.dang ? { tu: D.dang.tu, den: D.dang.den } : null, vu: D.vu, khung: iDaVe, moc: D.F };
+    };
+    const datMocTheoViTri = () => {
+      const r = elDoan.getBoundingClientRect(), n = D.F.length;
+      // phía trên khối: điểm nghỉ đầu; đã qua khối: điểm nghỉ cuối; vào giữa khối (khôi phục vị trí cuộn): điểm nghỉ ứng với chỗ đang cuộn
+      D.k = r.top > 0 ? 0 : r.bottom < innerHeight ? n - 1 : mocTheoCuon(-r.top / Math.max(1, r.height - innerHeight), n, dc?.du_cuoi);
+      D.dang = null; D.vu = false; D.canVe = true; D.ghim = false;
+      canCapNhatCuaSo = true;
+    };
+    const khoiDongDoan = () => {
+      if (!dc || D.san || pKhung.length < 2) return;
+      D.F = khungMoc(pKhung, dc.moc);
+      D.lich = D.F.slice(0, -1).map((f, c) => lichDoan(f, D.F[c + 1], dc));
+      D.nguoc = D.lich.map((l) => [...l.khung].reverse());
+      D.tn = D.F.map((f) => pTuCanh(pKhung[f], aAmp, bAmp));
+      D.chu = dc.moc.map((m, c) => m.chu ?? D.tn[c]);
+      tatCaDoan = [...new Set([...D.F, ...D.lich.flatMap((l) => l.khung)])];
+      D.san = true;
+      datMocTheoViTri();
+    };
+    const lichTu = (k: number, h: number) => (h > 0 ? (k < D.F.length - 1 ? D.lich[k].khung : []) : k > 0 ? D.nguoc[k - 1] : []);
+    /** Khung cần có sẵn, theo thứ tự ưu tiên. */
+    const dsCan = (): number[] => {
+      if (!D.san) return [];
+      const c = D.dang;
+      if (c) {
+        const j = Math.max(0, c.jVe), ra = c.khung.slice(j, j + TRUOC_D + 1);
+        // sắp hết đoạn: chuẩn bị đầu đoạn kế cùng hướng
+        if (j + TRUOC_D >= c.khung.length - 1) ra.push(...lichTu(c.den, c.den > c.tu ? 1 : -1).slice(0, 8));
+        ra.push(...c.khung.slice(Math.max(0, j - SAU_D), j));
+        return ra;
+      }
+      return [D.F[D.k], ...lichTu(D.k, 1).slice(0, TRUOC_D), ...lichTu(D.k, -1).slice(0, SAU_D)];
+    };
+    const capNhatDoan = () => {
+      const can = dsCan();
+      giuDoan = new Set(can);
+      for (const i of daGiai) {
+        if (!giuDoan.has(i) && anhKhung[i]) { if (anhKhung[i] === anhDaVe) anhDaVe = null; anhKhung[i]!.close(); anhKhung[i] = null; daGiai.delete(i); }
+      }
+      for (const i of can) { if (blobKhung[i]) giaiMa(i); else if (dangTaiBlob.size < 8 && !hongTai.has(i)) void tai(i); }
+    };
+    /** Khung kế cần tải: trước hết các khung sắp phát, rồi mọi khung của các đoạn (chỉ ~1/3 chuỗi, không tải khung không dùng). */
+    const chonTaiDoan = () => {
+      const chua = (i: number) => !blobKhung[i] && !dangTaiBlob.has(i) && !hongTai.has(i);
+      for (const i of dsCan()) if (chua(i)) return i;
+      for (const i of tatCaDoan) if (chua(i)) return i;
+      return -1;
+    };
+    /** Tiến trình chữ của khung i thuộc đoạn c. */
+    const chuKhung = (i: number, c: number) =>
+      i <= D.F[c] ? D.chu[c] : i >= D.F[c + 1] ? D.chu[c + 1] : chuTaiKhung(pTuCanh(pKhung[i], aAmp, bAmp), [D.tn[c], D.tn[c + 1]], [D.chu[c], D.chu[c + 1]]);
+    const veKhungDoan = (i: number, pChu: number) => {
+      const a = anhKhung[i];
+      if (!a || !ctx2d || !kd) return false;
+      if (a !== anhDaVe) {
+        const W = elCanvas.width, H = elCanvas.height;
+        const s = Math.max(W / kd.rong, H / kd.cao), w = kd.rong * s, h = kd.cao * s;
+        ctx2d.drawImage(a, (W - w) / 2, (H - h) / 2, w, h);
+        anhDaVe = a; iDaVe = i;
+        if (!daVeDau) { daVeDau = true; setDaTai(true); }
+      }
+      const n0 = nhanKhung[i];
+      if (n0) {
+        const sc = Math.max(elCanvas.clientWidth / kd.vp_rong, elCanvas.clientHeight / kd.vp_cao);
+        const cx = (elCanvas.clientWidth - kd.vp_rong * sc) / 2, cy = (elCanvas.clientHeight - kd.vp_cao * sc) / 2;
+        const doi = (A: (number[] | 0)[]) => A.map((v) => (v ? { x: cx + v[0] * sc, y: cy + v[1] * sc, o: v[2] } : { x: 0, y: 0, o: 0 }));
+        datNhan(nhanSrm, doi(n0.srm), 0, 0, true);
+        datNhan(nhanAmp, doi(n0.amp), 0, 0, true);
+      }
+      capNhatChu(pChu, pKhung[i]);
+      return true;
+    };
+    /**
+     * Đưa vị trí cuộn về đúng chỗ của điểm nghỉ k (khối đang dính kín màn hình nên khách không thấy gì đổi). Trả true nếu có cuộn.
+     * Điểm nghỉ cuối có quãng dư phía sau để cuộn tiếp ra khỏi khối: đã cuộn quá thì không kéo ngược lại.
+     */
+    const neoLai = (k: number, r: DOMRect) => {
+      if (!dc) return false;
+      const n = D.F.length, y = scrollY + r.top + viTriMoc(k, n, r.height - innerHeight, dc.du_cuoi);
+      if (Math.abs(scrollY - y) <= 2 || (k === n - 1 && scrollY > y)) return false;
+      try { scrollTo({ top: y, behavior: "instant" }); } catch { scrollTo(0, y); }
+      return true;
+    };
+    const batDauDoan = (tu: number, den: number, time: number) => {
+      const c = Math.min(tu, den);
+      D.dang = { tu, den, khung: den > tu ? D.lich[c].khung : D.nguoc[c], T: D.lich[c].T, t0: -1, goi: time, j: -1, jVe: 0 };
+      canCapNhatCuaSo = true;
+    };
+    const buocDoan = (time: number) => {
+      if (!dc || pKhung.length < 2) return;
+      if (!D.san) khoiDongDoan();
+      if (canCapNhatCuaSo) { canCapNhatCuaSo = false; capNhatDoan(); }
+      const r = elDoan.getBoundingClientRect(), n = D.F.length;
+      const ghim = r.top <= 1 && r.bottom >= innerHeight - 1;
+      const c = D.dang;
+      if (c) {
+        // Đang phát 1 đoạn: chạy theo đồng hồ, không nhìn vị trí cuộn (cuộn thêm lúc này không đổi tốc độ, không xếp hàng)
+        const L = c.khung.length - 1;
+        if (c.t0 < 0) {
+          // chờ vài khung đầu giải mã xong rồi mới chạy (tối đa 0,5 giây) để đoạn không khựng giữa chừng
+          let du = true;
+          for (let j = 1; j <= Math.min(L, 6); j++) if (!anhKhung[c.khung[j]]) { du = false; break; }
+          // khung đã tải, chỉ chờ giải mã: tối đa 0,5 giây; mạng chậm chưa tải kịp: chờ tới 1,2 giây rồi vẫn chạy (không treo lần vuốt)
+          if (!du && time - c.goi < (blobKhung[c.khung[1]] ? 500 : 1200)) { D.ghim = ghim; ghiDoan(); return; }
+          c.t0 = time;
+        }
+        const j = Math.min(L, Math.floor(((time - c.t0) / 1000) * dc.fps));
+        if (j !== c.j) {
+          c.j = j;
+          let jj = j;
+          while (jj > c.jVe && !anhKhung[c.khung[jj]]) jj--; // khung chưa kịp giải mã: giữ khung gần nhất đã có
+          if (jj > c.jVe && veKhungDoan(c.khung[jj], chuKhung(c.khung[jj], Math.min(c.tu, c.den)))) { c.jVe = jj; canCapNhatCuaSo = true; }
+        }
+        if (j >= L && (c.jVe >= L || time - c.t0 > c.T * 1000 + 400)) {
+          D.k = c.den; D.dang = null; D.canVe = c.jVe < L;
+          // phát xong: ngón tay còn trên màn hình thì nhận ngay lần kéo kế; đã nhấc tay (trang còn trôi theo quán tính) thì chờ trang đứng hoặc lần chạm mới
+          D.vu = cham; D.ref = scrollY;
+          canCapNhatCuaSo = true;
+        }
+        D.ghim = ghim; ghiDoan();
+        return;
+      }
+      // Đang nghỉ ở điểm nghỉ k
+      if (D.canVe) { if (veKhungDoan(D.F[D.k], D.chu[D.k])) D.canVe = false; else capNhatChu(D.chu[D.k], pKhung[D.F[D.k]]); }
+      const dung = !cham && time - lanCuon > 130;
+      if (ghim) {
+        if (!D.ghim) { D.ref = scrollY; D.vu = cham; } // khối vừa dính: tay đang kéo thì tính tiếp từ đây, đang trôi quán tính thì chờ đứng
+        if (dung) {
+          // trang đã đứng: đưa vị trí cuộn về đúng chỗ của điểm nghỉ (khối đang dính nên không thấy gì đổi), rồi sẵn sàng
+          if (neoLai(D.k, r)) lanCuon = time;
+          else { D.vu = true; D.ref = scrollY; }
+        }
+        if (D.vu) { const h = huongVuot(scrollY - D.ref, dc.nguong, D.k, n); if (h) batDauDoan(D.k, D.k + h, time); }
+      } else if (r.top > innerHeight * 0.3 && D.k > 0) batDauDoan(D.k, D.k - 1, time); // rời khối lên trên: hình tự lùi về đầu
+      else if (r.bottom < innerHeight * 0.7 && D.k < n - 1) batDauDoan(D.k, D.k + 1, time); // rời khối xuống dưới: hình chạy nốt tới cuối
+      D.ghim = ghim; ghiDoan();
+    };
+    const khiCuon = () => { lanCuon = performance.now(); };
+    // Chạm ngón tay (quán tính dừng ngay lúc chạm): đưa vị trí cuộn về đúng chỗ của điểm nghỉ để các lần vuốt liên tiếp
+    // không dồn lệch (vuốt mạnh thì trang trôi xa hơn 1 bước, vuốt nhẹ thì ngắn hơn), rồi tính lần vuốt mới từ đây.
+    const khiCham = () => {
+      cham = true;
+      if (!D.san) return;
+      const r = elDoan.getBoundingClientRect();
+      if (r.top <= 1 && r.bottom >= innerHeight - 1) neoLai(D.dang ? D.dang.den : D.k, r);
+      if (!D.dang) { D.vu = true; D.ref = scrollY; }
+    };
+    const khiTha = (e: TouchEvent) => { if (e.touches.length === 0) cham = false; };
+    if (dc) {
+      addEventListener("scroll", khiCuon, { passive: true });
+      addEventListener("touchstart", khiCham, { passive: true });
+      addEventListener("touchend", khiTha, { passive: true });
+      addEventListener("touchcancel", khiTha, { passive: true });
+    }
+
     const taiAnhKhung = () => {
       if (!kd || dangTai) return;
       dangTai = true;
       ctx2d = elCanvas.getContext("2d", { alpha: false });
       doiCoKhung();
-      const url = (i: number) => `${kd.thu_muc}/${String(i).padStart(3, "0")}.webp`;
-      const tai = (i: number) => {
-        if (blobKhung[i] || dangTaiBlob.has(i) || huy) return Promise.resolve();
-        dangTaiBlob.add(i);
-        return fetch(url(i))
-          .then((r) => r.blob())
-          .then((bl) => { blobKhung[i] = bl; canCapNhatCuaSo = true; }, () => {})
-          .finally(() => dangTaiBlob.delete(i));
-      };
       (async () => {
         try { const j = await (await fetch(kd.nhan)).json(); pKhung = j.p; nhanKhung = j.nhan; khoaVe = -1; } catch { return; }
         tamCuaSo = timKhung(pc);
-        await tai(0);
+        khoiDongDoan();
+        await tai(dc ? D.F[D.k] : 0);
         // W074: chọn động khung chưa tải gần tamCuaSo nhất theo hướng cuộn (4 luồng)
         const luong = async () => {
           while (!huy) {
-            const tiep = chonKhungTaiTiep(blobKhung, dangTaiBlob, tamCuaSo, huongCuon);
+            const tiep = dc ? chonTaiDoan() : chonKhungTaiTiep(blobKhung, dangTaiBlob, tamCuaSo, huongCuon);
             if (tiep < 0) break;
             await tai(tiep);
           }
@@ -722,7 +904,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     const io = new IntersectionObserver(([e]) => {
       const truocDo = hien;
       hien = e.isIntersecting;
-      if (hien && !truocDo) { truoc = performance.now(); phat = null; scrollYCu = -1; dichCu = -1; raf = requestAnimationFrame(khung); }
+      if (hien && !truocDo) { truoc = performance.now(); phat = null; scrollYCu = -1; dichCu = -1; if (D.san) datMocTheoViTri(); raf = requestAnimationFrame(khung); }
     });
     io.observe(elDoan);
 
@@ -748,9 +930,13 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       removeEventListener("load", khiTaiXong);
       clearTimeout(henRanh);
       removeEventListener("resize", doiCo);
+      removeEventListener("scroll", khiCuon);
+      removeEventListener("touchstart", khiCham);
+      removeEventListener("touchend", khiTha);
+      removeEventListener("touchcancel", khiTha);
       canh?.huy();
     };
-  }, [cheDo, cfg, botNuoc, glb, xoay, rutNap]);
+  }, [cheDo, cfg, botNuoc, glb, xoay, rutNap, phatDoan]);
 
   if (cheDo === "tinh") return <BanTinh cfg={cfg} id={id} botNuoc={bn} veNut={veNut} />;
   const nutKet = cfg.khoi.find((k) => k.id === "ket")?.nut ?? [];

@@ -239,6 +239,11 @@
     align-items: center;
   }
 
+  /* Trang chủ không lặp nút Chỉ đường (BOD 06/12): thẻ chỉ còn chữ, xếp 1 cột */
+  .ct-chan .ct-booth.ct-khong-nut {
+    grid-template-columns: 1fr;
+  }
+
   .ct-chan .ct-booth .ct-gio {
     margin-top: 2px;
   }

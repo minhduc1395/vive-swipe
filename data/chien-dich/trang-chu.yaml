@@ -142,10 +142,6 @@ luoi_doi:
         chu_en: "View deal"
         den: "/deal?id=LOPOE-COMBO-BO3"
         kieu: "chinh"
-      - chu: "Mua"
-        chu_en: "Shop"
-        den: "/danh-muc?thuong-hieu=LOPOE"
-        kieu: "phu"
 
   - id: "combo-lopoe-kem-amp"
     mau_nen: "kem"
@@ -165,10 +161,6 @@ luoi_doi:
         chu_en: "View deal"
         den: "/deal?id=LOPOE-COMBO-KEM-AMP"
         kieu: "chinh"
-      - chu: "Mua"
-        chu_en: "Shop"
-        den: "/danh-muc?thuong-hieu=LOPOE"
-        kieu: "phu"
 
   # Hàng 3: 1 ô rộng + 1 ô nhỏ
   # 20/11 CĐT: ảnh hũ kem mở nắp (có vệt scoop) chưa hợp trang chủ → chỉ dùng chai serum; hũ kem chờ ảnh hộp nguyên (OPI chụp)

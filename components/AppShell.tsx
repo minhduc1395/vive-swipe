@@ -169,7 +169,7 @@ export function AppShell({
         >
           {children}
           {coHienDieuHuong && !isFixedH && !isLanding && hienChanTrang && (
-            <ChanTrang className="mt-auto" />
+            <ChanTrang className="mt-auto" anChiDuong={pathname === "/"} />
           )}
         </div>
       </div>

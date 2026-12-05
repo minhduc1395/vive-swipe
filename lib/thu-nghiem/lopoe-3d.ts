@@ -55,9 +55,25 @@ export type BotNuoc = z.infer<typeof BotNuocSchema>;
  */
 const DuongDanGlb = z.string().min(1).nullable().default(null);
 /** W063: điện thoại dùng chuỗi ảnh dựng sẵn thay three.js (mượt, không nóng máy). Ảnh chỉ có sản phẩm + nền; chữ và nhãn vẫn là DOM. */
+/**
+ * BOD 06/12: phát chuỗi khung theo đoạn. `moc`: điểm nghỉ theo tiến trình cảnh (tăng dần, đầu 0, cuối 1), `chu`: tiến trình chữ tại điểm nghỉ
+ * nếu khác mốc tự nhiên của khung. Mỗi lần vuốt phát 1 đoạn giữa 2 điểm nghỉ, chạy theo thời gian: thời lượng = số khung / toc_do,
+ * kẹp trong [t_min, t_max] giây, vẽ `fps` lần mỗi giây. `nguong`: quãng cuộn (px) tính là 1 lần vuốt. Bật: `bat: true` hoặc `?doan=1`; `?doan=0` tắt.
+ */
+export const DoanSchema = z.object({
+  bat: z.boolean().default(false),
+  fps: z.number().int().min(12).max(60).default(30),
+  toc_do: z.number().positive().default(75),
+  t_min: z.number().positive().default(0.9),
+  t_max: z.number().positive().default(1.6),
+  nguong: z.number().positive().default(28),
+  du_cuoi: z.number().min(0).max(2).default(0.6),
+  moc: z.array(z.object({ p: z.number().min(0).max(1), chu: z.number().min(0).max(1).optional() })).min(2),
+}).refine((d) => d.moc[0].p === 0 && d.moc[d.moc.length - 1].p === 1 && d.moc.every((m, i) => i === 0 || m.p > d.moc[i - 1].p), { message: "moc phải tăng dần, bắt đầu 0 và kết thúc 1" });
 const KhungDienThoaiSchema = z.object({
   thu_muc: z.string(), so: z.number().int().min(2), rong: z.number(), cao: z.number(),
   vp_rong: z.number(), vp_cao: z.number(), nhan: z.string(),
+  doan: DoanSchema.optional(),
 });
 export type KhungDienThoai = z.infer<typeof KhungDienThoaiSchema>;
 /**
