@@ -8,6 +8,7 @@ import { viTriMoc } from "../../components/cuon-3d/phat-doan";
 /**
  * BOD 06/12: khối LOPOE trên điện thoại phát theo ĐOẠN. Mỗi lần vuốt phát đúng 1 đoạn ngắn của chuỗi khung theo thời gian;
  * đang phát thì bỏ qua tín hiệu cuộn; phát xong, trang đứng thì vị trí cuộn được đưa về đúng chỗ của điểm nghỉ.
+ * 06/12 02:30: hỏng trên iPhone thật nên công tắc TẮT mặc định; các bài dưới chạy với `/?doan=1`.
  * Trạng thái đọc từ window.__lopoeDoan (component ghi mỗi lần vẽ). `/?doan=0` chạy cách cũ (hình bám vị trí cuộn).
  */
 const cfg = parseCauHinhLopoe3D(fs.readFileSync(path.join(process.cwd(), "data/thu-nghiem/lopoe-3d.yaml"), "utf8"));
@@ -24,7 +25,7 @@ const docCuon = (page: Page) =>
   });
 const doMo = (page: Page, chon: string) => page.locator(`#lopoe ${chon}`).evaluate((el) => Number(getComputedStyle(el).opacity));
 
-async function moKhoi(page: Page, url = "/") {
+async function moKhoi(page: Page, url = "/?doan=1") {
   await page.setViewportSize({ width: 390, height: 844 });
   await datDaKhaoSat(page);
   await page.goto(url);
@@ -132,6 +133,12 @@ test.describe("Khối LOPOE điện thoại: phát theo đoạn (BOD 06/12)", ()
     await page.waitForTimeout(400);
     expect((await docDoan(page))!.k).toBe(SO_MOC - 1);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(y + 20);
+  });
+
+  test("mặc định (công tắc tắt): hình bám vị trí cuộn như cũ", async ({ page }) => {
+    await moKhoi(page, "/");
+    await page.waitForTimeout(900);
+    expect(await docDoan(page)).toBeNull();
   });
 
   test("/?doan=0: tắt phát theo đoạn, hình bám vị trí cuộn như cũ, không tự đổi vị trí cuộn", async ({ page }) => {
