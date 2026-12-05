@@ -26,6 +26,28 @@ khung_dien_thoai:
   vp_rong: 390
   vp_cao: 844
   nhan: /thu-nghiem/lopoe-khung/nhan.json
+  # BOD 06/12 (điện thoại còn giật khi hình bám từng pixel cuộn): phát theo ĐOẠN. Chuỗi khung cắt thành các đoạn ngắn giữa những điểm nghỉ `moc`
+  # (tiến trình cảnh). Mỗi lần vuốt phát đúng 1 đoạn, chạy theo thời gian như video (thời lượng = số khung / toc_do, kẹp t_min..t_max giây, vẽ fps lần/giây);
+  # đang phát thì bỏ qua tín hiệu cuộn, phát xong mới nhận lần vuốt kế. `chu`: tiến trình chữ tại điểm nghỉ khi khác mốc tự nhiên.
+  # Tắt để so với cách cũ: /?doan=0. Đổi điểm nghỉ thì chạy `npm test` (tests/doan-dien-thoai.test.ts kiểm chữ hiện đủ ở từng điểm nghỉ).
+  doan:
+    bat: true
+    fps: 30
+    toc_do: 75
+    t_min: 0.9
+    t_max: 1.6
+    nguong: 28
+    du_cuoi: 0.6   # quãng cuộn dư sau điểm nghỉ cuối (0,6 bước): vuốt mạnh ở đoạn cuối khối chưa trôi khỏi màn hình, có nhịp dừng ở hình kết
+    moc:
+      - { p: 0 }                    # mở đầu: bộ 3 + tên + nút Mua
+      - { p: 0.115 }                # sữa rửa mặt: pH 5.5, bọt
+      - { p: 0.215 }                # sữa rửa mặt: 4 thành phần xanh
+      - { p: 0.335 }                # sữa rửa mặt: sạch không khô
+      - { p: 0.462 }                # ampoule: nắp đã nhấc
+      - { p: 0.6 }                  # ampoule: 4 hoạt chất (đủ 4 nhãn)
+      - { p: 0.715, chu: 0.745 }    # ampoule: Hwahae Awards, chai xoay xong 1 vòng (chữ giữ nguyên tới hết đoạn)
+      - { p: 0.845 }                # kem dưỡng
+      - { p: 1 }                    # bộ 3 + nút Xem combo
 mo_dau:
   nho: "Mới tại VIVE"
   nho_en: "New at VIVE"
