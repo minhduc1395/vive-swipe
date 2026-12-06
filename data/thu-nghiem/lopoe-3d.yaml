@@ -31,7 +31,7 @@ khung_dien_thoai:
   # đang phát thì bỏ qua tín hiệu cuộn, phát xong mới nhận lần vuốt kế. `chu`: tiến trình chữ tại điểm nghỉ khi khác mốc tự nhiên.
   # Tắt để so với cách cũ: /?doan=0. Đổi điểm nghỉ thì chạy `npm test` (tests/doan-dien-thoai.test.ts kiểm chữ hiện đủ ở từng điểm nghỉ).
   doan:
-    bat: true
+    bat: false   # BOD 06/12 02:30: trên iPhone thật khối không chạy khi vuốt → TẮT, quay về hình bám vị trí cuộn. Chỉ còn để thử: /?doan=1
     fps: 30
     toc_do: 75
     t_min: 0.9

@@ -102,8 +102,8 @@ describe("chữ trong lúc phát", () => {
 });
 
 describe("điểm nghỉ trong data/thu-nghiem/lopoe-3d.yaml", () => {
-  it("cấu hình hợp lệ, đang bật; glb và bọt nước vẫn tắt (QD-BOD-083)", () => {
-    expect(dc.bat).toBe(true);
+  it("cấu hình hợp lệ, đang TẮT (hỏng trên iPhone thật, BOD 06/12); glb và bọt nước vẫn tắt (QD-BOD-083)", () => {
+    expect(dc.bat).toBe(false);
     expect(cfg.glb?.bat ?? false).toBe(false);
     expect(cfg.bot_nuoc?.bat ?? false).toBe(false);
     expect(() => DoanSchema.parse({ moc: [{ p: 0 }, { p: 0.5 }, { p: 0.4 }, { p: 1 }] })).toThrow();
