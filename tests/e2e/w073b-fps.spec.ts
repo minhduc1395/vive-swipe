@@ -15,6 +15,8 @@ async function moTrang(page: Page, url: string) {
   await datDaKhaoSat(page);
   await page.goto(url);
   await expect(page.locator("#lopoe")).toBeAttached();
+  // khối chọn xong chế độ (video / chuỗi khung / 3D) thì chiều cao khối mới chốt: chờ rồi mới cuộn theo tỉ lệ
+  await expect(page.locator("#lopoe")).not.toHaveAttribute("data-che-do", "cho");
 }
 
 /** Cuộn đều cả khối LOPOE (0 → 1) trong `ms` mili giây, đọc thời gian từng khung từ window.__lopoeFps (?fps=1). */
@@ -58,7 +60,7 @@ test.describe("W073 phần B · đo khung/giây điện thoại (#152)", () => {
     test.setTimeout(900_000);
     const cdp = await page.context().newCDPSession(page);
     const ca = [
-      { ten: "chuỗi khung cũ (tắt GLB)", url: "/?fps=1", dpr: 0 },
+      { ten: "chuỗi khung cũ (tắt GLB, tắt video)", url: "/?fps=1&video=0", dpr: 0 },
       { ten: "chuỗi khung GLB (?glb=1)", url: "/?glb=1&fps=1", dpr: 0 },
       { ten: "3D trực tiếp GLB, pixelRatio 1,5", url: "/?glb=1&ba-chieu=1&fps=1", dpr: 0 },
       { ten: "3D trực tiếp GLB, pixelRatio 1", url: "/?glb=1&ba-chieu=1&fps=1", dpr: 1 },

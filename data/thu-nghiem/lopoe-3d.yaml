@@ -48,6 +48,23 @@ khung_dien_thoai:
       - { p: 0.715, chu: 0.745 }    # ampoule: Hwahae Awards, chai xoay xong 1 vòng (chữ giữ nguyên tới hết đoạn)
       - { p: 0.845 }                # kem dưỡng
       - { p: 1 }                    # bộ 3 + nút Xem combo
+# BOD 06/12: điện thoại chạy VIDEO ngắn thay chuỗi ảnh khung (chuỗi ảnh giật trên iPhone; bản "phát theo đoạn" hỏng trên iPhone thật).
+# Trang cuộn theo trình duyệt (không đổi vị trí cuộn bằng mã, không dùng sự kiện chạm). Khối dính chia 9 điểm nghỉ theo vị trí cuộn
+# (mỗi điểm nghỉ ~75% chiều cao màn hình); sang điểm nghỉ kế thì phát 1 video dựng sẵn (H.264 60 hình/giây, máy giải mã bằng phần cứng),
+# đang phát thì không nhận cuộn, cuộn vọt qua nhiều điểm nghỉ thì chuyển mờ thẳng tới nơi. Video không phát được (Chế độ nguồn điện thấp...)
+# thì chuyển mờ giữa các ảnh tĩnh. Điểm nghỉ lấy từ khung_dien_thoai.doan.moc. Dựng lại video: scripts/khung-lopoe/README.md.
+# Tắt để so: /?video=0 (về chuỗi ảnh khung bám vị trí cuộn).
+video_dien_thoai:
+  bat: true
+  thu_muc: /thu-nghiem/lopoe-video
+  ke: /thu-nghiem/lopoe-video/doan.json
+  so_moc: 9
+  rong: 780
+  cao: 1688
+  vp_rong: 390
+  vp_cao: 844
+  tre: 0.55
+  du_cuoi: 0.6
 mo_dau:
   nho: "Mới tại VIVE"
   nho_en: "New at VIVE"

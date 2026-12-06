@@ -24,6 +24,7 @@ const veNutMacDinh: VeNut3D = (n, i) => <NutMacDinh key={n.chu} n={n} i={i} />;
 import type { Canh, LoaiHat } from "./canh";
 import { buocBam, buocGiaiMa, CHAI_KHUNG, CHAI_KHUNG_GLB, chaiDienThoai, chonKhungTaiTiep, duongBay, khungTuP, MOC_CANH_AMP, pCanh, pTuCanh, pTuKhung, tienTrinhBot, type Diem, type TrangThaiPhat } from "./phat-khung";
 import { chuTaiKhung, huongVuot, khungMoc, lichDoan, mocTheoCuon, viTriMoc, type LichDoan } from "./phat-doan";
+import { chayVideo, type NhanVideo } from "./phat-video";
 
 const kep = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const muot = (t: number) => t * t * (3 - 2 * t);
@@ -222,7 +223,10 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
   const doan = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const lop = useRef<HTMLDivElement>(null);
-  const [cheDo, setCheDo] = useState<"cho" | "3d" | "khung" | "tinh">("cho");
+  const [cheDo, setCheDo] = useState<"cho" | "3d" | "khung" | "video" | "tinh">("cho");
+  // BOD 06/12: điện thoại phát video ngắn theo điểm nghỉ (phat-video.ts): ảnh tĩnh nền + ảnh phủ (chuyển mờ) + 2 thẻ video (tới, lui)
+  const anhNen = useRef<HTMLImageElement>(null), anhPhu = useRef<HTMLImageElement>(null);
+  const videoToi = useRef<HTMLVideoElement>(null), videoLui = useRef<HTMLVideoElement>(null);
   const [daTai, setDaTai] = useState(false);
   // W072: bố cục bọt nước cho đoạn 4 hoạt chất: bật bằng yaml (bot_nuoc.bat) hoặc ?bot-nuoc=1 (xem trước, đọc phía client)
   const [botNuoc, setBotNuoc] = useState(!!cfg.bot_nuoc?.bat);
@@ -247,8 +251,12 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     const thamSo = new URLSearchParams(location.search);
     const epBaChieu = thamSo.has("ba-chieu");
     const dungKhung = !!cfg.khung_dien_thoai && innerWidth < 768 && !epBaChieu;
+    // Video điện thoại: yaml video_dien_thoai.bat, ?video=0 tắt (về chuỗi ảnh khung), ?video=1 bật. Không dùng khi đang xem thử bọt nước / GLB.
+    const vd = cfg.video_dien_thoai;
+    const dungVideo = !!vd && innerWidth < 768 && !epBaChieu && !cfg.bot_nuoc?.bat && !cfg.glb?.bat && !thamSo.has("bot-nuoc") && !thamSo.has("glb") && thamSo.get("doan") !== "1"
+      && (thamSo.get("video") === "0" ? false : vd.bat || thamSo.get("video") === "1");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCheDo(giam ? "tinh" : dungKhung ? "khung" : coWebGL ? "3d" : "tinh");
+    setCheDo(giam ? "tinh" : dungVideo ? "video" : dungKhung ? "khung" : coWebGL ? "3d" : "tinh");
     if (cfg.bot_nuoc && (cfg.bot_nuoc.bat || thamSo.get("bot-nuoc") === "1")) setBotNuoc(true);
     if (cfg.glb && (cfg.glb.bat || thamSo.get("glb") === "1")) setGlb(true);
     // #180: mặc định bật trong yaml; ?xoay=0 tắt để so với bản cũ
@@ -256,7 +264,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     if (cfg.xoay_anh?.nhac) setRutNap(thamSo.get("nhac") === "0" ? false : cfg.xoay_anh.nhac.bat || thamSo.get("nhac") === "1");
     if (cfg.khung_dien_thoai?.doan) setPhatDoan(thamSo.get("doan") === "0" ? false : cfg.khung_dien_thoai.doan.bat || thamSo.get("doan") === "1");
     if (thamSo.has("fps")) setHienFps(true);
-  }, [cfg.khung_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh]);
+  }, [cfg.khung_dien_thoai, cfg.video_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh]);
 
   // W073 phần B: đếm khung trình duyệt thật vẽ (rAF), số trung bình mỗi 0,5 giây + khung lâu nhất; ghi window.__lopoeFps cho e2e
   useEffect(() => {
@@ -279,7 +287,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
   }, [hienFps]);
 
   useEffect(() => {
-    if ((cheDo !== "3d" && cheDo !== "khung") || !canvas.current || !doan.current || !lop.current) return;
+    if ((cheDo !== "3d" && cheDo !== "khung" && cheDo !== "video") || !canvas.current || !doan.current || !lop.current) return;
     let canh: Canh | null = null;
     // W073 phần B: bật GLB và yaml có chuỗi khung GLB (glb.khung_dien_thoai) thì điện thoại dùng chuỗi đó; tắt thì chuỗi cũ
     const khungGlb = glb && !!cfg.glb?.khung_dien_thoai;
@@ -407,6 +415,27 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
         el.style.transform = `translate(${v.x + dx}px,${v.y + dy}px) translate(${giua ? "-50%" : "0"},-50%)`;
       });
     };
+
+    // ───── Điện thoại, chế độ video (BOD 06/12): toàn bộ phần hình do phat-video.ts lo; ở đây chỉ nối chữ và nhãn ─────
+    const vd = cfg.video_dien_thoai;
+    if (cheDo === "video" && vd && anhNen.current && anhPhu.current && videoToi.current && videoLui.current) {
+      const elNen = anhNen.current;
+      return chayVideo({
+        elDoan, nen: elNen, phu: anhPhu.current, video: [videoToi.current, videoLui.current],
+        thuMuc: vd.thu_muc, ke: vd.ke, duCuoi: vd.du_cuoi, tre: vd.tre,
+        pChuTuCanh: (q) => pTuCanh(q, aAmp, bAmp),
+        capNhatChu,
+        datNhan: (n: NhanVideo) => {
+          // vị trí nhãn trong bảng kê tính theo khung nhìn lúc chụp (vp_rong × vp_cao); hình phủ kín khung (cover) nên đổi cùng tỉ lệ
+          const sc = Math.max(elNen.clientWidth / vd.vp_rong, elNen.clientHeight / vd.vp_cao);
+          const cx = (elNen.clientWidth - vd.vp_rong * sc) / 2, cy = (elNen.clientHeight - vd.vp_cao * sc) / 2;
+          const doi = (A: (number[] | 0)[]) => A.map((v) => (v ? { x: cx + v[0] * sc, y: cy + v[1] * sc, o: v[2] } : { x: 0, y: 0, o: 0 }));
+          datNhan(nhanSrm, doi(n.srm), 0, 0, true);
+          datNhan(nhanAmp, doi(n.amp), 0, 0, true);
+        },
+        khiCoHinh: () => setDaTai(true),
+      });
+    }
 
     let soKhungRanh = 0, sanSangVe = false;
     const khung = (time: number) => {
@@ -940,11 +969,25 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
 
   if (cheDo === "tinh") return <BanTinh cfg={cfg} id={id} botNuoc={bn} veNut={veNut} />;
   const nutKet = cfg.khoi.find((k) => k.id === "ket")?.nut ?? [];
+  // Chế độ video: mỗi điểm nghỉ cách nhau ~75% chiều cao màn hình (9 điểm nghỉ + quãng dư cuối), khối ngắn hơn hẳn chuỗi ảnh khung
+  const thapDienThoai = cheDo === "video" || (cheDo === "cho" && !!cfg.video_dien_thoai?.bat);
 
   return (
-    <section ref={doan} id={id} aria-label="LOPOE Better Balance" data-bot-nuoc-bat={bn ? "1" : undefined} className="relative h-[1600vh] md:h-[1500vh] bg-lopoe-nen">
+    <section ref={doan} id={id} aria-label="LOPOE Better Balance" data-bot-nuoc-bat={bn ? "1" : undefined} data-che-do={cheDo} className={`relative ${thapDienThoai ? "h-[745vh]" : "h-[1600vh]"} md:h-[1500vh] bg-lopoe-nen`}>
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <canvas ref={canvas} aria-hidden="true" className={`absolute inset-0 w-full h-full block transition-opacity duration-700 ${daTai ? "opacity-100" : "opacity-0"}`} />
+        {cheDo === "video" && (
+          // isolate: thứ tự lớp bên trong (video dưới, ảnh tĩnh nền, ảnh phủ) không lấn lên lớp chữ phía sau
+          <div aria-hidden="true" className="absolute inset-0 isolate pointer-events-none">
+            {/* 2 video ở dưới cùng, luôn hiện về mặt CSS, chỉ bị ảnh tĩnh che (xem phat-video.ts) */}
+            <video ref={videoLui} muted playsInline preload="auto" tabIndex={-1} className="absolute inset-0 z-[1] w-full h-full object-cover" />
+            <video ref={videoToi} muted playsInline preload="auto" tabIndex={-1} className="absolute inset-0 z-[1] w-full h-full object-cover" />
+            {/* eslint-disable @next/next/no-img-element */}
+            <img ref={anhNen} alt="" data-video-nen className="absolute inset-0 z-[3] w-full h-full object-cover opacity-0 transition-opacity duration-500" />
+            <img ref={anhPhu} alt="" className="absolute inset-0 z-[4] w-full h-full object-cover opacity-0" />
+            {/* eslint-enable @next/next/no-img-element */}
+          </div>
+        )}
         {/* Ảnh tĩnh bộ 3 trong lúc tải cảnh 3D, cùng vị trí với khung đầu của cảnh */}
         <div aria-hidden="true" className={`absolute inset-x-0 bottom-[33vh] md:bottom-[18vh] flex items-end justify-center gap-[3vw] md:gap-[6.5vw] transition-opacity duration-700 ${daTai ? "opacity-0" : "opacity-100"}`}>
           {/* eslint-disable @next/next/no-img-element */}

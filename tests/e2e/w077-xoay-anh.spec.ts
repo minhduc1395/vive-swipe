@@ -48,6 +48,8 @@ async function moTrang(page: Page, url: string) {
   await datDaKhaoSat(page);
   await page.goto(url);
   await expect(page.locator("#lopoe")).toBeAttached();
+  // khối chọn xong chế độ (video / chuỗi khung / 3D) thì chiều cao khối mới chốt: chờ rồi mới cuộn theo tỉ lệ
+  await expect(page.locator("#lopoe")).not.toHaveAttribute("data-che-do", "cho");
 }
 
 /** Cuộn tới tiến trình p của khối LOPOE và ghim p cho cảnh (window.__p, chỉ dùng khi kiểm thử). */

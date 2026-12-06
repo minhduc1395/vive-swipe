@@ -77,6 +77,23 @@ const KhungDienThoaiSchema = z.object({
 });
 export type KhungDienThoai = z.infer<typeof KhungDienThoaiSchema>;
 /**
+ * BOD 06/12: khối LOPOE trên điện thoại bằng video ngắn (components/cuon-3d/phat-video.ts). Trang cuộn theo trình duyệt,
+ * khối dính chia thành điểm nghỉ theo vị trí cuộn; sang điểm nghỉ kế thì phát 1 video dựng sẵn (thu_muc/toi-N, lui-N), đứng ở ảnh moc-N.jpg.
+ * ke: bảng kê (điểm nghỉ, tiến trình và vị trí nhãn của từng hình trong video). Dựng lại: scripts/khung-lopoe/README.md.
+ */
+export const VideoDienThoaiSchema = z.object({
+  bat: z.boolean().default(false),
+  thu_muc: z.string(),
+  ke: z.string(),
+  so_moc: z.number().int().min(2),
+  rong: z.number(), cao: z.number(), vp_rong: z.number(), vp_cao: z.number(),
+  /** phải cuộn quá chừng này bước (> 0,5) mới sang điểm nghỉ kế */
+  tre: z.number().gt(0.5).lt(1).default(0.55),
+  /** số bước cuộn dư sau điểm nghỉ cuối */
+  du_cuoi: z.number().min(0).max(2).default(0.6),
+});
+export type VideoDienThoai = z.infer<typeof VideoDienThoaiSchema>;
+/**
  * W073 phần B (#152): `khung_dien_thoai`: chuỗi ảnh khung chụp từ cảnh 3D có GLB, điện thoại dùng khi công tắc bật
  * (cùng số khung, cỡ ảnh, bảng p như chuỗi cũ). Không có thì điện thoại giữ chuỗi cũ.
  */
@@ -121,6 +138,7 @@ export const CauHinhLopoe3DSchema = z.object({
   glb: GlbSchema.optional(),
   xoay_anh: XoayAnhSchema.optional(),
   khung_dien_thoai: KhungDienThoaiSchema.optional(),
+  video_dien_thoai: VideoDienThoaiSchema.optional(),
 });
 export type KhoiChu3D = z.infer<typeof KhoiChu3DSchema>;
 export type CauHinhLopoe3D = z.infer<typeof CauHinhLopoe3DSchema>;
