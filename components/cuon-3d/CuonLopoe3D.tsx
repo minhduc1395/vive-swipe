@@ -237,6 +237,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
   const [xoay, setXoay] = useState(!!cfg.xoay_anh?.bat);
   // Bộ ảnh rút nắp v6b (chờ BOD duyệt): bật bằng yaml (xoay_anh.nhac.bat) hoặc ?nhac=1
   const [rutNap, setRutNap] = useState(!!cfg.xoay_anh?.nhac?.bat);
+  // BOD 06/12: bỏ hiệu ứng nhấc nắp + nhỏ giọt, chai ampoule chỉ xoay. Kịch bản cũ còn sau công tắc yaml nho_giot.bat hoặc ?nho-giot=1 (và khi bật GLB)
+  const [nhoGiot, setNhoGiot] = useState(!!cfg.nho_giot?.bat);
   // BOD 06/12: điện thoại phát chuỗi khung theo đoạn (mỗi lần vuốt 1 đoạn, chạy theo thời gian): yaml khung_dien_thoai.doan.bat, ?doan=0 tắt, ?doan=1 bật
   const [phatDoan, setPhatDoan] = useState(!!cfg.khung_dien_thoai?.doan?.bat);
   // W073 phần B: ?fps=1 hiện số khung/giây ở góc (đo hiệu năng); chữ ghi bằng textContent, không phải chữ cho khách
@@ -262,9 +264,10 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     // #180: mặc định bật trong yaml; ?xoay=0 tắt để so với bản cũ
     if (cfg.xoay_anh) setXoay(thamSo.get("xoay") === "0" ? false : cfg.xoay_anh.bat || thamSo.get("xoay") === "1");
     if (cfg.xoay_anh?.nhac) setRutNap(thamSo.get("nhac") === "0" ? false : cfg.xoay_anh.nhac.bat || thamSo.get("nhac") === "1");
+    setNhoGiot(thamSo.get("nho-giot") === "0" ? false : !!cfg.nho_giot?.bat || thamSo.get("nho-giot") === "1");
     if (cfg.khung_dien_thoai?.doan) setPhatDoan(thamSo.get("doan") === "0" ? false : cfg.khung_dien_thoai.doan.bat || thamSo.get("doan") === "1");
     if (thamSo.has("fps")) setHienFps(true);
-  }, [cfg.khung_dien_thoai, cfg.video_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh]);
+  }, [cfg.khung_dien_thoai, cfg.video_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh, cfg.nho_giot]);
 
   // W073 phần B: đếm khung trình duyệt thật vẽ (rAF), số trung bình mỗi 0,5 giây + khung lâu nhất; ghi window.__lopoeFps cho e2e
   useEffect(() => {
@@ -894,10 +897,12 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
           thoiGianTheoP: chupKhung,
           tiLeDiemAnh: chupDuDiem ? devicePixelRatio : undefined,
           anHatAmp: botNuoc,
+          // BOD 06/12: mặc định không nhấc nắp, nhỏ giọt. GLB (đang tắt) giữ kịch bản cũ: chuỗi khung GLB và bài kiểm của nó chụp theo kịch bản đó
+          nhoGiot: nhoGiot || glb,
           // W073: chỉ cảnh three.js (máy tính, hoặc ?ba-chieu) dùng GLB; điện thoại chạy chuỗi ảnh khung (chuỗi GLB chụp sẵn) nên không tải GLB
           glb: glb && cfg.glb ? { ampoule: cfg.glb.ampoule, srm: cfg.glb.srm, kem: cfg.glb.kem } : undefined,
           // #175: chỉ cảnh three.js dùng chuỗi ảnh xoay; điện thoại (chuỗi khung) không tải
-          xoay: xoay && cfg.xoay_anh ? { thuMuc: cfg.xoay_anh.thu_muc, so: cfg.xoay_anh.so, thanMo: cfg.xoay_anh.than_mo, nap: cfg.xoay_anh.nap, co: cfg.xoay_anh.co, nhac: rutNap && cfg.xoay_anh.nhac ? { thuMuc: cfg.xoay_anh.nhac.thu_muc, so: cfg.xoay_anh.nhac.so, nap: cfg.xoay_anh.nhac.nap } : undefined } : undefined,
+          xoay: xoay && cfg.xoay_anh ? { thuMuc: cfg.xoay_anh.thu_muc, so: cfg.xoay_anh.so, thanMo: nhoGiot || glb ? cfg.xoay_anh.than_mo : undefined, nap: cfg.xoay_anh.nap, co: cfg.xoay_anh.co, nhac: rutNap && cfg.xoay_anh.nhac ? { thuMuc: cfg.xoay_anh.nhac.thu_muc, so: cfg.xoay_anh.nhac.so, nap: cfg.xoay_anh.nhac.nap } : undefined } : undefined,
           onSanSang: () => { sanSangVe = true; setDaTai(true); },
         });
         p = tienTrinh();
@@ -965,7 +970,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       removeEventListener("touchcancel", khiTha);
       canh?.huy();
     };
-  }, [cheDo, cfg, botNuoc, glb, xoay, rutNap, phatDoan]);
+  }, [cheDo, cfg, botNuoc, glb, xoay, rutNap, nhoGiot, phatDoan]);
 
   if (cheDo === "tinh") return <BanTinh cfg={cfg} id={id} botNuoc={bn} veNut={veNut} />;
   const nutKet = cfg.khoi.find((k) => k.id === "ket")?.nut ?? [];
