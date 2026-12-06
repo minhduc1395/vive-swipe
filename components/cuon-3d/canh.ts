@@ -72,11 +72,25 @@ export const KHOA: Record<"srm" | "amp" | "kem", Khoa[]> = {
  * Điện thoại (three.js khi ép ?ba-chieu): giữ chỗ cũ, chỉ bỏ xoay.
  */
 const AMP_BOT_DAU = T(0, -0.02, 1.3, 0, 0), AMP_BOT_CUOI = T(-0.42, -0.27, 0.91, 0, 0), AMP_BOT_DT = T(-0.38, 0.26, 0.8, 0, 0);
-export const KHOA_AMP_BOT_NUOC: Khoa[] = KHOA.amp.flatMap((k): Khoa[] => {
+const khoaBotNuoc = (goc: Khoa[]): Khoa[] => goc.flatMap((k): Khoa[] => {
   if (k[0] === 0.53) return [K(0.53, AMP_BOT_DAU, AMP_BOT_DT), K(0.557, AMP_BOT_CUOI, AMP_BOT_DT)];
   if (k[0] === 0.62) return [K(0.62, AMP_BOT_CUOI, AMP_BOT_DT)];
   return [k];
 });
+export const KHOA_AMP_BOT_NUOC: Khoa[] = khoaBotNuoc(KHOA.amp);
+
+/**
+ * BOD 06/12 ("bỏ hiệu ứng nhỏ giọt, chỉ xoay hình chai một cách tự nhiên"): kịch bản chai ampoule khi KHÔNG nhấc nắp, nhỏ giọt.
+ * KHOA.amp để chai đứng yên (ry = 0) ở cảnh 0,42 → 0,5 cho nắp nhấc; ở đây chai đóng nắp xoay chậm qua mặt trước
+ * (−0,5 → +0,5 rad, đúng mặt trước ở ~0,46 là điểm nghỉ của điện thoại), giữ góc khi trượt sang trái, rồi xoay ngược lại
+ * trong đoạn 4 hoạt chất (đổi dấu ry ở 0,53 và 0,62) để không đổi chiều gấp. Vị trí, cỡ và các mốc khác giữ nguyên.
+ */
+const RY_XOAY: Record<number, number> = { 0.42: -0.5, 0.5: 0.5, 0.53: 0.5, 0.62: -0.5 };
+export const KHOA_AMP_XOAY: Khoa[] = KHOA.amp.map((k): Khoa => {
+  const ry = RY_XOAY[k[0]];
+  return ry === undefined ? k : [k[0], { ...k[1], ry }, k[2] ? { ...k[2], ry } : null];
+});
+const KHOA_AMP_XOAY_BOT_NUOC: Khoa[] = khoaBotNuoc(KHOA_AMP_XOAY);
 
 export function noiSuy(keys: Khoa[], p: number, dt: boolean): TuThe {
   const lay = (k: Khoa) => (dt ? k[2] ?? tuDong(k[1]) : k[1]);
@@ -93,8 +107,9 @@ export function noiSuy(keys: Khoa[], p: number, dt: boolean): TuThe {
   return lay(keys[keys.length - 1]);
 }
 
-/** Tư thế chai ampoule tại tiến trình cảnh p (botNuoc: kịch bản đoạn bọt nước). */
-export const tuTheAmp = (p: number, botNuoc: boolean, dienThoai: boolean): TuThe => noiSuy(botNuoc ? KHOA_AMP_BOT_NUOC : KHOA.amp, p, dienThoai);
+/** Tư thế chai ampoule tại tiến trình cảnh p (botNuoc: kịch bản đoạn bọt nước; nhoGiot: kịch bản cũ có nhấc nắp, nhỏ giọt). */
+export const tuTheAmp = (p: number, botNuoc: boolean, dienThoai: boolean, nhoGiot = false): TuThe =>
+  noiSuy(nhoGiot ? (botNuoc ? KHOA_AMP_BOT_NUOC : KHOA.amp) : botNuoc ? KHOA_AMP_XOAY_BOT_NUOC : KHOA_AMP_XOAY, p, dienThoai);
 
 export type LoaiHat = "thua" | "sen" | "phan-tu" | "rau-ma" | "xoan";
 export interface TaiSan { ampoule_than: string; ampoule_nap: string; ampoule_co: string; giot: string; sua_rua_mat: string; kem_duong: string }
@@ -138,9 +153,10 @@ export interface Canh {
 
 export function taoCanh(
   canvas: HTMLCanvasElement,
-  opts: { taiSan: TaiSan; hatSrm: LoaiHat[]; hatAmp: LoaiHat[]; anhHat?: Partial<Record<LoaiHat, string>>; so1: string; hienSo1?: boolean; giamChuyenDong: boolean; thoiGianTheoP?: boolean; tiLeDiemAnh?: number; anHatAmp?: boolean; glb?: TaiSanGlb; xoay?: TaiSanXoay; onSanSang?: () => void },
+  opts: { taiSan: TaiSan; hatSrm: LoaiHat[]; hatAmp: LoaiHat[]; anhHat?: Partial<Record<LoaiHat, string>>; so1: string; hienSo1?: boolean; giamChuyenDong: boolean; thoiGianTheoP?: boolean; tiLeDiemAnh?: number; anHatAmp?: boolean; nhoGiot?: boolean; glb?: TaiSanGlb; xoay?: TaiSanXoay; onSanSang?: () => void },
 ): Canh {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const nhoGiot = !!opts.nhoGiot;
   const dt0 = window.innerWidth < 768;
   // W073 phần B: tiLeDiemAnh (chỉ khi chụp chuỗi khung, ?ba-chieu=1&chup=1) vẽ đủ điểm ảnh; thường thì điện thoại tối đa 1,5
   renderer.setPixelRatio(opts.tiLeDiemAnh ?? Math.min(window.devicePixelRatio, dt0 ? 1.5 : 2));
@@ -597,7 +613,7 @@ export function taoCanh(
     if (opts.thoiGianTheoP) time = p * 60000;
     let kxHien: number | null = null;
     for (const k of ["srm", "amp", "kem"] as const) {
-      const s = k === "amp" ? tuTheAmp(p, !!opts.anHatAmp, dienThoai) : noiSuy(KHOA[k], p, dienThoai), g = SP[k].g;
+      const s = k === "amp" ? tuTheAmp(p, !!opts.anHatAmp, dienThoai, nhoGiot) : noiSuy(KHOA[k], p, dienThoai), g = SP[k].g;
       const tho = opts.giamChuyenDong || dienThoai ? 0 : Math.sin(time * 0.0011 + (k === "amp" ? 1 : k === "kem" ? 2 : 0)) * 0.035;
       g.position.set(s.x * nuaW, s.y * nuaH + tho, s.z);
       g.scale.setScalar(s.s);
@@ -611,7 +627,7 @@ export function taoCanh(
       g.rotation.set(0, ry, s.rz);
       if (xoayAnh) {
         // #180: nắp đang nhấc (lúc đó ry = 0) thì thân là ảnh mở nắp (không ống), không thì thấy 2 ống: ống trong ảnh thân + ống của nắp
-        const nhacAmp = seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525);
+        const nhacAmp = nhoGiot ? seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525) : 0;
         const kx = khungXoay(s.ry, xoay!.so), i = khungGanNhat(kx);
         // Bộ rút nắp v6b (sau công tắc): thân theo bước nhấc (lọ không đổi, ống trong dung dịch đi lên dần), nắp đổi sang ống thủy tinh trong.
         // Chưa nạp xong ảnh nào thì giữ cách cũ (thân mở nắp).
@@ -669,7 +685,8 @@ export function taoCanh(
 
     // 4) Nắp nhỏ giọt (đơn vị cảnh; đáy chai ở y = -CAO/2, miệng chai ở y = -CAO/2 + caoThan)
     if (NAP.nhom && NAP.giot && NAP.gon) {
-      const nhac = seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525), lech = seg(p, 0.452, 0.468) - seg(p, 0.495, 0.51);
+      // BOD 06/12: tắt nhỏ giọt (opts.nhoGiot = false) thì nắp không nhấc, không có giọt và gợn; chai chỉ xoay theo KHOA_AMP_XOAY
+      const nhac = nhoGiot ? seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525) : 0, lech = nhoGiot ? seg(p, 0.452, 0.468) - seg(p, 0.495, 0.51) : 0;
       const cg = chaiGlb;
       // Ảnh: nhấc đủ cao để đầu ống (dài 400px = 1.03) vượt khỏi cổ chai (92px). GLB: ống dài hơn, nhấc tới khi đầu ống cao hơn miệng 0,45.
       const LIFT = cg ? cg.mieng - cg.dauOng + 0.45 : 1.58, LECH = 0.06; // ống gần như thẳng trên cổ chai để giọt rơi đúng miệng
@@ -700,7 +717,7 @@ export function taoCanh(
       }
       // Gợn nhỏ trên mặt cổ chai khi giọt chạm
       const gg = seg(p, 0.488, 0.503);
-      NAP.gon.visible = gg > 0 && gg < 1;
+      NAP.gon.visible = nhoGiot && gg > 0 && gg < 1;
       if (NAP.gon.visible) {
         NAP.gon.position.set(tx, cg ? mieng : mieng + caoCoChai * 0.95, 0.05);
         NAP.gon.scale.setScalar(0.03 + gg * 0.22);

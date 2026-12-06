@@ -139,6 +139,8 @@ export const CauHinhLopoe3DSchema = z.object({
   xoay_anh: XoayAnhSchema.optional(),
   khung_dien_thoai: KhungDienThoaiSchema.optional(),
   video_dien_thoai: VideoDienThoaiSchema.optional(),
+  /** BOD 06/12: hiệu ứng nhấc nắp + nhỏ giọt của chai ampoule. Tắt (mặc định): chai đóng nắp chỉ xoay. `?nho-giot=1` xem lại kịch bản cũ trên máy tính. */
+  nho_giot: z.object({ bat: z.boolean().default(false) }).optional(),
 });
 export type KhoiChu3D = z.infer<typeof KhoiChu3DSchema>;
 export type CauHinhLopoe3D = z.infer<typeof CauHinhLopoe3DSchema>;

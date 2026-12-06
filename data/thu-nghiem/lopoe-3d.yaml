@@ -43,7 +43,7 @@ khung_dien_thoai:
       - { p: 0.115 }                # sữa rửa mặt: pH 5.5, bọt
       - { p: 0.215 }                # sữa rửa mặt: 4 thành phần xanh
       - { p: 0.335 }                # sữa rửa mặt: sạch không khô
-      - { p: 0.462 }                # ampoule: nắp đã nhấc
+      - { p: 0.462 }                # ampoule: công dụng, chai quay mặt trước (BOD 06/12: không còn nhấc nắp, nhỏ giọt)
       - { p: 0.6 }                  # ampoule: 4 hoạt chất (đủ 4 nhãn)
       - { p: 0.715, chu: 0.745 }    # ampoule: Hwahae Awards, chai xoay xong 1 vòng (chữ giữ nguyên tới hết đoạn)
       - { p: 0.845 }                # kem dưỡng
@@ -54,6 +54,11 @@ khung_dien_thoai:
 # đang phát thì không nhận cuộn, cuộn vọt qua nhiều điểm nghỉ thì chuyển mờ thẳng tới nơi. Video không phát được (Chế độ nguồn điện thấp...)
 # thì chuyển mờ giữa các ảnh tĩnh. Điểm nghỉ lấy từ khung_dien_thoai.doan.moc. Dựng lại video: scripts/khung-lopoe/README.md.
 # Tắt để so: /?video=0 (về chuỗi ảnh khung bám vị trí cuộn).
+# BOD 06/12: BỎ hiệu ứng nhấc nắp + nhỏ giọt của chai ampoule; chai đóng nắp chỉ xoay nhẹ tự nhiên (KHOA_AMP_XOAY trong components/cuon-3d/canh.ts).
+# Kịch bản cũ còn trong code để xem lại trên máy tính: /?nho-giot=1. Bật lại ở đây thì phải chụp lại chuỗi khung + video điện thoại.
+# (Bộ ảnh rút nắp v6b ở xoay_anh.nhac vì thế không dùng nữa. Chế độ GLB, đang tắt, vẫn theo kịch bản cũ.)
+nho_giot:
+  bat: false
 video_dien_thoai:
   bat: true
   thu_muc: /thu-nghiem/lopoe-video

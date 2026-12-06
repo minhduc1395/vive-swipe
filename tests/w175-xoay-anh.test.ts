@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { XoayAnhSchema, parseCauHinhLopoe3D } from "@/lib/thu-nghiem/lopoe-3d";
-import { anhNhac, anhXoay, khungNhac, khungXoay, tuTheAmp } from "@/components/cuon-3d/canh";
+import { anhNhac, anhXoay, KHOA, KHOA_AMP_XOAY, khungNhac, khungXoay, tuTheAmp } from "@/components/cuon-3d/canh";
 
 /** #175: chuỗi 48 ảnh xoay thân ampoule (Cycles v5f) sau công tắc `xoay_anh` trong data/thu-nghiem/lopoe-3d.yaml */
 describe("#175 · ảnh xoay thân ampoule", () => {
@@ -50,6 +50,39 @@ describe("#175 · ảnh xoay thân ampoule", () => {
     expect(khungXoay(-P / 2, 48)).toBe(36); // góc âm quy về [0, 2π)
     expect(khungXoay(-0.5, 48)).toBe(Math.round(((2 * P - 0.5) / (2 * P)) * 48) % 48);
     for (let i = 0; i < 48; i++) expect(khungXoay((i * 2 * P) / 48, 48)).toBe(i);
+  });
+
+  it("BOD 06/12 bỏ nhấc nắp, nhỏ giọt: công tắc nho_giot TẮT; chai đóng nắp xoay chậm qua mặt trước ở đoạn công dụng (cảnh 0,42 → 0,5)", () => {
+    expect(cfg.nho_giot?.bat ?? false).toBe(false);
+    for (const dt of [false, true]) {
+      expect(tuTheAmp(0.42, false, dt).ry).toBeCloseTo(-0.5, 10);
+      expect(tuTheAmp(0.5, false, dt).ry).toBeCloseTo(0.5, 10);
+      // xoay đều 1 chiều, không đứng yên
+      let truoc = tuTheAmp(0.42, false, dt).ry;
+      for (let p = 0.425; p <= 0.5; p += 0.005) { const ry = tuTheAmp(p, false, dt).ry; expect(ry).toBeGreaterThan(truoc); truoc = ry; }
+      // giữ góc khi trượt sang trái (0,5 → 0,53) rồi xoay ngược lại trong đoạn 4 hoạt chất: không đổi chiều gấp
+      for (let p = 0.5; p <= 0.53; p += 0.005) expect(tuTheAmp(p, false, dt).ry).toBeCloseTo(0.5, 10);
+      expect(tuTheAmp(0.62, false, dt).ry).toBeCloseTo(-0.5, 10);
+    }
+    // điểm nghỉ của điện thoại ở đoạn công dụng: chai quay đúng mặt trước (khung 0)
+    const moc = cfg.khung_dien_thoai!.doan!.moc[4].p;
+    expect(khungXoay(tuTheAmp(moc, false, true).ry, 48)).toBe(0);
+    // qua đoạn công dụng đi qua nhiều khung ảnh xoay
+    const thay = new Set<number>();
+    for (let p = 0.42; p <= 0.5; p += 0.0005) thay.add(khungXoay(tuTheAmp(p, false, false).ry, 48));
+    expect(thay.size).toBeGreaterThanOrEqual(8);
+    // chỉ đổi góc xoay ở 4 mốc; vị trí, cỡ, độ mờ và các mốc khác giữ nguyên
+    expect(KHOA_AMP_XOAY.map((k) => k[0])).toEqual(KHOA.amp.map((k) => k[0]));
+    KHOA_AMP_XOAY.forEach((k, i) => {
+      const { ry: _a, ...moi } = k[1], { ry: _b, ...cu } = KHOA.amp[i][1];
+      void _a; void _b;
+      expect(moi).toEqual(cu);
+    });
+  });
+
+  it("kịch bản cũ (nhoGiot = true: ?nho-giot=1, GLB): chai đứng yên ở cảnh 0,42 → 0,5 để nắp nhấc", () => {
+    for (let p = 0.42; p <= 0.5; p += 0.01) expect(tuTheAmp(p, false, false, true).ry).toBe(0);
+    expect(tuTheAmp(0.53, false, false, true).ry).toBeCloseTo(-0.5, 10);
   });
 
   it("đoạn chai xoay (cảnh 0,65 → 0,72) đi qua đủ 48 khung", () => {
