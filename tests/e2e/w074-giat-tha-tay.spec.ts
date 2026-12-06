@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { doWebGl } from "./fixtures";
 
-const URLS = ["/?fps=1", "/?glb=1&fps=1"] as const;
+// 06/12: điện thoại mặc định phát video (video_dien_thoai); bài này đo chuỗi khung nên ép ?video=0
+const URLS = ["/?fps=1&video=0", "/?glb=1&fps=1"] as const;
 
 test.describe("W074 · Đo giật 2 giây sau thả tay ở khối LOPOE điện thoại (DIR-037)", () => {
   test("/?bot-nuoc=1 trên 390×844: chai đổi hình trong đoạn giữ bọt nước (0.55 ≠ 0.58 và 0.64 ≠ 0.67)", async ({

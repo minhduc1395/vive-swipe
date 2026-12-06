@@ -63,6 +63,8 @@ test.describe("#154 · GLB nạp xong thì không còn ảnh nắp phẳng cũ t
     await datDaKhaoSat(page);
     await page.goto("/?glb=1");
     await expect(page.locator("#lopoe")).toBeAttached();
+    // khối chọn xong chế độ (video / chuỗi khung / 3D) thì chiều cao khối mới chốt: chờ rồi mới cuộn theo tỉ lệ
+    await expect(page.locator("#lopoe")).not.toHaveAttribute("data-che-do", "cho");
     if ((await page.locator("#lopoe canvas").count()) === 0) return; // không WebGL: bản tĩnh
 
     await denP(page, P_DUNG);
@@ -94,6 +96,8 @@ test.describe("#154 · GLB nạp xong thì không còn ảnh nắp phẳng cũ t
     await datDaKhaoSat(page);
     await page.goto("/?glb=1");
     await expect(page.locator("#lopoe")).toBeAttached();
+    // khối chọn xong chế độ (video / chuỗi khung / 3D) thì chiều cao khối mới chốt: chờ rồi mới cuộn theo tỉ lệ
+    await expect(page.locator("#lopoe")).not.toHaveAttribute("data-che-do", "cho");
     if ((await page.locator("#lopoe canvas").count()) === 0) return;
 
     await denP(page, P_DUNG); // khối gần khung nhìn: bắt đầu nạp (bị giữ)

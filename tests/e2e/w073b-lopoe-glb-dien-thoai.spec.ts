@@ -49,6 +49,8 @@ async function moTrang(page: Page, url: string) {
   await datDaKhaoSat(page);
   await page.goto(url);
   await expect(page.locator("#lopoe")).toBeAttached();
+  // khối chọn xong chế độ (video / chuỗi khung / 3D) thì chiều cao khối mới chốt: chờ rồi mới cuộn theo tỉ lệ
+  await expect(page.locator("#lopoe")).not.toHaveAttribute("data-che-do", "cho");
 }
 
 async function cuonToi(page: Page, p: number) {
@@ -87,7 +89,8 @@ test.describe("W073 phần B · chai GLB trên điện thoại bằng chuỗi kh
     test(`tắt (không ?glb): ${url} 390×844 dùng chuỗi khung cũ, 0 request tới chuỗi GLB / GLB`, async ({ page }) => {
       const ds = ghiRequest(page);
       const loi = batLoi(page);
-      await moTrang(page, url);
+      // 06/12: điện thoại mặc định phát video (video_dien_thoai); ?video=0 mới chạy chuỗi khung cũ
+      await moTrang(page, `${url}?video=0`);
       if (!(await coKhung(page))) return; // giảm chuyển động / không WebGL: bản tĩnh
       for (const p of [P_DUNG, 0.3, P_NHAC, 0.7, P_CUOI]) { await cuonToi(page, p); await page.waitForTimeout(1200); }
       await expect.poll(() => ds.some((u) => KHUNG_CU.test(u)), { timeout: 60_000 }).toBe(true);

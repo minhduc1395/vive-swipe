@@ -30,6 +30,8 @@ async function moKhoi(page: Page, url = "/?doan=1") {
   await datDaKhaoSat(page);
   await page.goto(url);
   await expect(page.locator("#lopoe")).toBeAttached();
+  // khối chọn xong chế độ (video / chuỗi khung / 3D) thì chiều cao khối mới chốt: chờ rồi mới cuộn theo tỉ lệ
+  await expect(page.locator("#lopoe")).not.toHaveAttribute("data-che-do", "cho");
   await page.evaluate(() => document.querySelector("#lopoe")!.scrollIntoView({ behavior: "instant" }));
 }
 /** Chờ khối sẵn sàng nhận lần vuốt kế ở điểm nghỉ k (đã phát xong, trang đã đứng, vị trí cuộn đã về chỗ). */
