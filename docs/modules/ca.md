@@ -38,6 +38,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 
 ## Lịch sử ngắn
 - 2026-12-07: WEB mở module, migration J0 (bảng, RLS, trigger nhật ký + khóa 15 phút, bucket `ca-anh`, seed checklist nháp chờ OPI-008).
+- **Migration CHƯA áp lên Supabase VIVE_APPS** (lượt tự động không được phép áp). Trước khi J1 chạy bằng kho Supabase thật: khung chat WEB áp file này bằng Supabase MCP rồi xóa dòng này. Kho tạm không cần.
 
 ## Đang khóa
-- Job J1 (`lib/ca/`), xem issue mở nhãn `module:ca`.
+- #192 J1 backend (status:ready). Bản nháp chờ: #193 J2 (hạn 10/12), #194 J3, #195 J4.
