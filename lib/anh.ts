@@ -1,6 +1,43 @@
 export type CoAnh = "the" | "nho" | "the-nho";
 
 /**
+ * BOD 07/12 · W079: ảnh thẻ để ngay trong repo (`public/san-pham/<mã>/the.webp` 1000×1000 + `the-nho.webp` 400×400),
+ * được ưu tiên hơn ảnh kho media Supabase của đúng mã đó. Giá trị = số phiên bản, tăng khi thay file để phá cache.
+ * Đang dùng cho 12 mã Rep!el: ảnh mới của DES (02/12, BOD đã duyệt) thay ảnh cắt lỗi cũ, vì kho media chỉ nạp được
+ * bằng khóa trên máy BOD. Khi W079 nạp xong kho media thì xóa mã khỏi đây và xóa file, web lại đọc kho media.
+ */
+export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
+  "8809198845880": 1,
+  "8809198845897": 1,
+  "8809198845989": 1,
+  "8809198846184": 1,
+  "8809198846191": 1,
+  "8809198846207": 1,
+  "8809198846238": 1,
+  "8809198846252": 1,
+  "8809198846733": 1,
+  "8809198846740": 1,
+  "8809198846757": 1,
+  "8809198846924": 1,
+};
+
+/** Đường dẫn ảnh trong repo của một mã (null nếu mã không có ảnh trong repo). */
+export function anhTrongRepo(ma: string | null | undefined, banNho = false): string | null {
+  if (!ma) return null;
+  const phienBan = ANH_TRONG_REPO[ma];
+  if (!phienBan) return null;
+  return `/san-pham/${ma}/${banNho ? "the-nho" : "the"}.webp?v=${phienBan}`;
+}
+
+/** Lấy mã sản phẩm từ đường dẫn ảnh: `.../san-pham/<mã>/the.webp`, `.../the-nho.webp` hoặc `/products/<mã>.<đuôi>` cũ. */
+function maTuDuongDanAnh(duongDan: string): string | null {
+  const m =
+    duongDan.match(/\/san-pham\/([^/?#]+)\/the(?:-nho)?\.webp(?:[?#]|$)/i) ??
+    duongDan.match(/^\/products\/([^/?#.]+)\.[a-z0-9]+(?:[?#]|$)/i);
+  return m ? m[1] : null;
+}
+
+/**
  * Chuyển đổi đường dẫn ảnh sản phẩm (`san_pham.anh`) sang kích thước phù hợp.
  * Hỗ trợ cả URL đầy đủ từ kho media Supabase (`.../the.webp?v=2`) và đường dẫn `/products/...` cũ.
  */
@@ -13,6 +50,9 @@ export function duongDanAnh(
   if (!sach) return null;
 
   const dungBanNho = co === "nho" || co === "the-nho";
+
+  const trongRepo = anhTrongRepo(maTuDuongDanAnh(sach), dungBanNho);
+  if (trongRepo) return trongRepo;
 
   if (!/^https?:\/\//i.test(sach)) {
     return sach;
@@ -42,9 +82,11 @@ export function duongDanAnh(
  * Cho phép "<mã>?v=2" để phá cache. Không có NEXT_PUBLIC_SUPABASE_URL thì trả về null (bản dựng thử).
  */
 export function anhKhoMediaTheoMa(ma: string): string | null {
-  const goc = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!goc) return null;
   const [id, query] = ma.split("?");
   if (!id) return null;
+  const trongRepo = anhTrongRepo(id, false);
+  if (trongRepo) return trongRepo;
+  const goc = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!goc) return null;
   return `${goc.replace(/\/$/, "")}/storage/v1/object/public/media/san-pham/${id}/the.webp${query ? `?${query}` : ""}`;
 }
