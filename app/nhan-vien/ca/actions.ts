@@ -1,0 +1,649 @@
+"use server";
+
+/**
+ * Server Actions app "Ca làm việc" (WEB-023 J1, HR-006, QD-BOD-100/101).
+ * - Mỗi action xác thực ở server bằng token phiên (`xacThucNhanVien` / `xacThucQuanTri`);
+ *   người lập / người nhập luôn lấy từ phiên, không nhận từ client.
+ * - Không có action xóa. Sửa dòng chỉ trong 15 phút (DB chặn), quá hạn thì "nhập lần mới" (`thay_cho`).
+ * - Trả `{ ok: true, data }` hoặc `{ ok: false, ma, loi }`; không ném lỗi ra client.
+ */
+import { SAN_PHAM } from "@/lib/data";
+import {
+  xacThucNhanVien,
+  xacThucQuanTri,
+  type NhanVienDaXacThuc,
+} from "@/lib/nhan-vien/xac-thuc-server";
+import { layKhoCa, laLoiKhoa15Phut, type DongMoi, type KhoCa } from "@/lib/ca/kho-ca";
+import { chenhLechKet, ngayVN, tienMatTuMenhGia, timSanPham } from "@/lib/ca/tinh";
+import {
+  BANG_DONG,
+  CHE_DO_DEM,
+  CHIEU_XUAT_NHAP,
+  HANG_LOI_CAN_ANH,
+  LOAI_HANG_LOI,
+  LOAI_PHIEU,
+  type BangDong,
+  type CaMucChecklist,
+  type CaNgay,
+  type CaPhieu,
+  type CaTien,
+  type CaTienGhi,
+  type DongTheoBang,
+  type GiaTriChecklist,
+  type LoaiPhieu,
+  type MenhGia,
+  type NoiDungDong,
+  type SuaDong,
+} from "@/lib/ca/types";
+
+// ===================== Kết quả, lỗi =====================
+
+export type MaLoiCa =
+  | "chua_dang_nhap"
+  | "khong_quyen"
+  | "khong_hop_le"
+  | "khong_tim_thay"
+  | "qua_15_phut"
+  | "loi_kho";
+
+export type KetQuaCa<T> = { ok: true; data: T } | { ok: false; ma: MaLoiCa; loi: string };
+
+const CAU_QUA_15_PHUT = "Đã quá 15 phút, hãy nhập lần mới";
+
+function loi(ma: MaLoiCa, cau: string): { ok: false; ma: MaLoiCa; loi: string } {
+  return { ok: false, ma, loi: cau };
+}
+
+function xong<T>(data: T): KetQuaCa<T> {
+  return { ok: true, data };
+}
+
+class LoiNhap extends Error {}
+
+/** Xác thực trước, rồi mới mở kho. Không có phiên thì không đọc/ghi gì. */
+async function chay<T>(
+  token: string | null | undefined,
+  quyen: "nhan_vien" | "quan_tri",
+  viec: (nv: NhanVienDaXacThuc, kho: KhoCa) => Promise<KetQuaCa<T>>,
+): Promise<KetQuaCa<T>> {
+  // Máy dev cho phép token rỗng thành quản trị thử; app Ca luôn đòi phiên.
+  if (!token) return loi("chua_dang_nhap", "Chưa đăng nhập nhân viên");
+  let nv: NhanVienDaXacThuc;
+  try {
+    nv = quyen === "quan_tri" ? await xacThucQuanTri(token) : await xacThucNhanVien(token);
+  } catch {
+    return quyen === "quan_tri"
+      ? loi("khong_quyen", "Chỉ quản trị được làm việc này")
+      : loi("chua_dang_nhap", "Phiên đăng nhập không hợp lệ");
+  }
+  try {
+    return await viec(nv, layKhoCa());
+  } catch (e) {
+    if (e instanceof LoiNhap) return loi("khong_hop_le", e.message);
+    if (laLoiKhoa15Phut(e)) return loi("qua_15_phut", CAU_QUA_15_PHUT);
+    console.error("[Ca] Lỗi kho:", e instanceof Error ? e.message : e);
+    return loi("loi_kho", "Không lưu được, thử lại sau");
+  }
+}
+
+// ===================== Kiểm dữ liệu vào =====================
+
+function soNguyen(x: unknown, ten: string, min = 0): number {
+  if (typeof x !== "number" || !Number.isInteger(x) || x < min || x > Number.MAX_SAFE_INTEGER)
+    throw new LoiNhap(`${ten} phải là số nguyên ≥ ${min}`);
+  return x;
+}
+
+function soNguyenHoacNull(x: unknown, ten: string): number | null {
+  return x === null ? null : soNguyen(x, ten);
+}
+
+function chuoi(x: unknown, ten: string, toiDa = 2000): string | null {
+  if (x === null || x === undefined) return null;
+  if (typeof x !== "string") throw new LoiNhap(`${ten} không hợp lệ`);
+  const t = x.trim();
+  if (t.length > toiDa) throw new LoiNhap(`${ten} quá dài`);
+  return t || null;
+}
+
+function chuoiBatBuoc(x: unknown, ten: string, toiDa = 200): string {
+  const t = chuoi(x, ten, toiDa);
+  if (!t) throw new LoiNhap(`Thiếu ${ten}`);
+  return t;
+}
+
+function trongDs<T extends string>(x: unknown, ds: readonly T[], ten: string): T {
+  if (typeof x !== "string" || !ds.includes(x as T)) throw new LoiNhap(`${ten} không hợp lệ`);
+  return x as T;
+}
+
+function laDoiTuong(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+function docChecklist(x: unknown): Record<string, GiaTriChecklist> {
+  if (!laDoiTuong(x)) throw new LoiNhap("Checklist không hợp lệ");
+  const kq: Record<string, GiaTriChecklist> = {};
+  const khoa = Object.keys(x);
+  if (khoa.length > 200) throw new LoiNhap("Checklist quá dài");
+  for (const k of khoa) {
+    if (!/^\d{1,12}$/.test(k)) throw new LoiNhap("Checklist không hợp lệ");
+    const v = x[k];
+    if (v === null || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v))) {
+      kq[k] = v;
+    } else if (typeof v === "string") {
+      if (v.length > 2000) throw new LoiNhap("Ghi chú checklist quá dài");
+      kq[k] = v;
+    } else throw new LoiNhap("Checklist không hợp lệ");
+  }
+  return kq;
+}
+
+function docVatTu(x: unknown): Record<string, number> {
+  if (!laDoiTuong(x)) throw new LoiNhap("Vật tư không hợp lệ");
+  const kq: Record<string, number> = {};
+  const khoa = Object.keys(x);
+  if (khoa.length > 200) throw new LoiNhap("Vật tư quá dài");
+  for (const k of khoa) {
+    if (!/^\d{1,12}$/.test(k)) throw new LoiNhap("Vật tư không hợp lệ");
+    kq[k] = soNguyen(x[k], "Số vật tư");
+  }
+  return kq;
+}
+
+function docMenhGia(x: unknown): MenhGia {
+  if (!laDoiTuong(x)) throw new LoiNhap("Mệnh giá không hợp lệ");
+  const kq: MenhGia = {};
+  for (const [k, v] of Object.entries(x)) {
+    if (k !== "khac" && !/^\d{4,6}$/.test(k)) throw new LoiNhap("Mệnh giá không hợp lệ");
+    kq[k] = soNguyen(v, "Số tờ");
+  }
+  return kq;
+}
+
+/** Mục bắt buộc đã làm chưa (ảnh: J1 chưa tải ảnh, nhận true hoặc đường dẫn). */
+function mucDaLam(muc: CaMucChecklist, v: GiaTriChecklist | undefined): boolean {
+  switch (muc.kieu) {
+    case "tich":
+      return v === true;
+    case "so":
+      return typeof v === "number" && Number.isFinite(v);
+    case "anh":
+      return v === true || (typeof v === "string" && v.trim().length > 0);
+    case "ghi_chu":
+      return typeof v === "string" && v.trim().length > 0;
+  }
+}
+
+function canLyDoLech(t: Pick<CaTien, "chenh_lech" | "ly_do_chenh_lech">): boolean {
+  return t.chenh_lech !== null && t.chenh_lech !== 0 && !(t.ly_do_chenh_lech ?? "").trim();
+}
+
+/** Người lập còn được sửa nội dung phiếu ở trạng thái này (DB còn chặn thêm 15 phút). */
+function phieuConSuaNoiDung(p: CaPhieu): boolean {
+  if (p.trang_thai === "nhap") return true;
+  if (p.loai === "giao_ca") return p.trang_thai === "cho_nhan";
+  return p.trang_thai === "xong";
+}
+
+// ===================== Hôm nay =====================
+
+export interface HomNayCa {
+  ngay: string;
+  phieu: CaPhieu[];
+  ghiChuDauCa: string | null;
+  /** Số đơn giữ hàng mới / đã soạn; null khi đọc lỗi. */
+  soDonGiuHangCho: number | null;
+}
+
+export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<HomNayCa>> {
+  return chay(token, "nhan_vien", async (_nv, kho) => {
+    const ngay = ngayVN();
+    const [phieu, ngayCa] = await Promise.all([kho.layPhieuTheoNgay(ngay), kho.layNgay(ngay)]);
+    let soDonGiuHangCho: number | null = null;
+    try {
+      soDonGiuHangCho = await kho.demDonGiuHangCho();
+    } catch (e) {
+      console.error("[Ca] Không đếm được đơn giữ hàng:", e instanceof Error ? e.message : e);
+    }
+    return xong({ ngay, phieu, ghiChuDauCa: ngayCa?.ghi_chu_dau_ca ?? null, soDonGiuHangCho });
+  });
+}
+
+export async function actionMucChecklist(
+  token: string | null,
+  loai: LoaiPhieu,
+): Promise<KetQuaCa<CaMucChecklist[]>> {
+  return chay(token, "nhan_vien", async (_nv, kho) =>
+    xong(await kho.layMucChecklist(trongDs(loai, LOAI_PHIEU, "Loại phiếu"))),
+  );
+}
+
+export interface GoiYSanPham {
+  id: string;
+  ten: string;
+  nhan: string;
+  barcode: string | null;
+}
+
+export async function actionTimSanPhamCa(
+  token: string | null,
+  chuoiTim: string,
+): Promise<KetQuaCa<GoiYSanPham[]>> {
+  return chay(token, "nhan_vien", async () => {
+    if (typeof chuoiTim !== "string" || chuoiTim.length > 100)
+      throw new LoiNhap("Chuỗi tìm không hợp lệ");
+    return xong(
+      timSanPham(SAN_PHAM, chuoiTim).map((sp) => ({
+        id: sp.id,
+        ten: sp.ten_hien_thi,
+        nhan: sp.thuong_hieu,
+        barcode: sp.barcode,
+      })),
+    );
+  });
+}
+
+// ===================== Phiếu =====================
+
+export interface PhieuNhap {
+  loai: LoaiPhieu;
+  checklist?: Record<string, GiaTriChecklist>;
+  vat_tu?: Record<string, number>;
+  ghi_chu?: string | null;
+  /** Lập phiếu mới thay phiếu đã khóa. */
+  thay_cho?: string | null;
+}
+
+export async function actionTaoPhieu(
+  token: string | null,
+  vao: PhieuNhap,
+): Promise<KetQuaCa<CaPhieu>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    if (!laDoiTuong(vao)) throw new LoiNhap("Dữ liệu phiếu không hợp lệ");
+    const loai = trongDs(vao.loai, LOAI_PHIEU, "Loại phiếu");
+    const thayCho = chuoi(vao.thay_cho, "Phiếu cũ", 64);
+    if (thayCho) {
+      const cu = await kho.layPhieu(thayCho);
+      if (!cu || cu.loai !== loai) throw new LoiNhap("Phiếu cũ không hợp lệ");
+    }
+    const p = await kho.taoPhieu({
+      ngay: ngayVN(),
+      loai,
+      nguoi_lap: nv.id,
+      checklist: vao.checklist === undefined ? {} : docChecklist(vao.checklist),
+      vat_tu: vao.vat_tu === undefined ? {} : docVatTu(vao.vat_tu),
+      ghi_chu: chuoi(vao.ghi_chu, "Ghi chú"),
+      thay_cho: thayCho,
+    });
+    return xong(p);
+  });
+}
+
+async function layPhieuCuaToi(
+  kho: KhoCa,
+  nv: NhanVienDaXacThuc,
+  id: unknown,
+): Promise<CaPhieu | { ok: false; ma: MaLoiCa; loi: string }> {
+  if (typeof id !== "string" || !id || id.length > 64) throw new LoiNhap("Mã phiếu không hợp lệ");
+  const p = await kho.layPhieu(id);
+  if (!p) return loi("khong_tim_thay", "Không tìm thấy phiếu");
+  if (p.nguoi_lap !== nv.id) return loi("khong_quyen", "Chỉ người lập phiếu được sửa phiếu");
+  return p;
+}
+
+export async function actionLuuNhapPhieu(
+  token: string | null,
+  id: string,
+  sua: Pick<PhieuNhap, "checklist" | "vat_tu" | "ghi_chu">,
+): Promise<KetQuaCa<CaPhieu>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const p = await layPhieuCuaToi(kho, nv, id);
+    if ("ok" in p) return p;
+    if (!laDoiTuong(sua)) throw new LoiNhap("Dữ liệu phiếu không hợp lệ");
+    if (!phieuConSuaNoiDung(p)) throw new LoiNhap("Phiếu đã nhận, không sửa được");
+    const moi = await kho.capNhatPhieu(p.id, {
+      ...(sua.checklist !== undefined && { checklist: docChecklist(sua.checklist) }),
+      ...(sua.vat_tu !== undefined && { vat_tu: docVatTu(sua.vat_tu) }),
+      ...(sua.ghi_chu !== undefined && { ghi_chu: chuoi(sua.ghi_chu, "Ghi chú") }),
+    });
+    if (!moi) return loi("khong_tim_thay", "Không tìm thấy phiếu");
+    return xong(moi);
+  });
+}
+
+/** Kiểm trước khi hoàn tất / giao ca: đủ mục bắt buộc, lệch két có lý do. */
+async function kiemTruocHoanTat(kho: KhoCa, p: CaPhieu): Promise<void> {
+  const muc = await kho.layMucChecklist(p.loai);
+  const thieu = muc.filter((m) => m.bat_buoc && !mucDaLam(m, p.checklist[String(m.id)]));
+  if (thieu.length > 0)
+    throw new LoiNhap(`Còn ${thieu.length} mục bắt buộc chưa làm: ${thieu[0].noi_dung}`);
+  const tien = await kho.layTien(p.id);
+  if (tien && canLyDoLech(tien)) throw new LoiNhap("Két lệch, cần ghi lý do chênh lệch");
+}
+
+/** Hoàn tất mở ca / kết ca: nhap → xong. */
+export async function actionHoanTatPhieu(
+  token: string | null,
+  id: string,
+): Promise<KetQuaCa<CaPhieu>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const p = await layPhieuCuaToi(kho, nv, id);
+    if ("ok" in p) return p;
+    if (p.loai === "giao_ca") throw new LoiNhap("Phiếu giao ca dùng nút Giao ca");
+    if (p.trang_thai !== "nhap") throw new LoiNhap("Phiếu đã hoàn tất");
+    await kiemTruocHoanTat(kho, p);
+    const moi = await kho.capNhatPhieu(
+      p.id,
+      { trang_thai: "xong", hoan_tat_luc: new Date().toISOString() },
+      "nhap",
+    );
+    if (!moi) throw new LoiNhap("Phiếu đã hoàn tất");
+    return xong(moi);
+  });
+}
+
+/** Giao ca: nhap → cho_nhan (người giao bấm). */
+export async function actionGiaoCa(token: string | null, id: string): Promise<KetQuaCa<CaPhieu>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const p = await layPhieuCuaToi(kho, nv, id);
+    if ("ok" in p) return p;
+    if (p.loai !== "giao_ca") throw new LoiNhap("Không phải phiếu giao ca");
+    if (p.trang_thai !== "nhap") throw new LoiNhap("Phiếu đã giao");
+    await kiemTruocHoanTat(kho, p);
+    const moi = await kho.capNhatPhieu(
+      p.id,
+      { trang_thai: "cho_nhan", hoan_tat_luc: new Date().toISOString() },
+      "nhap",
+    );
+    if (!moi) throw new LoiNhap("Phiếu đã giao");
+    return xong(moi);
+  });
+}
+
+async function nhanPhieu(
+  token: string | null,
+  id: string,
+  ketQua: "xong" | "bao_lech",
+  lyDo: unknown,
+): Promise<KetQuaCa<CaPhieu>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    if (typeof id !== "string" || !id || id.length > 64) throw new LoiNhap("Mã phiếu không hợp lệ");
+    const lyDoLech = ketQua === "bao_lech" ? chuoi(lyDo, "Lý do lệch") : null;
+    if (ketQua === "bao_lech" && !lyDoLech) throw new LoiNhap("Báo lệch cần ghi lý do");
+    const p = await kho.layPhieu(id);
+    if (!p) return loi("khong_tim_thay", "Không tìm thấy phiếu");
+    if (p.loai !== "giao_ca" || p.trang_thai !== "cho_nhan")
+      throw new LoiNhap("Phiếu không ở trạng thái chờ nhận");
+    if (p.nguoi_lap === nv.id) return loi("khong_quyen", "Người giao ca không tự nhận ca");
+    const moi = await kho.capNhatPhieu(
+      p.id,
+      {
+        trang_thai: ketQua,
+        nguoi_nhan: nv.id,
+        nhan_luc: new Date().toISOString(),
+        ...(lyDoLech && { ly_do_lech: lyDoLech }),
+      },
+      "cho_nhan",
+    );
+    if (!moi) throw new LoiNhap("Phiếu đã được nhận");
+    return xong(moi);
+  });
+}
+
+/** Nhận ca: cho_nhan → xong (người nhận khác người giao). */
+export async function actionNhanCa(token: string | null, id: string): Promise<KetQuaCa<CaPhieu>> {
+  return nhanPhieu(token, id, "xong", null);
+}
+
+/** Báo lệch: cho_nhan → bao_lech, bắt buộc lý do. */
+export async function actionBaoLech(
+  token: string | null,
+  id: string,
+  lyDo: string,
+): Promise<KetQuaCa<CaPhieu>> {
+  return nhanPhieu(token, id, "bao_lech", lyDo);
+}
+
+// ===================== Tiền =====================
+
+export type TienNhap = Partial<Omit<CaTienGhi, "phieu_id">>;
+
+const COT_TIEN_SO = [
+  "tien_mat_pos",
+  "the_pos",
+  "chuyen_khoan_pos",
+  "vi_khac_pos",
+  "hoan_tien_pos",
+  "hoan_tien_mat",
+  "bill_huy",
+  "quy_dau",
+  "tien_nop",
+] as const;
+
+function tienMacDinh(phieuId: string): CaTienGhi {
+  return {
+    phieu_id: phieuId,
+    tien_mat_pos: 0,
+    the_pos: 0,
+    chuyen_khoan_pos: 0,
+    vi_khac_pos: 0,
+    hoan_tien_pos: 0,
+    hoan_tien_mat: 0,
+    so_hoa_don: null,
+    bill_tu: null,
+    bill_den: null,
+    bill_huy: 0,
+    ly_do_bill_huy: null,
+    quy_dau: 0,
+    menh_gia: {},
+    tien_mat_thuc: null,
+    ly_do_chenh_lech: null,
+    tien_nop: 0,
+    quy_ban_giao: null,
+  };
+}
+
+/** Lưu tiền POS + đếm két của phiếu (gộp với bản đã lưu). Không ghi `chenh_lech`. */
+export async function actionLuuTien(
+  token: string | null,
+  phieuId: string,
+  vao: TienNhap,
+): Promise<KetQuaCa<CaTien>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const p = await layPhieuCuaToi(kho, nv, phieuId);
+    if ("ok" in p) return p;
+    if (!laDoiTuong(vao)) throw new LoiNhap("Dữ liệu tiền không hợp lệ");
+    if (!phieuConSuaNoiDung(p)) throw new LoiNhap("Phiếu đã nhận, không sửa được");
+    const cu = await kho.layTien(p.id);
+    const t: CaTienGhi = { ...tienMacDinh(p.id) };
+    if (cu) {
+      for (const k of Object.keys(t) as Array<keyof CaTienGhi>) {
+        (t as unknown as Record<string, unknown>)[k] = cu[k];
+      }
+    }
+    for (const k of COT_TIEN_SO) if (vao[k] !== undefined) t[k] = soNguyen(vao[k], k);
+    if (vao.so_hoa_don !== undefined) t.so_hoa_don = soNguyenHoacNull(vao.so_hoa_don, "Số hóa đơn");
+    if (vao.quy_ban_giao !== undefined)
+      t.quy_ban_giao = soNguyenHoacNull(vao.quy_ban_giao, "Quỹ bàn giao");
+    if (vao.bill_tu !== undefined) t.bill_tu = chuoi(vao.bill_tu, "Bill từ", 50);
+    if (vao.bill_den !== undefined) t.bill_den = chuoi(vao.bill_den, "Bill đến", 50);
+    if (vao.ly_do_bill_huy !== undefined)
+      t.ly_do_bill_huy = chuoi(vao.ly_do_bill_huy, "Lý do hủy bill");
+    if (vao.ly_do_chenh_lech !== undefined)
+      t.ly_do_chenh_lech = chuoi(vao.ly_do_chenh_lech, "Lý do chênh lệch");
+    if (vao.menh_gia !== undefined) {
+      t.menh_gia = docMenhGia(vao.menh_gia);
+      // Đếm theo mệnh giá thì tiền mặt thực là tổng mệnh giá (trừ khi gửi kèm số khác).
+      if (vao.tien_mat_thuc === undefined) t.tien_mat_thuc = tienMatTuMenhGia(t.menh_gia);
+    }
+    if (vao.tien_mat_thuc !== undefined)
+      t.tien_mat_thuc = soNguyenHoacNull(vao.tien_mat_thuc, "Tiền mặt thực");
+
+    if (t.bill_huy > 0 && !t.ly_do_bill_huy) throw new LoiNhap("Hủy bill cần ghi lý do");
+    if (canLyDoLech({ chenh_lech: chenhLechKet(t), ly_do_chenh_lech: t.ly_do_chenh_lech }))
+      throw new LoiNhap("Két lệch, cần ghi lý do chênh lệch");
+    return xong(await kho.luuTien(t));
+  });
+}
+
+export async function actionLayTien(
+  token: string | null,
+  phieuId: string,
+): Promise<KetQuaCa<CaTien | null>> {
+  return chay(token, "nhan_vien", async (_nv, kho) => {
+    if (typeof phieuId !== "string" || !phieuId) throw new LoiNhap("Mã phiếu không hợp lệ");
+    return xong(await kho.layTien(phieuId));
+  });
+}
+
+// ===================== Dòng nhập: đếm hàng, xuất nhập kho, hàng lỗi =====================
+
+/** Đọc và kiểm nội dung 1 dòng (gộp với dòng cũ khi sửa). */
+async function docNoiDung<B extends BangDong>(
+  kho: KhoCa,
+  bang: B,
+  vao: unknown,
+  cu?: NoiDungDong<B>,
+): Promise<NoiDungDong<B>> {
+  if (!laDoiTuong(vao)) throw new LoiNhap("Dữ liệu không hợp lệ");
+  const gop: Record<string, unknown> = { ...(cu ?? {}) };
+  for (const [k, v] of Object.entries(vao)) if (v !== undefined) gop[k] = v;
+  const san_pham_id = chuoiBatBuoc(gop.san_pham_id, "sản phẩm", 100);
+
+  if (bang === "ca_dem_hang") {
+    const phieu_id = chuoi(gop.phieu_id, "Phiếu", 64);
+    if (phieu_id && phieu_id !== cu?.["phieu_id" as keyof NoiDungDong<B>]) {
+      if (!(await kho.layPhieu(phieu_id))) throw new LoiNhap("Phiếu không tồn tại");
+    }
+    const kq: NoiDungDong<"ca_dem_hang"> = {
+      phieu_id,
+      che_do: trongDs(gop.che_do, CHE_DO_DEM, "Chế độ đếm"),
+      san_pham_id,
+      so_luong: soNguyen(gop.so_luong, "Số lượng", 0),
+    };
+    return kq as NoiDungDong<B>;
+  }
+  if (bang === "ca_xuat_nhap_kho") {
+    const kq: NoiDungDong<"ca_xuat_nhap_kho"> = {
+      chieu: trongDs(gop.chieu, CHIEU_XUAT_NHAP, "Chiều"),
+      san_pham_id,
+      so_luong: soNguyen(gop.so_luong, "Số lượng", 1),
+      ghi_chu: chuoi(gop.ghi_chu, "Ghi chú"),
+    };
+    return kq as NoiDungDong<B>;
+  }
+  const loai = trongDs(gop.loai, LOAI_HANG_LOI, "Loại hàng lỗi");
+  const anh_path = chuoi(gop.anh_path, "Ảnh", 300);
+  if (HANG_LOI_CAN_ANH.includes(loai) && !anh_path) throw new LoiNhap("Hàng lỗi loại này cần ảnh");
+  const kq: NoiDungDong<"ca_hang_loi"> = {
+    san_pham_id,
+    so_luong: soNguyen(gop.so_luong, "Số lượng", 1),
+    loai,
+    anh_path,
+    so_hoa_don: chuoi(gop.so_hoa_don, "Số hóa đơn", 50),
+    ghi_chu: chuoi(gop.ghi_chu, "Ghi chú"),
+  };
+  return kq as NoiDungDong<B>;
+}
+
+function noiDungCua<B extends BangDong>(dong: DongTheoBang[B]): NoiDungDong<B> {
+  const o: Record<string, unknown> = { ...dong };
+  for (const k of ["id", "ngay", "nguoi", "luc", "sua_luc", "thay_cho"]) delete o[k];
+  return o as NoiDungDong<B>;
+}
+
+function kiemBang(bang: unknown): BangDong {
+  return trongDs(bang, BANG_DONG, "Bảng");
+}
+
+function kiemId(id: unknown): number {
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0)
+    throw new LoiNhap("Mã dòng không hợp lệ");
+  return id;
+}
+
+/** Thêm 1 dòng (đếm hàng / xuất nhập kho / hàng lỗi). Người và giờ lấy ở server. */
+export async function actionThemDong<B extends BangDong>(
+  token: string | null,
+  bang: B,
+  vao: NoiDungDong<B>,
+): Promise<KetQuaCa<DongTheoBang[B]>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const b = kiemBang(bang) as B;
+    const nd = await docNoiDung(kho, b, vao);
+    const dong = await kho.themDong(b, {
+      ...nd,
+      ngay: ngayVN(),
+      nguoi: nv.id,
+      thay_cho: null,
+    } as DongMoi<B>);
+    return xong(dong);
+  });
+}
+
+/** Sửa dòng của chính mình trong 15 phút. Quá hạn: `qua_15_phut`. */
+export async function actionSuaDong<B extends BangDong>(
+  token: string | null,
+  bang: B,
+  id: number,
+  sua: SuaDong<B>,
+): Promise<KetQuaCa<DongTheoBang[B]>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const b = kiemBang(bang) as B;
+    const cu = await kho.layDong(b, kiemId(id));
+    if (!cu) return loi("khong_tim_thay", "Không tìm thấy dòng");
+    if (cu.nguoi !== nv.id) return loi("khong_quyen", "Chỉ người nhập được sửa dòng này");
+    const nd = await docNoiDung(kho, b, sua, noiDungCua<B>(cu));
+    return xong(await kho.suaDong(b, cu.id, nd as Partial<DongTheoBang[B]>));
+  });
+}
+
+/** Nhập lần mới thay dòng cũ (dòng cũ giữ làm lịch sử, dòng mới có `thay_cho`). */
+export async function actionNhapLanMoi<B extends BangDong>(
+  token: string | null,
+  bang: B,
+  idCu: number,
+  vao: NoiDungDong<B>,
+): Promise<KetQuaCa<DongTheoBang[B]>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const b = kiemBang(bang) as B;
+    const cu = await kho.layDong(b, kiemId(idCu));
+    if (!cu) return loi("khong_tim_thay", "Không tìm thấy dòng cũ");
+    if (await kho.coDongThayCho(b, cu.id)) throw new LoiNhap("Dòng này đã có bản mới hơn");
+    const nd = await docNoiDung(kho, b, vao);
+    const dong = await kho.themDong(b, {
+      ...nd,
+      ngay: ngayVN(),
+      nguoi: nv.id,
+      thay_cho: cu.id,
+    } as DongMoi<B>);
+    return xong(dong);
+  });
+}
+
+/** Mọi dòng hôm nay của 1 bảng (cả bản cũ). Số để tính: `dongMoiNhat` trong lib/ca/tinh. */
+export async function actionDongHomNay<B extends BangDong>(
+  token: string | null,
+  bang: B,
+): Promise<KetQuaCa<DongTheoBang[B][]>> {
+  return chay(token, "nhan_vien", async (_nv, kho) =>
+    xong(await kho.layDongTheoNgay(kiemBang(bang) as B, ngayVN())),
+  );
+}
+
+// ===================== Quản trị =====================
+
+/** Ghi chú đầu ca của 1 ngày (mặc định hôm nay). Chỉ quản trị. */
+export async function actionLuuGhiChuDauCa(
+  token: string | null,
+  ghiChu: string | null,
+  ngay?: string,
+): Promise<KetQuaCa<CaNgay>> {
+  return chay(token, "quan_tri", async (nv, kho) => {
+    const n = ngay ?? ngayVN();
+    if (typeof n !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(n))
+      throw new LoiNhap("Ngày không hợp lệ");
+    return xong(await kho.luuGhiChuNgay(n, chuoi(ghiChu, "Ghi chú", 4000), nv.id));
+  });
+}

@@ -1,0 +1,398 @@
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as A from "@/app/nhan-vien/ca/actions";
+import { KhoCaTam, datLaiKhoCaTam, layKhoCa } from "@/lib/ca/kho-ca";
+import { dongMoiNhat } from "@/lib/ca/tinh";
+import type { CaPhieu, GiaTriChecklist, LoaiPhieu } from "@/lib/ca/types";
+
+const NV_A = "thu:nhan_vien"; // id dev-nv
+const NV_B = "thu:kho"; // id dev-kho
+const QT = "thu:quan_tri"; // id dev
+const SP = "LOPOE-CF";
+const BAT_DAU = new Date("2026-12-11T02:00:00.000Z"); // 09:00 giờ VN
+
+function troiQua(ms: number) {
+  vi.setSystemTime(new Date(Date.now() + ms));
+}
+
+function chacChan<T>(kq: A.KetQuaCa<T>): T {
+  if (!kq.ok) throw new Error(`Mong ok, nhận ${kq.ma}: ${kq.loi}`);
+  return kq.data;
+}
+
+async function checklistDu(loai: LoaiPhieu): Promise<Record<string, GiaTriChecklist>> {
+  const muc = chacChan(await A.actionMucChecklist(NV_A, loai));
+  const kq: Record<string, GiaTriChecklist> = {};
+  for (const m of muc) {
+    if (!m.bat_buoc) continue;
+    kq[String(m.id)] = m.kieu === "ghi_chu" ? "ok" : m.kieu === "so" ? 1 : true;
+  }
+  return kq;
+}
+
+async function phieuGiaoCaChoNhan(): Promise<CaPhieu> {
+  const p = chacChan(
+    await A.actionTaoPhieu(NV_A, { loai: "giao_ca", checklist: await checklistDu("giao_ca") }),
+  );
+  return chacChan(await A.actionGiaoCa(NV_A, p.id));
+}
+
+beforeEach(() => {
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(BAT_DAU);
+  datLaiKhoCaTam();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
+  it("máy test dùng kho tạm", () => {
+    expect(layKhoCa().loai).toBe("tam");
+  });
+
+  it("giao ca → chờ nhận → người khác nhận ca; người giao tự nhận bị từ chối", async () => {
+    const p = await phieuGiaoCaChoNhan();
+    expect(p.trang_thai).toBe("cho_nhan");
+    expect(p.nguoi_lap).toBe("dev-nv");
+    expect(p.hoan_tat_luc).toBeTruthy();
+
+    const tuNhan = await A.actionNhanCa(NV_A, p.id);
+    expect(tuNhan).toMatchObject({ ok: false, ma: "khong_quyen" });
+    const tuBaoLech = await A.actionBaoLech(NV_A, p.id, "thiếu tiền");
+    expect(tuBaoLech).toMatchObject({ ok: false, ma: "khong_quyen" });
+
+    // Nhận ca sau 40 phút vẫn được (phiếu chờ nhận không khóa bước nhận)
+    troiQua(40 * 60_000);
+    const nhan = chacChan(await A.actionNhanCa(NV_B, p.id));
+    expect(nhan).toMatchObject({ trang_thai: "xong", nguoi_nhan: "dev-kho", nguoi_lap: "dev-nv" });
+    expect(nhan.nhan_luc).toBeTruthy();
+
+    // Không nhận lần 2
+    expect(await A.actionNhanCa(QT, p.id)).toMatchObject({ ok: false, ma: "khong_hop_le" });
+  });
+
+  it("báo lệch không lý do bị từ chối; có lý do thì bao_lech", async () => {
+    const p = await phieuGiaoCaChoNhan();
+    expect(await A.actionBaoLech(NV_B, p.id, "")).toMatchObject({ ok: false, ma: "khong_hop_le" });
+    expect(await A.actionBaoLech(NV_B, p.id, "   ")).toMatchObject({
+      ok: false,
+      ma: "khong_hop_le",
+    });
+    const lech = chacChan(await A.actionBaoLech(NV_B, p.id, "Két thiếu 50.000đ"));
+    expect(lech).toMatchObject({
+      trang_thai: "bao_lech",
+      nguoi_nhan: "dev-kho",
+      ly_do_lech: "Két thiếu 50.000đ",
+    });
+  });
+
+  it("mở ca chưa đủ mục bắt buộc thì không hoàn tất; đủ thì xong", async () => {
+    const p = chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca" }));
+    expect(p.trang_thai).toBe("nhap");
+    const thieu = await A.actionHoanTatPhieu(NV_A, p.id);
+    expect(thieu).toMatchObject({ ok: false, ma: "khong_hop_le" });
+
+    const du = await checklistDu("mo_ca");
+    const motMuc = Object.keys(du)[0];
+    chacChan(await A.actionLuuNhapPhieu(NV_A, p.id, { checklist: { ...du, [motMuc]: false } }));
+    expect(await A.actionHoanTatPhieu(NV_A, p.id)).toMatchObject({ ok: false, ma: "khong_hop_le" });
+
+    chacChan(await A.actionLuuNhapPhieu(NV_A, p.id, { checklist: du, ghi_chu: "Mở ca" }));
+    // Người khác không hoàn tất phiếu của mình
+    expect(await A.actionHoanTatPhieu(NV_B, p.id)).toMatchObject({ ok: false, ma: "khong_quyen" });
+    const xongP = chacChan(await A.actionHoanTatPhieu(NV_A, p.id));
+    expect(xongP).toMatchObject({ trang_thai: "xong", ghi_chu: "Mở ca" });
+
+    // Trong 15 phút sau hoàn tất còn sửa; quá 15 phút thì khóa
+    troiQua(15 * 60_000);
+    chacChan(await A.actionLuuNhapPhieu(NV_A, p.id, { ghi_chu: "Sửa kịp" }));
+    troiQua(1000);
+    expect(await A.actionLuuNhapPhieu(NV_A, p.id, { ghi_chu: "Trễ" })).toEqual({
+      ok: false,
+      ma: "qua_15_phut",
+      loi: "Đã quá 15 phút, hãy nhập lần mới",
+    });
+
+    // Lập phiếu mới thay phiếu đã khóa
+    const moi = chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca", thay_cho: p.id }));
+    expect(moi.thay_cho).toBe(p.id);
+    expect(await A.actionTaoPhieu(NV_A, { loai: "ket_ca", thay_cho: p.id })).toMatchObject({
+      ok: false,
+      ma: "khong_hop_le",
+    });
+  });
+
+  it("tiền: lệch két khác 0 không lý do bị từ chối; mệnh giá ra tiền mặt thực", async () => {
+    const p = chacChan(
+      await A.actionTaoPhieu(NV_A, { loai: "ket_ca", checklist: await checklistDu("ket_ca") }),
+    );
+    const lech = await A.actionLuuTien(NV_A, p.id, {
+      quy_dau: 1_000_000,
+      tien_mat_pos: 2_000_000,
+      hoan_tien_mat: 0,
+      menh_gia: { "500000": 5, "200000": 4, "100000": 1, khac: 0 }, // 3.400.000
+    });
+    expect(lech).toMatchObject({ ok: false, ma: "khong_hop_le" });
+
+    const tien = chacChan(
+      await A.actionLuuTien(NV_A, p.id, {
+        quy_dau: 1_000_000,
+        tien_mat_pos: 2_000_000,
+        the_pos: 500_000,
+        menh_gia: { "500000": 5, "200000": 4, "100000": 1 },
+        ly_do_chenh_lech: "Khách gửi tiền thừa",
+      }),
+    );
+    expect(tien.tien_mat_thuc).toBe(3_400_000);
+    expect(tien.chenh_lech).toBe(400_000);
+
+    // Gộp với bản đã lưu: đếm lại cho khớp, bỏ lý do
+    const khop = chacChan(
+      await A.actionLuuTien(NV_A, p.id, {
+        menh_gia: { "500000": 6 },
+        ly_do_chenh_lech: null,
+      }),
+    );
+    expect(khop).toMatchObject({ tien_mat_thuc: 3_000_000, chenh_lech: 0, the_pos: 500_000 });
+
+    // Hủy bill cần lý do
+    expect(await A.actionLuuTien(NV_A, p.id, { bill_huy: 1 })).toMatchObject({
+      ok: false,
+      ma: "khong_hop_le",
+    });
+    // Người khác không ghi tiền phiếu của mình
+    expect(await A.actionLuuTien(NV_B, p.id, { tien_nop: 1 })).toMatchObject({
+      ok: false,
+      ma: "khong_quyen",
+    });
+    // Số âm / số lẻ bị từ chối
+    expect(await A.actionLuuTien(NV_A, p.id, { the_pos: -1 })).toMatchObject({ ma: "khong_hop_le" });
+    expect(await A.actionLuuTien(NV_A, p.id, { the_pos: 1.5 })).toMatchObject({ ma: "khong_hop_le" });
+
+    chacChan(await A.actionHoanTatPhieu(NV_A, p.id));
+  });
+
+  it("hoàn tất kết ca bị chặn khi tiền đã lưu đang lệch mà không lý do", async () => {
+    const p = chacChan(
+      await A.actionTaoPhieu(NV_A, { loai: "ket_ca", checklist: await checklistDu("ket_ca") }),
+    );
+    chacChan(
+      await A.actionLuuTien(NV_A, p.id, {
+        tien_mat_thuc: 900_000,
+        quy_dau: 1_000_000,
+        ly_do_chenh_lech: "Thiếu",
+      }),
+    );
+    // Kho tạm: xóa lý do trực tiếp để mô phỏng dữ liệu cũ
+    const kho = layKhoCa();
+    const t = (await kho.layTien(p.id))!;
+    await kho.luuTien({ ...t, ly_do_chenh_lech: null });
+    expect(await A.actionHoanTatPhieu(NV_A, p.id)).toMatchObject({ ok: false, ma: "khong_hop_le" });
+  });
+
+  it("dòng đếm: sửa trong 15 phút (đúng mốc 15:00 vẫn được), quá hạn bị từ chối, nhập lần mới có thay_cho", async () => {
+    const d = chacChan(
+      await A.actionThemDong(NV_A, "ca_dem_hang", {
+        phieu_id: null,
+        che_do: "ke",
+        san_pham_id: SP,
+        so_luong: 5,
+      }),
+    );
+    expect(d).toMatchObject({ nguoi: "dev-nv", thay_cho: null, so_luong: 5, ngay: "2026-12-11" });
+
+    troiQua(10 * 60_000);
+    const sua = chacChan(await A.actionSuaDong(NV_A, "ca_dem_hang", d.id, { so_luong: 6 }));
+    expect(sua).toMatchObject({ so_luong: 6, che_do: "ke", luc: d.luc });
+    expect(sua.sua_luc).toBeTruthy();
+
+    // Người khác không sửa dòng của mình
+    expect(await A.actionSuaDong(NV_B, "ca_dem_hang", d.id, { so_luong: 1 })).toMatchObject({
+      ok: false,
+      ma: "khong_quyen",
+    });
+
+    troiQua(5 * 60_000); // đúng 15:00
+    chacChan(await A.actionSuaDong(NV_A, "ca_dem_hang", d.id, { so_luong: 7 }));
+
+    troiQua(1000);
+    expect(await A.actionSuaDong(NV_A, "ca_dem_hang", d.id, { so_luong: 8 })).toEqual({
+      ok: false,
+      ma: "qua_15_phut",
+      loi: "Đã quá 15 phút, hãy nhập lần mới",
+    });
+
+    const moi = chacChan(
+      await A.actionNhapLanMoi(NV_A, "ca_dem_hang", d.id, {
+        phieu_id: null,
+        che_do: "ke",
+        san_pham_id: SP,
+        so_luong: 8,
+      }),
+    );
+    expect(moi.thay_cho).toBe(d.id);
+    expect(moi.id).not.toBe(d.id);
+
+    // Dòng cũ đã có bản mới: không nhập lần mới lần nữa từ dòng cũ
+    expect(
+      await A.actionNhapLanMoi(NV_A, "ca_dem_hang", d.id, {
+        phieu_id: null,
+        che_do: "ke",
+        san_pham_id: SP,
+        so_luong: 9,
+      }),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le" });
+
+    const ds = chacChan(await A.actionDongHomNay(NV_B, "ca_dem_hang"));
+    expect(ds).toHaveLength(2); // dòng cũ giữ làm lịch sử
+    expect(dongMoiNhat(ds).map((x) => [x.id, x.so_luong])).toEqual([[moi.id, 8]]);
+  });
+
+  it("kho tạm chặn đổi người / giờ / thay_cho như trigger DB", async () => {
+    const kho = layKhoCa();
+    const d = chacChan(
+      await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", {
+        chieu: "ra_ke",
+        san_pham_id: SP,
+        so_luong: 2,
+        ghi_chu: null,
+      }),
+    );
+    await expect(kho.suaDong("ca_xuat_nhap_kho", d.id, { nguoi: "khac" })).rejects.toThrow(
+      /CA_KHONG_DOI_DUOC/,
+    );
+    await expect(kho.suaDong("ca_xuat_nhap_kho", d.id, { thay_cho: 99 })).rejects.toThrow(
+      /CA_KHONG_DOI_DUOC/,
+    );
+    troiQua(16 * 60_000);
+    await expect(kho.suaDong("ca_xuat_nhap_kho", d.id, { so_luong: 3 })).rejects.toThrow(
+      /CA_QUA_15_PHUT/,
+    );
+  });
+
+  it("xuất nhập kho, hàng lỗi: kiểm dữ liệu", async () => {
+    expect(
+      await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", {
+        chieu: "ra_ke",
+        san_pham_id: SP,
+        so_luong: 0,
+        ghi_chu: null,
+      }),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le" });
+    expect(
+      await A.actionThemDong(NV_A, "ca_hang_loi", {
+        san_pham_id: SP,
+        so_luong: 1,
+        loai: "loi_nsx",
+        anh_path: null,
+        so_hoa_don: null,
+        ghi_chu: null,
+      }),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le" });
+    const loi = chacChan(
+      await A.actionThemDong(NV_A, "ca_hang_loi", {
+        san_pham_id: SP,
+        so_luong: 1,
+        loai: "khach_tra",
+        anh_path: null,
+        so_hoa_don: "HD001",
+        ghi_chu: "Khách đổi",
+      }),
+    );
+    expect(loi).toMatchObject({ loai: "khach_tra", nguoi: "dev-nv" });
+    // Bảng lạ bị từ chối
+    expect(
+      await A.actionThemDong(NV_A, "ca_nhat_ky" as never, { san_pham_id: SP } as never),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le" });
+  });
+
+  it("Hôm nay: phiếu trong ngày, ghi chú đầu ca, đếm đơn giữ hàng chờ", async () => {
+    chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca" }));
+    chacChan(await A.actionLuuGhiChuDauCa(QT, "KM LOPOE mua 2 tặng 1"));
+    const hn = chacChan(await A.actionHomNayCa(NV_B));
+    expect(hn.ngay).toBe("2026-12-11");
+    expect(hn.phieu).toHaveLength(1);
+    expect(hn.ghiChuDauCa).toBe("KM LOPOE mua 2 tặng 1");
+    expect(typeof hn.soDonGiuHangCho).toBe("number");
+  });
+
+  it("action quản trị từ chối vai trò nhan_vien và kho", async () => {
+    expect(await A.actionLuuGhiChuDauCa(NV_A, "x")).toMatchObject({ ok: false, ma: "khong_quyen" });
+    expect(await A.actionLuuGhiChuDauCa(NV_B, "x")).toMatchObject({ ok: false, ma: "khong_quyen" });
+    expect(await layKhoCa().layNgay("2026-12-11")).toBeNull();
+  });
+
+  it("không có phiên nhân viên: mọi action trả lỗi, không đọc/ghi kho", async () => {
+    // Tạo sẵn dữ liệu để có id thật
+    const p = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" }));
+    const d = chacChan(
+      await A.actionThemDong(NV_A, "ca_dem_hang", {
+        phieu_id: null,
+        che_do: "kho",
+        san_pham_id: SP,
+        so_luong: 1,
+      }),
+    );
+    const truoc = JSON.stringify(globalThis.__VIVE_CA_DEV__, (_k, v) =>
+      v instanceof Map ? [...v.entries()] : v,
+    );
+    const spies = Object.getOwnPropertyNames(KhoCaTam.prototype)
+      .filter((k) => k !== "constructor")
+      .map((k) => vi.spyOn(KhoCaTam.prototype as never, k as never));
+
+    const dong = { phieu_id: null, che_do: "kho" as const, san_pham_id: SP, so_luong: 2 };
+    for (const token of [null, "", "sai-token"]) {
+      const t = token as string | null;
+      const ds: Array<A.KetQuaCa<unknown>> = [
+        await A.actionHomNayCa(t),
+        await A.actionMucChecklist(t, "mo_ca"),
+        await A.actionTimSanPhamCa(t, "lopoe"),
+        await A.actionTaoPhieu(t, { loai: "mo_ca" }),
+        await A.actionLuuNhapPhieu(t, p.id, { ghi_chu: "x" }),
+        await A.actionHoanTatPhieu(t, p.id),
+        await A.actionGiaoCa(t, p.id),
+        await A.actionNhanCa(t, p.id),
+        await A.actionBaoLech(t, p.id, "x"),
+        await A.actionLuuTien(t, p.id, { the_pos: 1 }),
+        await A.actionLayTien(t, p.id),
+        await A.actionThemDong(t, "ca_dem_hang", dong),
+        await A.actionSuaDong(t, "ca_dem_hang", d.id, { so_luong: 3 }),
+        await A.actionNhapLanMoi(t, "ca_dem_hang", d.id, dong),
+        await A.actionDongHomNay(t, "ca_dem_hang"),
+        await A.actionLuuGhiChuDauCa(t, "x"),
+      ];
+      for (const kq of ds) {
+        expect(kq.ok).toBe(false);
+        if (!kq.ok) expect(["chua_dang_nhap", "khong_quyen"]).toContain(kq.ma);
+      }
+    }
+    for (const s of spies) expect(s).not.toHaveBeenCalled();
+    expect(
+      JSON.stringify(globalThis.__VIVE_CA_DEV__, (_k, v) =>
+        v instanceof Map ? [...v.entries()] : v,
+      ),
+    ).toBe(truoc);
+  });
+
+  it("không có Server Action / hàm kho nào xóa dòng", () => {
+    const goc = path.resolve(__dirname, "..");
+    const actions = fs.readFileSync(path.join(goc, "app/nhan-vien/ca/actions.ts"), "utf8");
+    const kho = fs.readFileSync(path.join(goc, "lib/ca/kho-ca.ts"), "utf8");
+    for (const src of [actions, kho]) {
+      expect(src).not.toMatch(/\.delete\(/);
+      expect(src).not.toMatch(/\.rpc\(/);
+    }
+    const tenAction = Object.keys(A);
+    expect(tenAction.length).toBeGreaterThan(10);
+    for (const ten of tenAction) expect(ten).not.toMatch(/xoa|delete|remove|huy/i);
+    for (const ten of Object.getOwnPropertyNames(KhoCaTam.prototype))
+      expect(ten).not.toMatch(/xoa|delete|remove/i);
+  });
+});
