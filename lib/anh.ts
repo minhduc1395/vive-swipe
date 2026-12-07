@@ -3,7 +3,7 @@ export type CoAnh = "the" | "nho" | "the-nho";
 /**
  * BOD 07/12 · W079: ảnh thẻ để ngay trong repo (`public/san-pham/<mã>/the.webp` 1000×1000 + `the-nho.webp` 400×400),
  * được ưu tiên hơn ảnh kho media Supabase của đúng mã đó. Giá trị = số phiên bản, tăng khi thay file để phá cache.
- * Đang dùng cho 12 mã Rep!el: ảnh mới của DES (02/12, BOD đã duyệt) thay ảnh cắt lỗi cũ, vì kho media chỉ nạp được
+ * Đang dùng cho 14 mã Rep!el: 12 ảnh mới của DES (02/12, BOD đã duyệt) và 2 túi refill cắt lại từ ảnh hãng, thay ảnh cắt lỗi cũ, vì kho media chỉ nạp được
  * bằng khóa trên máy BOD. Khi W079 nạp xong kho media thì xóa mã khỏi đây và xóa file, web lại đọc kho media.
  */
 export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
@@ -15,6 +15,9 @@ export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
   "8809198846207": 1,
   "8809198846238": 1,
   "8809198846252": 1,
+  // 2 túi refill: cắt lại từ ảnh túi trên repiel.vn (BOD 07/12; bản cũ mất cả thân túi, chữ lem)
+  "8809198846665": 1,
+  "8809198846672": 1,
   "8809198846733": 1,
   "8809198846740": 1,
   "8809198846757": 1,

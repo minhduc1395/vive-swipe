@@ -80,8 +80,15 @@ describe("ảnh thẻ trong repo (ANH_TRONG_REPO)", () => {
     expect(anhKhoMediaTheoMa(`${ma}?v=2`)).toBe(the);
   });
 
-  it("mã không có trong danh sách (kể cả 2 mã refill chưa có ảnh hãng): giữ ảnh kho media", () => {
-    for (const ma of ["8809198846665", "8809198846672", "LOPOE-CF"]) {
+  it("đủ 14 mã Rep!el, gồm 2 túi refill cắt lại từ ảnh hãng", () => {
+    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(14);
+    for (const ma of ["8809198846665", "8809198846672"]) {
+      expect(duongDanAnh(`${KHO}/${ma}/the.webp`, "nho")).toBe(`/san-pham/${ma}/the-nho.webp?v=${ANH_TRONG_REPO[ma]}`);
+    }
+  });
+
+  it("mã không có trong danh sách: giữ ảnh kho media", () => {
+    for (const ma of ["8809557517892", "LOPOE-CF"]) {
       expect(ANH_TRONG_REPO[ma]).toBeUndefined();
       expect(duongDanAnh(`${KHO}/${ma}/the.webp?v=2`, "nho")).toBe(`${KHO}/${ma}/the-nho.webp?v=2`);
     }
