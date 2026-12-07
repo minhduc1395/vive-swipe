@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { dinhDangTien } from "@/lib/dinh-dang";
+import { tongDoanhThuCa } from "@/lib/ca/tinh";
+import {
+  NHAN_CHIP,
+  TEN_PHIEU,
+  chipCuaPhieu,
+  gioPhutVN,
+  nguoiDangTruc,
+  nhacNho,
+  phieuHienHanh,
+  type ChipThe,
+} from "@/lib/ca/hien-thi";
+import type { CaPhieu, LoaiPhieu } from "@/lib/ca/types";
+import type { HomNayCa } from "./actions";
+
+const MAU_CHIP: Record<ChipThe, string> = {
+  chua_lam: "bg-trang text-xam border border-vien",
+  dang_lam: "bg-vang-nhat text-den",
+  cho_nhan: "bg-cat text-den",
+  xong: "bg-be text-den",
+  lech: "bg-loi-nen text-loi border border-loi-vien",
+};
+
+export function Chip({ chip }: { chip: ChipThe }) {
+  return (
+    <span
+      className={`inline-flex items-center h-[28px] px-3 rounded-full text-[13px] font-semibold whitespace-nowrap ${MAU_CHIP[chip]}`}
+    >
+      {NHAN_CHIP[chip]}
+    </span>
+  );
+}
+
+const LOP_NUT_CHINH =
+  "min-h-[48px] px-6 rounded-full bg-den text-trang text-[15px] font-semibold cursor-pointer disabled:opacity-50";
+const LOP_NUT_PHU =
+  "min-h-[48px] px-6 rounded-full bg-trang border border-vien text-den text-[15px] font-semibold cursor-pointer";
+
+const LOI_TAT = ["Đếm hàng", "Lấy ra kệ", "Hàng lỗi", "Lịch sử"];
+
+function ngayDayDu(ngay: string): string {
+  const [y, m, d] = ngay.split("-").map(Number);
+  const thu = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][
+    new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  ];
+  return `${thu}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+}
+
+interface Props {
+  hn: HomNayCa;
+  dangTao: boolean;
+  onBatDau: (loai: LoaiPhieu) => void;
+  onMo: (id: string) => void;
+}
+
+export function HomNay({ hn, dangTao, onBatDau, onMo }: Props) {
+  // Câu nhắc theo giờ: tính sau khi lên màn (tránh lệch giờ server / máy), cập nhật mỗi phút
+  const [nhac, setNhac] = useState<string[]>([]);
+  useEffect(() => {
+    const tinh = () => setNhac(nhacNho(hn.phieu));
+    tinh();
+    const t = window.setInterval(tinh, 60_000);
+    return () => window.clearInterval(t);
+  }, [hn.phieu]);
+
+  const ten = (id: string | null) => (id ? (hn.tenNguoi[id] ?? "Nhân viên") : "");
+  const dangTruc = nguoiDangTruc(hn.phieu);
+
+  const dongPhieu = (p: CaPhieu) => {
+    const chip = chipCuaPhieu(p);
+    const cuaToi = p.nguoi_lap === hn.toi.id;
+    const choToiNhan = p.trang_thai === "cho_nhan" && !cuaToi;
+    const t = hn.tien[p.id];
+    const nhanNut = choToiNhan ? "Nhận ca" : p.trang_thai === "nhap" && cuaToi ? "Làm tiếp" : "Xem";
+    return (
+      <li
+        key={p.id}
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] bg-trang p-3"
+      >
+        <Chip chip={chip} />
+        <div className="flex-1 min-w-[150px] text-[14px] leading-snug">
+          <div className="font-medium">
+            {gioPhutVN(p.hoan_tat_luc ?? p.bat_dau_luc)} · {ten(p.nguoi_lap)}
+            {p.nguoi_nhan && ` → ${ten(p.nguoi_nhan)}`}
+          </div>
+          {p.loai !== "mo_ca" && t && p.trang_thai !== "nhap" && (
+            <div className="text-xam">Doanh thu ca: {dinhDangTien(tongDoanhThuCa(t))}đ</div>
+          )}
+          {p.trang_thai === "bao_lech" && p.ly_do_lech && (
+            <div className="text-loi">Lệch: {p.ly_do_lech}</div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onMo(p.id)}
+          className={choToiNhan ? LOP_NUT_CHINH : LOP_NUT_PHU}
+          aria-label={`${nhanNut} phiếu ${TEN_PHIEU[p.loai].toLowerCase()} lúc ${gioPhutVN(p.bat_dau_luc)}`}
+        >
+          {nhanNut}
+        </button>
+      </li>
+    );
+  };
+
+  const the = (loai: LoaiPhieu, moTa: string) => {
+    const ds = phieuHienHanh(hn.phieu, loai);
+    const nhieuLan = loai === "giao_ca";
+    // Mở ca, kết ca: 1 phiếu mỗi ngày. Giao ca: nhiều lần, nhưng xong phiếu đang làm đã.
+    const duocBatDau = nhieuLan
+      ? !ds.some((p) => p.trang_thai === "nhap" && p.nguoi_lap === hn.toi.id)
+      : ds.length === 0;
+    return (
+      <section
+        aria-label={TEN_PHIEU[loai]}
+        className="rounded-[20px] bg-kem p-4 md:p-5 flex flex-col gap-3"
+      >
+        <div className="flex items-center gap-3">
+          <h2 className="m-0 text-[19px] font-semibold flex-1">{TEN_PHIEU[loai]}</h2>
+          {ds.length === 0 && <Chip chip="chua_lam" />}
+        </div>
+        <p className="m-0 text-[14px] text-xam">{moTa}</p>
+        {ds.length > 0 && <ul className="m-0 p-0 list-none flex flex-col gap-2">{ds.map(dongPhieu)}</ul>}
+        {duocBatDau && (
+          <button
+            type="button"
+            disabled={dangTao}
+            onClick={() => onBatDau(loai)}
+            className={`${LOP_NUT_CHINH} self-start`}
+          >
+            {nhieuLan && ds.length > 0 ? "Giao ca lần nữa" : `Bắt đầu ${TEN_PHIEU[loai].toLowerCase()}`}
+          </button>
+        )}
+      </section>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col gap-1 px-1">
+        <h1 className="m-0 text-[24px] font-bold">Hôm nay</h1>
+        <p className="m-0 text-[15px] text-xam">
+          {ngayDayDu(hn.ngay)} · Đang trực:{" "}
+          <span className="text-den font-medium">{dangTruc ? ten(dangTruc) : "chưa có"}</span>
+        </p>
+      </header>
+
+      {nhac.map((c) => (
+        <p
+          key={c}
+          role="status"
+          className="m-0 rounded-[14px] bg-loi-nen border border-loi-vien p-3 text-[15px] font-medium text-loi"
+        >
+          {c}
+        </p>
+      ))}
+
+      <section aria-label="Ghi chú đầu ca" className="rounded-[20px] border border-vien p-4 flex flex-col gap-1">
+        <h2 className="m-0 text-[15px] font-semibold">Ghi chú đầu ca</h2>
+        <p className="m-0 text-[15px] whitespace-pre-line">
+          {hn.ghiChuDauCa || <span className="text-xam">Chưa có ghi chú cho hôm nay.</span>}
+        </p>
+        {hn.soDonGiuHangCho !== null && (
+          <p className="m-0 mt-1 text-[14px] text-xam">
+            Đơn giữ hàng đang chờ: <span className="text-den font-semibold">{hn.soDonGiuHangCho}</span>
+          </p>
+        )}
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-3 md:items-start">
+        {the("mo_ca", "Checklist mở quầy, vật tư, quỹ đầu ca.")}
+        {the("giao_ca", "Tiền theo POS, đếm két, bàn giao cho ca sau.")}
+        {the("ket_ca", "Chốt tiền cuối ngày, dọn và khóa quầy.")}
+      </div>
+
+      <section aria-label="Lối tắt" className="flex flex-col gap-2 px-1">
+        <h2 className="m-0 text-[15px] font-semibold">Lối tắt</h2>
+        <div className="flex flex-wrap gap-2">
+          {LOI_TAT.map((n) => (
+            <span
+              key={n}
+              aria-disabled="true"
+              className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-xam text-[14px] flex items-center gap-2"
+            >
+              {n}
+              <span className="text-[12px]">sắp có</span>
+            </span>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

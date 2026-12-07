@@ -1,0 +1,140 @@
+/**
+ * Hàm thuần cho giao diện app "Ca làm việc" (WEB-023 J2): chip trạng thái, nhắc giờ,
+ * quỹ đầu ca gợi ý, người đang trực, quyền sửa trong 15 phút. Không đọc DB.
+ */
+import { conSuaDuoc, dongMoiNhat } from "./tinh";
+import type { CaPhieu, CaTien, LoaiPhieu } from "./types";
+
+export type ChipThe = "chua_lam" | "dang_lam" | "cho_nhan" | "xong" | "lech";
+
+export const NHAN_CHIP: Record<ChipThe, string> = {
+  chua_lam: "Chưa làm",
+  dang_lam: "Đang làm",
+  cho_nhan: "Chờ nhận",
+  xong: "Xong",
+  lech: "Lệch",
+};
+
+export const TEN_PHIEU: Record<LoaiPhieu, string> = {
+  mo_ca: "Mở ca",
+  giao_ca: "Giao ca",
+  ket_ca: "Kết ca",
+};
+
+/** Vật tư lưu số: 2 = Đủ, 1 = Còn ít, 0 = Hết. */
+export const MUC_VAT_TU = [
+  { so: 2, nhan: "Đủ" },
+  { so: 1, nhan: "Còn ít" },
+  { so: 0, nhan: "Hết" },
+] as const;
+
+export function chipCuaPhieu(p: CaPhieu | null | undefined): ChipThe {
+  if (!p) return "chua_lam";
+  switch (p.trang_thai) {
+    case "nhap":
+      return "dang_lam";
+    case "cho_nhan":
+      return "cho_nhan";
+    case "bao_lech":
+      return "lech";
+    default:
+      return "xong";
+  }
+}
+
+/** Phiếu còn hiệu lực của 1 loại (bỏ phiếu đã bị phiếu khác thay), cũ trước mới sau. */
+export function phieuHienHanh(ds: readonly CaPhieu[], loai: LoaiPhieu): CaPhieu[] {
+  return dongMoiNhat(ds)
+    .filter((p) => p.loai === loai)
+    .sort((a, b) => a.tao_luc.localeCompare(b.tao_luc));
+}
+
+const DINH_DANG_GIO = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+/** "HH:mm" theo giờ Việt Nam. */
+export function gioPhutVN(t: Date | string | number): string {
+  return DINH_DANG_GIO.format(new Date(t));
+}
+
+/** Số phút từ 00:00 theo giờ Việt Nam. */
+export function phutTrongNgayVN(t: Date | string | number = Date.now()): number {
+  const [g, p] = gioPhutVN(t).split(":").map(Number);
+  return (g % 24) * 60 + p;
+}
+
+export const PHUT_NHAC_MO_CA = 10 * 60 + 5;
+export const PHUT_NHAC_KET_CA = 21 * 60 + 45;
+
+/** Câu nhắc: sau 10:05 chưa mở ca, sau 21:45 chưa kết ca. */
+export function nhacNho(ds: readonly CaPhieu[], bayGio: Date | string | number = Date.now()): string[] {
+  const phut = phutTrongNgayVN(bayGio);
+  const daXong = (loai: LoaiPhieu) =>
+    phieuHienHanh(ds, loai).some((p) => p.trang_thai === "xong");
+  const kq: string[] = [];
+  if (phut >= PHUT_NHAC_MO_CA && !daXong("mo_ca")) kq.push("Đã quá 10:05, chưa mở ca");
+  if (phut >= PHUT_NHAC_KET_CA && !daXong("ket_ca")) kq.push("Đã quá 21:45, chưa kết ca");
+  return kq;
+}
+
+/**
+ * Quỹ đầu ca gợi ý cho phiếu giao ca / kết ca: quỹ bàn giao của lần giao ca gần nhất
+ * (đã giao), chưa có thì quỹ đầu ca của phiếu mở ca, chưa có nữa thì 0.
+ */
+export function quyDauGoiY(
+  ds: readonly CaPhieu[],
+  tien: Readonly<Record<string, CaTien | undefined>>,
+  boQuaPhieuId?: string,
+): number {
+  const giao = phieuHienHanh(ds, "giao_ca").filter(
+    (p) => p.id !== boQuaPhieuId && p.trang_thai !== "nhap",
+  );
+  for (let i = giao.length - 1; i >= 0; i--) {
+    const q = tien[giao[i].id]?.quy_ban_giao;
+    if (q !== null && q !== undefined) return q;
+  }
+  const mo = phieuHienHanh(ds, "mo_ca");
+  for (let i = mo.length - 1; i >= 0; i--) {
+    const t = tien[mo[i].id];
+    if (t) return t.quy_dau;
+  }
+  return 0;
+}
+
+/** Id người đang trực: người nhận ca gần nhất, chưa giao ca thì người mở ca; đã kết ca thì null. */
+export function nguoiDangTruc(ds: readonly CaPhieu[]): string | null {
+  if (phieuHienHanh(ds, "ket_ca").some((p) => p.trang_thai === "xong")) return null;
+  const giao = phieuHienHanh(ds, "giao_ca").filter((p) => p.nguoi_nhan);
+  if (giao.length > 0) return giao[giao.length - 1].nguoi_nhan;
+  const mo = phieuHienHanh(ds, "mo_ca");
+  return mo.length > 0 ? mo[mo.length - 1].nguoi_lap : null;
+}
+
+/** Mốc bắt đầu 15 phút được sửa (lúc hoàn tất / giao ca); phiếu nháp hoặc đã nhận thì null. */
+export function mocDongHo(p: CaPhieu): string | null {
+  if (p.trang_thai === "nhap") return null;
+  if (p.loai === "giao_ca" && p.trang_thai !== "cho_nhan") return null;
+  return p.hoan_tat_luc;
+}
+
+/** Người đang đăng nhập còn sửa được phiếu không (server và DB vẫn kiểm lại). */
+export function phieuConSua(
+  p: CaPhieu,
+  toiId: string,
+  bayGio: Date | string | number = Date.now(),
+): boolean {
+  if (p.nguoi_lap !== toiId) return false;
+  if (p.trang_thai === "nhap") return true;
+  const moc = mocDongHo(p);
+  return moc !== null && conSuaDuoc(moc, bayGio);
+}
+
+/** "mm:ss" từ số giây. */
+export function phutGiay(giay: number): string {
+  const g = Math.max(0, Math.floor(giay));
+  return `${String(Math.floor(g / 60)).padStart(2, "0")}:${String(g % 60).padStart(2, "0")}`;
+}

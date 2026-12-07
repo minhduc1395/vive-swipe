@@ -8,6 +8,7 @@ import {
 } from "@/lib/nhan-vien/auth";
 import { DangNhapNhanVien } from "./DangNhapNhanVien";
 import { BangNhanVien } from "./BangNhanVien";
+import { TabNhanVien } from "./TabNhanVien";
 
 export function NhanVienClient() {
   const [phien, setPhien] = useState<PhienNhanVien | null>(null);
@@ -48,6 +49,8 @@ export function NhanVienClient() {
   }
 
   return (
+    <>
+    <TabNhanVien dangChon="giu_hang" />
     <Suspense
       fallback={
         <div className="w-full min-h-[500px] flex items-center justify-center">
@@ -57,5 +60,6 @@ export function NhanVienClient() {
     >
       <BangNhanVien phien={phien} onDangXuat={() => dangXuatNhanVienLocal()} />
     </Suspense>
+    </>
   );
 }

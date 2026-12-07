@@ -18,6 +18,7 @@ import type {
   CaPhieu,
   CaTien,
   CaTienGhi,
+  CaVatTu,
   DongTheoBang,
   LoaiPhieu,
   TrangThaiPhieu,
@@ -78,6 +79,12 @@ export interface KhoCa {
   layTien(phieuId: string): Promise<CaTien | null>;
   luuTien(tien: CaTienGhi): Promise<CaTien>;
   layMucChecklist(loai: LoaiPhieu): Promise<CaMucChecklist[]>;
+  /** Tiền của nhiều phiếu (J2: màn Hôm nay, quỹ đầu ca). */
+  layTienNhieuPhieu(phieuIds: string[]): Promise<CaTien[]>;
+  /** Vật tư đang dùng, theo thứ tự. */
+  layVatTu(): Promise<CaVatTu[]>;
+  /** Tên nhân viên theo id (để hiện người lập, người nhận). */
+  layTenNhanVien(ids: string[]): Promise<Record<string, string>>;
   layNgay(ngay: string): Promise<CaNgay | null>;
   luuGhiChuNgay(ngay: string, ghiChu: string | null, nguoi: string): Promise<CaNgay>;
   /** Số đơn giữ hàng đang chờ (mới / đã soạn). Chỉ đếm. */
@@ -173,6 +180,33 @@ export class KhoCaSupabase implements KhoCa {
       .order("thu_tu", { ascending: true });
     nem(error);
     return (data ?? []) as CaMucChecklist[];
+  }
+
+  async layTienNhieuPhieu(phieuIds: string[]) {
+    if (phieuIds.length === 0) return [];
+    const { data, error } = await this.db.from("ca_tien").select("*").in("phieu_id", phieuIds);
+    nem(error);
+    return (data ?? []) as CaTien[];
+  }
+
+  async layVatTu() {
+    const { data, error } = await this.db
+      .from("ca_vat_tu")
+      .select("*")
+      .eq("dang_dung", true)
+      .order("thu_tu", { ascending: true });
+    nem(error);
+    return (data ?? []) as CaVatTu[];
+  }
+
+  async layTenNhanVien(ids: string[]) {
+    if (ids.length === 0) return {};
+    const { data, error } = await this.db.from("nhan_vien").select("id, ten").in("id", ids);
+    nem(error);
+    const kq: Record<string, string> = {};
+    for (const nv of (data ?? []) as Array<{ id: string; ten: string | null }>)
+      kq[nv.id] = nv.ten || "Nhân viên";
+    return kq;
   }
 
   async layNgay(ngay: string) {
@@ -272,6 +306,27 @@ const CHECKLIST_MAU: Array<[LoaiPhieu, string, CaMucChecklist["kieu"], boolean, 
   ["ket_ca", "Ghi chú cho ca sáng mai", "ghi_chu", false, 70],
   ["ket_ca", "Bàn giao bảo vệ", "tich", true, 80],
 ];
+
+/** Vật tư mẫu, chép từ seed của migration. */
+const VAT_TU_MAU: CaVatTu[] = (
+  [
+    ["Bông tăm", "hộp"],
+    ["Găng tay", "hộp"],
+    ["Khăn lau", "cái"],
+    ["Cồn", "chai"],
+    ["Túi VIVE", "cái"],
+    ["Giỏ", "cái"],
+    ["Sample", "gói"],
+    ["Giấy in bill", "cuộn"],
+  ] as const
+).map(([ten, don_vi], i) => ({ id: i + 1, ten, don_vi, dang_dung: true, thu_tu: (i + 1) * 10 }));
+
+/** Tài khoản thử của `xacThucNhanVien` (máy dev/e2e). */
+const TEN_NHAN_VIEN_THU: Record<string, string> = {
+  "dev-nv": "Quầy VIVE (thử)",
+  "dev-kho": "Kho VIVE (thử)",
+  dev: "Quản trị VIVE (thử)",
+};
 
 interface KhoTamDuLieu {
   phieu: CaPhieu[];
@@ -460,6 +515,21 @@ export class KhoCaTam implements KhoCa {
         .checklist.filter((m) => m.loai_phieu === loai && m.dang_dung)
         .sort((a, b) => a.thu_tu - b.thu_tu),
     );
+  }
+
+  async layTienNhieuPhieu(phieuIds: string[]) {
+    const kho = duLieuTam();
+    return banSao(phieuIds.flatMap((id) => kho.tien.get(id) ?? []));
+  }
+
+  async layVatTu() {
+    return banSao(VAT_TU_MAU);
+  }
+
+  async layTenNhanVien(ids: string[]) {
+    const kq: Record<string, string> = {};
+    for (const id of ids) kq[id] = TEN_NHAN_VIEN_THU[id] ?? "Nhân viên";
+    return kq;
   }
 
   async layNgay(ngay: string) {
