@@ -1,0 +1,43 @@
+# Module: ca
+
+Gói ngữ cảnh cho coder. Giữ dưới 80 dòng.
+
+## Mục đích
+App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao ca, kết ca, tiền theo POS + đếm két, đếm kệ/kho, lấy hàng ra kệ, nhận hàng, hàng lỗi; màn Quản lý cho Đức (doanh thu, đối chiếu tồn POS, cài đặt). Thay phiếu giấy F05, F13.
+
+## Thư mục và file chính
+- `app/nhan-vien/ca/`: các màn (Hôm nay, Mở ca, Giao ca, Kết ca, Đếm hàng, Lấy ra kệ, Nhận hàng, Hàng lỗi, Lịch sử, Quản lý).
+- `lib/ca/`: kho Supabase + kho tạm, Server Actions, hàm tính (tổng doanh thu, chênh lệch két, nhóm kho xoay vòng, luật 15 phút).
+- Test: `tests/ca-*.test.ts`, `tests/e2e/ca-*.spec.ts`.
+- Migration: `supabase/migrations/20261207210000_ca_lam_viec.sql` (WEB viết, J0). Đổi schema thì WEB làm migration mới, coder không sửa file migration.
+
+## Dữ liệu vào/ra
+- Bảng (tiền tố `ca_`): `ca_muc_checklist`, `ca_vat_tu`, `ca_cau_hinh_san_pham`, `ca_ngay`, `ca_phieu`, `ca_tien`, `ca_dem_hang`, `ca_xuat_nhap_kho`, `ca_hang_loi`, `ca_ton_pos`, `ca_nhat_ky`. Cột xem trong migration.
+- Đọc thêm: `san_pham` (tìm tên), `giu_hang` (đếm đơn chờ, chỉ đọc), `nhan_vien` (tên, vai trò).
+- Ảnh: bucket riêng tư `ca-anh`, đường dẫn `ngay/phieu_id/ten.jpg`, xem bằng URL ký hạn.
+- Server dùng `layAdmin()` (service role) như module giữ hàng; máy dev/e2e dùng kho tạm khi `choPhepKhoTam()`.
+
+## Quy ước riêng
+- Đăng nhập: dùng lại `lib/nhan-vien/auth.ts`, `xacThucNhanVien` ở server. Mọi action kiểm vai trò ở server. `quan_tri` = chỉ Đức.
+- Tiền là số nguyên đồng; hiện bằng hàm định dạng sẵn có (`300.000đ`).
+- Ngày làm việc theo `Asia/Ho_Chi_Minh` (`hom_nay_vn()` ở DB).
+- Sửa trong 15 phút: DB đã chặn bằng trigger (lỗi bắt đầu bằng `CA_QUA_15_PHUT` hoặc `CA_KHONG_DOI_DUOC`). App bắt lỗi này, hiện "Đã quá 15 phút, hãy nhập lần mới" và tạo dòng mới có `thay_cho`. Số dùng để tính luôn là dòng mới nhất (dòng không bị dòng khác `thay_cho`).
+- Phiếu giao ca: `nhap` → `cho_nhan` (người giao bấm Giao ca, ghi `hoan_tat_luc`) → `xong` hoặc `bao_lech` (người nhận, ghi `nguoi_nhan`, `nhan_luc`; báo lệch bắt buộc `ly_do_lech`). Mở ca, kết ca: `nhap` → `xong`.
+- `ca_tien.chenh_lech` là cột tính ở DB: `tien_mat_thuc − (quy_dau + tien_mat_pos − hoan_tien_mat)`. Không ghi vào cột này. Lệch khác 0 thì app bắt buộc lý do.
+- Không có nút xóa trên giao diện. Không quét mã vạch (QD-BOD-101): nhập bằng gõ tên → gợi ý (`chuanHoaTimKiem` trong `lib/dinh-dang.ts`) → thẻ xác nhận barcode chữ to → số → Xác nhận.
+- Giao diện mobile-first (máy tính bảng ở quầy, điện thoại): nút ≥ 44px, ô số ≥ 48px, `inputMode="numeric"`; màu theo `docs/modules/_chung.md`. Trang `robots: noindex`, không vào sitemap.
+- Không thêm thư viện. Xuất Excel dùng `exceljs` đã có. Nén ảnh bằng canvas ≤ 300 KB.
+
+## Quyết định đã chốt (không tự đổi)
+- 07/12 QD-BOD-100: app nằm trong `/nhan-vien`, staff nhập tiền theo POS, bỏ phiếu giấy F05/F13, lưu lịch sử ở backend, không ảnh hưởng trang chính.
+- 07/12 QD-BOD-101: staff quầy làm luôn việc kho; chỉ Đức là quản trị; bỏ quét mã, thứ tự kệ, vị trí kho; sửa trong 15 phút rồi nhập mới, bản cũ giữ làm lịch sử.
+- Đặc tả đầy đủ: project doc `claude/HR-006-dac-ta-app-ca.md` (job đã chép phần cần, không bắt buộc mở).
+
+## Không được sửa
+`app/(khach)/`, `components/` dùng chung, `data/`, `supabase/migrations/`, `lib/giu-hang/`, `lib/nhan-vien/auth.ts` (chỉ gọi), `package.json`.
+
+## Lịch sử ngắn
+- 2026-12-07: WEB mở module, migration J0 (bảng, RLS, trigger nhật ký + khóa 15 phút, bucket `ca-anh`, seed checklist nháp chờ OPI-008).
+
+## Đang khóa
+- Job J1 (`lib/ca/`), xem issue mở nhãn `module:ca`.
