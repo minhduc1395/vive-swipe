@@ -75,8 +75,12 @@ test.describe("W005 · Kho media ảnh tập trung", () => {
 
     // 2. Thẻ quẹt /quet dùng the.webp
     await page.goto("/quet");
+    // BOD 07/12 · W079: mã có ảnh trong repo (lib/anh.ts ANH_TRONG_REPO, 12 mã Rep!el) không đọc kho media nữa,
+    // nên thẻ đầu của bộ quẹt có thể là ảnh /san-pham/<mã>/the.webp trong repo.
     const anhQuet = page
-      .locator(`img[src^="${MEDIA_BASE}/san-pham/"][src*="/the.webp?v=2"]`)
+      .locator(
+        `img[src^="${MEDIA_BASE}/san-pham/"][src*="/the.webp?v=2"], img[src^="/san-pham/"][src*="/the.webp?v="]`
+      )
       .first();
     await expect(anhQuet).toBeVisible(CHO_ANH);
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import { duongDanAnh, SAN_PHAM, laySanPhamHienThi } from "@/lib/data";
+import { ANH_TRONG_REPO, anhKhoMediaTheoMa } from "@/lib/anh";
 
 const BASE_MEDIA_URL =
   "https://dsrejhghgbvnwgxpdhee.supabase.co/storage/v1/object/public/media/san-pham/LOPOE-CF";
@@ -58,5 +61,40 @@ describe("duongDanAnh", () => {
     };
     const ketQua = laySanPhamHienThi([khongAnh, coUrlKhoMedia]);
     expect(ketQua.map((sp) => sp.id)).toEqual(["TEST-MEDIA-URL"]);
+  });
+});
+
+// BOD 07/12 · W079: 12 mã Rep!el dùng ảnh mới của DES đặt trong repo, ưu tiên hơn ảnh kho media (ảnh cắt lỗi cũ)
+describe("ảnh thẻ trong repo (ANH_TRONG_REPO)", () => {
+  const KHO = "https://dsrejhghgbvnwgxpdhee.supabase.co/storage/v1/object/public/media/san-pham";
+
+  it("mã có trong danh sách: mọi dạng đường dẫn cũ đều về ảnh trong repo, đúng cỡ", () => {
+    const ma = "8809198846238";
+    const the = `/san-pham/${ma}/the.webp?v=${ANH_TRONG_REPO[ma]}`;
+    const nho = `/san-pham/${ma}/the-nho.webp?v=${ANH_TRONG_REPO[ma]}`;
+    expect(duongDanAnh(`${KHO}/${ma}/the.webp?v=2`)).toBe(the);
+    expect(duongDanAnh(`${KHO}/${ma}/the.webp`, "nho")).toBe(nho);
+    expect(duongDanAnh(`${KHO}/${ma}/the-nho.webp?v=2`, "the")).toBe(the);
+    expect(duongDanAnh(`/products/${ma}.webp`, "the-nho")).toBe(nho);
+    expect(duongDanAnh(the, "nho")).toBe(nho);
+    expect(anhKhoMediaTheoMa(`${ma}?v=2`)).toBe(the);
+  });
+
+  it("mã không có trong danh sách (kể cả 2 mã refill chưa có ảnh hãng): giữ ảnh kho media", () => {
+    for (const ma of ["8809198846665", "8809198846672", "LOPOE-CF"]) {
+      expect(ANH_TRONG_REPO[ma]).toBeUndefined();
+      expect(duongDanAnh(`${KHO}/${ma}/the.webp?v=2`, "nho")).toBe(`${KHO}/${ma}/the-nho.webp?v=2`);
+    }
+  });
+
+  it("mỗi mã trong danh sách có đủ 2 file trong public/san-pham, đúng cỡ dung lượng", () => {
+    for (const ma of Object.keys(ANH_TRONG_REPO)) {
+      const the = statSync(join(process.cwd(), "public/san-pham", ma, "the.webp")).size;
+      const nho = statSync(join(process.cwd(), "public/san-pham", ma, "the-nho.webp")).size;
+      expect(the).toBeGreaterThan(5_000);
+      expect(the).toBeLessThanOrEqual(150_000);
+      expect(nho).toBeGreaterThan(2_000);
+      expect(nho).toBeLessThanOrEqual(40_000);
+    }
   });
 });
