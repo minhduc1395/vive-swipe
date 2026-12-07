@@ -36,8 +36,16 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 ## Không được sửa
 `app/(khach)/`, `components/` dùng chung, `data/`, `supabase/migrations/`, `lib/giu-hang/`, `lib/nhan-vien/auth.ts` (chỉ gọi), `package.json`.
 
+## Bẫy
+- Server Actions ở `app/nhan-vien/ca/actions.ts` nhận `token` đầu tiên, trả `{ ok, data }` hoặc `{ ok: false, ma, loi }` (không ném lỗi). Token rỗng luôn bị từ chối (khác `xacThucNhanVien` ở máy dev, vốn cho token rỗng thành quản trị thử).
+- Token thử ở dev/e2e: `thu:nhan_vien` (id `dev-nv`), `thu:kho` (`dev-kho`), `thu:quan_tri` (`dev`). Thử giao/nhận ca cần 2 token khác nhau.
+- Kho tạm (`lib/ca/kho-ca.ts`) chép luật trigger 15 phút và ràng buộc check của migration. Đổi trigger/ràng buộc ở DB thì sửa cả kho tạm. Test xóa kho bằng `datLaiKhoCaTam()`.
+- Checklist phiếu lưu `{ "<id mục>": giá trị }`. Mục `anh` bắt buộc: J1 chưa tải ảnh nên nhận `true` hoặc đường dẫn ảnh. Kiểm đủ mục bắt buộc áp cho cả 3 loại phiếu.
+- `actionLuuTien` gộp với bản đã lưu; gửi `menh_gia` mà không gửi `tien_mat_thuc` thì tiền mặt thực = tổng mệnh giá.
+
 ## Lịch sử ngắn
 - 2026-12-07: WEB mở module, migration J0 (bảng, RLS, trigger nhật ký + khóa 15 phút, bucket `ca-anh`, seed checklist nháp chờ OPI-008).
+- 2026-12-07 #192 J1: `lib/ca/` (types, tinh, kho-ca Supabase + kho tạm), Server Actions `app/nhan-vien/ca/actions.ts`, test `tests/ca-tinh.test.ts`, `tests/ca-kho-actions.test.ts`. Chưa có giao diện.
 - **Migration CHƯA áp lên Supabase VIVE_APPS** (lượt tự động không được phép áp). Trước khi J1 chạy bằng kho Supabase thật: khung chat WEB áp file này bằng Supabase MCP rồi xóa dòng này. Kho tạm không cần.
 
 ## Đang khóa
