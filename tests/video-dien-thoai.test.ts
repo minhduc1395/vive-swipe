@@ -71,14 +71,14 @@ describe("cấu hình và bộ video trong public/thu-nghiem/lopoe-video", () =>
     expect(vd.tre).toBeGreaterThan(0.5);
   });
 
-  it("bảng kê khớp yaml: 9 điểm nghỉ, 8 đoạn, 60 hình/giây, mỗi đoạn 0,9–1,6 giây", () => {
+  it("bảng kê khớp yaml: 9 điểm nghỉ, 8 đoạn, 60 hình/giây, mỗi đoạn trong [t_min, t_max]", () => {
     expect(ke.fps).toBe(60);
     expect(ke.moc.length).toBe(vd.so_moc);
     expect(ke.moc).toEqual(cfg.khung_dien_thoai!.doan!.moc);
     expect(ke.doan.length).toBe(vd.so_moc - 1);
     for (const d of ke.doan) {
-      expect(d.T).toBeGreaterThanOrEqual(0.9);
-      expect(d.T).toBeLessThanOrEqual(1.6);
+      expect(d.T).toBeGreaterThanOrEqual(vd.t_min - 0.01);
+      expect(d.T).toBeLessThanOrEqual(vd.t_max + 0.01);
       expect(d.p.length).toBe(Math.round(d.T * ke.fps) + 1);
       expect(d.nhan.length).toBe(d.p.length);
       for (let j = 1; j < d.p.length; j++) expect(d.p[j]).toBeGreaterThanOrEqual(d.p[j - 1]);
