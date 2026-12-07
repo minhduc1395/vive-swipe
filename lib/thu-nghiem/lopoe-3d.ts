@@ -91,6 +91,10 @@ export const VideoDienThoaiSchema = z.object({
   tre: z.number().gt(0.5).lt(1).default(0.55),
   /** số bước cuộn dư sau điểm nghỉ cuối */
   du_cuoi: z.number().min(0).max(2).default(0.6),
+  /** dựng video (scripts/khung-lopoe/video-ke-hoach.py): số khung chuỗi cũ mỗi giây và thời lượng kẹp của 1 đoạn (giây) */
+  toc_do: z.number().positive().default(75),
+  t_min: z.number().positive().default(0.9),
+  t_max: z.number().positive().default(1.6),
 });
 export type VideoDienThoai = z.infer<typeof VideoDienThoaiSchema>;
 /**

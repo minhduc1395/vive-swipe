@@ -153,7 +153,7 @@ export interface Canh {
 
 export function taoCanh(
   canvas: HTMLCanvasElement,
-  opts: { taiSan: TaiSan; hatSrm: LoaiHat[]; hatAmp: LoaiHat[]; anhHat?: Partial<Record<LoaiHat, string>>; so1: string; hienSo1?: boolean; giamChuyenDong: boolean; thoiGianTheoP?: boolean; tiLeDiemAnh?: number; anHatAmp?: boolean; nhoGiot?: boolean; glb?: TaiSanGlb; xoay?: TaiSanXoay; onSanSang?: () => void },
+  opts: { taiSan: TaiSan; hatSrm: LoaiHat[]; hatAmp: LoaiHat[]; anhHat?: Partial<Record<LoaiHat, string>>; so1: string; hienSo1?: boolean; giamChuyenDong: boolean; thoiGianTheoP?: boolean; tiLeDiemAnh?: number; anHatAmp?: boolean; hatAmpHtml?: boolean; nhoGiot?: boolean; glb?: TaiSanGlb; xoay?: TaiSanXoay; onSanSang?: () => void },
 ): Canh {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const nhoGiot = !!opts.nhoGiot;
@@ -513,13 +513,76 @@ export function taoCanh(
     return { g, line };
   });
 
-  // Bọt khí
-  const NB = 70;
-  const bot = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, clearcoat: 1, envMapIntensity: 2.4, iridescence: 1, iridescenceIOR: 1.3, transparent: true, opacity: 0.5, depthWrite: false }), NB);
-  bot.frustumCulled = false;
-  bot.visible = false;
-  scene.add(bot);
-  const botDL = [...Array(NB)].map(() => ({ a: Math.random() * Math.PI * 2, r: 1.0 + Math.random() * 1.2, z: (Math.random() - 0.5) * 1.8, s: 0.04 + Math.pow(Math.random(), 2.2) * 0.2, d: Math.random(), w: Math.random() * 6 }));
+  // Bọt sữa rửa mặt (BOD 07/12: "nhìn thật hơn, đang nhìn giả"): bong bóng xà phòng TRONG SUỐT thay cho viên cầu trắng đục.
+  // Mỗi bong bóng là 1 tấm phẳng luôn quay về máy quay, tô bằng shader: màng mỏng trong ở giữa, viền sáng dần ra mép (Fresnel),
+  // ánh cầu vồng nhạt của màng xà phòng, vệt phản chiếu cửa sổ ở trên trái và chấm sáng dưới phải. Bọt xếp thành CỤM
+  // (1 bong bóng lớn + nhiều bọt li ti bám quanh) như bọt thật, cộng bọt nhỏ bay rời. Số ngẫu nhiên có hạt giống cố định
+  // để lần nào tải trang, lần nào chụp khung cũng ra cùng một bố cục.
+  let hatGiong = 20261207;
+  const ngau = () => { hatGiong = (hatGiong * 1664525 + 1013904223) >>> 0; return hatGiong / 4294967296; };
+  type Bot = { a: number; r: number; z: number; s: number; d: number; w: number; ox: number; oy: number; lac: number };
+  const botDL: Bot[] = [];
+  for (let c = 0; c < 15; c++) {
+    const a = (c / 15) * Math.PI * 2 + (ngau() - 0.5) * 0.5, r = 0.95 + ngau() * 1.15, z = (ngau() - 0.5) * 1.6, d = ngau(), w = ngau() * 6;
+    const S = 0.07 + Math.pow(ngau(), 1.6) * 0.13;
+    botDL.push({ a, r, z, s: S, d, w, ox: 0, oy: 0, lac: 1 });
+    const soVeTinh = 7 + Math.floor(ngau() * 7);
+    for (let j = 0; j < soVeTinh; j++) {
+      const t = ngau() * Math.PI * 2, s = 0.012 + Math.pow(ngau(), 2) * 0.05, kc = S * (0.8 + ngau() * 0.45) + s * 0.6;
+      botDL.push({ a, r, z: z + (ngau() - 0.5) * 0.1, s, d: Math.min(1, d + ngau() * 0.08), w, ox: Math.cos(t) * kc, oy: Math.sin(t) * kc, lac: 1 });
+    }
+  }
+  for (let i = 0; i < 70; i++) botDL.push({ a: ngau() * Math.PI * 2, r: 0.8 + ngau() * 1.6, z: (ngau() - 0.5) * 1.8, s: 0.012 + Math.pow(ngau(), 3) * 0.075, d: ngau(), w: ngau() * 6, ox: 0, oy: 0, lac: 1.6 });
+  const botMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { uMo: { value: 1 } },
+    vertexShader: `
+      attribute vec2 aHat;
+      varying vec2 vUv; varying vec2 vHat;
+      void main() {
+        vUv = position.xy; vHat = aHat;
+        vec4 tam = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        tam.xy += position.xy * length(instanceMatrix[0].xyz);
+        gl_Position = projectionMatrix * tam;
+      }`,
+    fragmentShader: `
+      uniform float uMo;
+      varying vec2 vUv; varying vec2 vHat;
+      void main() {
+        float r = length(vUv);
+        if (r > 1.0) discard;
+        float mep = 1.0 - smoothstep(0.94, 1.0, r);
+        float z = sqrt(max(0.0, 1.0 - r * r));
+        float fres = pow(1.0 - z, 2.4);                       // màng dày lên ở mép
+        float goc = atan(vUv.y, vUv.x);
+        // ánh cầu vồng của màng xà phòng: đổi màu theo độ dày màng (mép) và hướng, mỗi bong bóng lệch pha một chút
+        vec3 cauVong = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + fres * 0.9 + vHat.x + goc * 0.11));
+        vec3 mau = mix(vec3(1.0), cauVong, 0.42 * smoothstep(0.35, 1.0, r));
+        // vệt phản chiếu cửa sổ (trên trái) và chấm sáng đối diện (dưới phải)
+        float g1 = goc - 2.25; g1 = atan(sin(g1), cos(g1));
+        float vet = exp(-pow((r - 0.66) / 0.085, 2.0)) * exp(-pow(g1 / 0.46, 2.0));
+        float g2 = goc + 0.9; g2 = atan(sin(g2), cos(g2));
+        float cham = exp(-pow((r - 0.7) / 0.06, 2.0)) * exp(-pow(g2 / 0.24, 2.0)) * 0.55;
+        // nét viền mảnh hơi sẫm để bong bóng tách khỏi nền sáng
+        float vien = smoothstep(0.86, 0.97, r) * 0.2;
+        float duc = vHat.y;                                    // bọt li ti: đục hơn (bọt mịn tán sáng)
+        float a = 0.05 + duc * 0.32 + fres * (0.8 + duc * 0.2) + vet * 0.95 + cham;
+        vec3 c = mix(mau, vec3(0.62, 0.52, 0.58), vien) + vec3(vet + cham);
+        gl_FragColor = vec4(c, clamp(a, 0.0, 1.0) * mep * uMo);
+      }`,
+  });
+  const taoBot = (ds: Bot[], thuTu: number) => {
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const aHat = new Float32Array(ds.length * 2);
+    ds.forEach((b, i) => { aHat[i * 2] = ngau(); aHat[i * 2 + 1] = b.s < 0.03 ? 1 - b.s / 0.03 : 0; });
+    geo.setAttribute("aHat", new THREE.InstancedBufferAttribute(aHat, 2));
+    const m = new THREE.InstancedMesh(geo, botMat, Math.max(1, ds.length));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = thuTu;
+    scene.add(m);
+    return { m, ds };
+  };
+  // 2 lớp: bọt phía sau tuýp vẽ trước sản phẩm, bọt phía trước vẽ sau cùng
+  const LOP_BOT = [taoBot(botDL.filter((b) => b.z < 0), -0.5), taoBot(botDL.filter((b) => b.z >= 0), 6)];
 
   // "No.1" lớn sau ampoule (hook chính phần giải thưởng)
   const so1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 }));
@@ -651,22 +714,31 @@ export function taoCanh(
 
     // 1) Bọt khí
     const eB = seg(p, 0.07, 0.14), raB = seg(p, 0.152, 0.19);
-    bot.visible = eB > 0 && raB < 1;
-    if (bot.visible) {
+    const coBot = eB > 0 && raB < 1;
+    for (const lop of LOP_BOT) lop.m.visible = coBot && lop.ds.length > 0;
+    if (coBot) {
       const nap = srm.localToWorld(new THREE.Vector3(0, -CAO / 2 + 0.12, 0));
       const k = dienThoai ? 0.55 : 1;
-      botDL.forEach((b, i) => {
-        const e = muot(kep(eB * 1.7 - b.d * 0.7));
-        const dich = v2.set(srm.position.x + Math.cos(b.a) * b.r * k * (Math.cos(b.a) > 0 ? 0.75 : 1.15), srm.position.y + Math.sin(b.a) * b.r * k * 1.1 + raB * 3.2 * (0.6 + b.d), b.z);
-        const lac = opts.giamChuyenDong ? 0 : Math.sin(time * 0.0012 + b.w) * 0.06;
-        v.copy(nap).lerp(dich, e);
-        v.x += lac;
-        v.y += lac * 0.6;
-        mt.compose(v, qt.identity(), sc.setScalar(Math.max(b.s * k * e * (1 - raB * 0.9), 1e-4)));
-        bot.setMatrixAt(i, mt);
-      });
-      bot.instanceMatrix.needsUpdate = true;
-      (bot.material as THREE.MeshPhysicalMaterial).opacity = 0.5 * (1 - raB);
+      for (const lop of LOP_BOT) {
+        lop.ds.forEach((b, i) => {
+          const e = muot(kep(eB * 1.7 - b.d * 0.7));
+          // tan: bọt bay lên, mỗi bong bóng vỡ ở một lúc khác nhau (phồng nhẹ rồi biến mất) thay vì cả đám cùng co lại
+          const vo = seg(raB, 0.25 + b.d * 0.55, 0.4 + b.d * 0.55);
+          const dich = v2.set(
+            srm.position.x + (Math.cos(b.a) * b.r * (Math.cos(b.a) > 0 ? 0.75 : 1.15) + b.ox) * k,
+            srm.position.y + (Math.sin(b.a) * b.r * 1.1 + b.oy) * k + raB * 2.6 * (0.5 + b.d),
+            b.z,
+          );
+          const lac = opts.giamChuyenDong ? 0 : Math.sin(time * 0.0011 + b.w) * 0.055 * b.lac;
+          v.copy(nap).lerp(dich, e);
+          v.x += lac;
+          v.y += lac * 0.6 + (opts.giamChuyenDong ? 0 : Math.sin(time * 0.0007 + b.w * 1.7) * 0.03);
+          mt.compose(v, qt.identity(), sc.setScalar(Math.max(b.s * k * e * (1 + 0.18 * vo) * (vo >= 1 ? 0 : 1), 1e-4)));
+          lop.m.setMatrixAt(i, mt);
+        });
+        lop.m.instanceMatrix.needsUpdate = true;
+      }
+      botMat.uniforms.uMo.value = 1 - seg(raB, 0.55, 1);
     }
 
     // 2) Thành phần sữa rửa mặt: quỹ đạo
@@ -728,7 +800,8 @@ export function taoCanh(
     // 5) Thành phần ampoule: cột có đường nối
     const nhanAmp = TP_AMP.map(({ g, line }, i) => {
       // W072: bố cục bọt nước (HTML) thay hạt + đường kẻ: ẩn cả hai
-      if (opts.anHatAmp) { datMo(g, 0); line.visible = false; return { x: 0, y: 0, o: 0 }; }
+      // BOD 07/12: danh sách hoạt chất là HTML (hiện tại chỗ, không bay từ chai ra, không đường kẻ): ẩn hạt 3D + đường kẻ
+      if (opts.anHatAmp || opts.hatAmpHtml) { datMo(g, 0); line.visible = false; return { x: 0, y: 0, o: 0 }; }
       const e = seg(p, 0.532 + i * 0.012, 0.556 + i * 0.012) * (1 - seg(p, 0.612, 0.636));
       datMo(g, e);
       line.visible = e > 0.01;

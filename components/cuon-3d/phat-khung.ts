@@ -199,3 +199,12 @@ export function chonKhungTaiTiep(
   }
   return -1;
 }
+
+/**
+ * BOD 07/12: danh sách 4 hoạt chất ampoule (HTML) hiện lần lượt TẠI CHỖ theo tiến trình cảnh pc: hoạt chất i hiện dần trong
+ * [0,533 + i × 0,014; 0,555 + i × 0,014], cả danh sách mờ đi ở 0,612 → 0,636. Tới 0,6 (điểm nghỉ của điện thoại) đã hiện đủ 4.
+ */
+export function hienHoatChatAmp(pc: number, i: number): number {
+  const vao = muot(kep01((pc - (0.533 + i * 0.014)) / 0.022)), ra = muot(kep01((pc - 0.612) / 0.024));
+  return vao * (1 - ra);
+}

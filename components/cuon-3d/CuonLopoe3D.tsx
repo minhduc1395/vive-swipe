@@ -22,7 +22,7 @@ function NutMacDinh({ n, i }: { n: Nut3D; i: number }) {
 }
 const veNutMacDinh: VeNut3D = (n, i) => <NutMacDinh key={n.chu} n={n} i={i} />;
 import type { Canh, LoaiHat } from "./canh";
-import { buocBam, buocGiaiMa, CHAI_KHUNG, CHAI_KHUNG_GLB, chaiDienThoai, chonKhungTaiTiep, duongBay, khungTuP, MOC_CANH_AMP, pCanh, pTuCanh, pTuKhung, tienTrinhBot, type Diem, type TrangThaiPhat } from "./phat-khung";
+import { buocBam, buocGiaiMa, CHAI_KHUNG, CHAI_KHUNG_GLB, chaiDienThoai, chonKhungTaiTiep, duongBay, hienHoatChatAmp, khungTuP, MOC_CANH_AMP, pCanh, pTuCanh, pTuKhung, tienTrinhBot, type Diem, type TrangThaiPhat } from "./phat-khung";
 import { chuTaiKhung, huongVuot, khungMoc, lichDoan, mocTheoCuon, viTriMoc, type LichDoan } from "./phat-doan";
 import { chayVideo, type NhanVideo } from "./phat-video";
 
@@ -70,6 +70,24 @@ const VI_TRI: Record<KhoiChu3D["vi_tri"], string> = {
   "trai-duoi": "md:left-[max(7vw,32px)] md:bottom-[12vh] md:w-[min(34vw,460px)]",
   "tren-giua": "max-md:!top-[8vh] max-md:!bottom-auto max-md:text-center md:left-1/2 md:top-[8vh] md:w-[min(84vw,980px)] md:-translate-x-1/2 md:text-center",
 };
+
+/**
+ * BOD 07/12 ("cách hiển thị thành phần ampoule đang hơi kì và xấu"): 1 dòng của danh sách hoạt chất ampoule.
+ * Danh sách đứng cố định cạnh chai (không bay từ chai ra, không đường kẻ, không thẻ chồng nhau); từng dòng hiện lần lượt
+ * tại chỗ theo cuộn (mờ dần + trượt lên nhẹ, biểu tượng nở ra). Biểu tượng là bộ ảnh bọt nước DES dựng cho đúng 4 hoạt chất.
+ */
+function HoatChatAmp({ ten, loi, anh }: { ten: string; loi: string; anh?: string }) {
+  return (
+    <li data-nhan className="flex items-center gap-3 md:gap-[clamp(14px,1.4vw,22px)] py-2 md:py-[clamp(7px,1.5vh,15px)] opacity-0 will-change-transform border-t border-den/10 first:border-t-0">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {anh && <img data-bieu-tuong src={anh} alt="" width={512} height={512} loading="lazy" decoding="async" className="block shrink-0 w-11 h-11 md:w-[clamp(52px,8.6vh,82px)] md:h-[clamp(52px,8.6vh,82px)] object-contain will-change-transform" />}
+      <span className="block min-w-0">
+        <b className="block text-[14.5px] md:text-[clamp(18px,2.55vh,23px)] font-bold leading-[1.18] tracking-[-0.01em] text-den">{ten}</b>
+        <span className="block mt-0.5 text-[12px] md:text-[clamp(13px,1.8vh,16px)] font-medium leading-snug text-den/70">{loi}</span>
+      </span>
+    </li>
+  );
+}
 
 /** W072: đoạn 4 hoạt chất kiểu bọt nước: chữ + 2 nút cột trái, cùng mép trái (máy tính và điện thoại). */
 const VI_TRI_BOT_NUOC = "left-[6vw] max-md:right-[6vw] top-[calc(max(8svh,60px)+env(safe-area-inset-top))] md:top-[max(11vh,84px)] md:w-[min(31vw,460px)]";
@@ -308,7 +326,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     let nhanKhung: ({ srm: (number[] | 0)[]; amp: (number[] | 0)[] })[] = [];
     let pKhung: number[] = []; // tiến trình p của từng khung (khung dày ở đoạn hình đổi nhiều, thưa ở đoạn đứng yên)
     let ctx2d: CanvasRenderingContext2D | null = null, khoaVe = -1;
-    let raf = 0, hien = false, huy = false, p = 0, pc = 0, truoc = performance.now(), dangTai = false;
+    let raf = 0, hien = false, huy = false, p = 0, pc = 0, truoc = performance.now(), dangTai = false, vanTocP = 0;
+    const MUOT_GIAY = 0.34; // thời gian làm mượt của máy tính (giây)
     let phat: TrangThaiPhat | null = null; // null = nhảy thẳng tới đích ở lần vẽ tới
     const elDoan = doan.current, elLop = lop.current, elCanvas = canvas.current;
     const chupKhung = new URLSearchParams(location.search).has("ba-chieu"); // ?ba-chieu=1: chế độ chụp lại chuỗi ảnh khung
@@ -382,9 +401,22 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     const tt = elLop.querySelector<HTMLElement>("[data-tien-trinh]");
 
     const tienTrinh = () => { const r = elDoan.getBoundingClientRect(); return kep(-r.top / (r.height - innerHeight)); };
+    // BOD 07/12: danh sách hoạt chất ampoule (HTML) hiện lần lượt tại chỗ theo tiến trình cảnh; GLB giữ nhãn cũ bám theo hạt 3D
+    const hatAmpHtml = !glb;
+    const bieuTuongAmp = nhanAmp.map((el) => el.querySelector<HTMLElement>("[data-bieu-tuong]"));
+    const datHoatChat = (pc: number) => {
+      nhanAmp.forEach((el, i) => {
+        const e = hienHoatChatAmp(pc, i);
+        el.style.opacity = String(e);
+        el.style.transform = e >= 1 ? "" : `translate3d(0,${(16 * (1 - e)).toFixed(2)}px,0)`;
+        const bt = bieuTuongAmp[i];
+        if (bt) bt.style.transform = e >= 1 ? "" : `scale(${(0.78 + 0.22 * e).toFixed(3)})`;
+      });
+    };
     const capNhatChu = (p: number, pc: number) => {
       if (Math.abs(p - pChuCu) < 1e-4 && Math.abs(pc - pcChuCu) < 1e-4) return;
       pChuCu = p; pcChuCu = pc;
+      if (hatAmpHtml) datHoatChat(pc);
       if (moDau) {
         const o = 1 - seg(pc, 0.025, 0.045);
         moDau.style.opacity = String(o);
@@ -434,7 +466,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
           const cx = (elNen.clientWidth - vd.vp_rong * sc) / 2, cy = (elNen.clientHeight - vd.vp_cao * sc) / 2;
           const doi = (A: (number[] | 0)[]) => A.map((v) => (v ? { x: cx + v[0] * sc, y: cy + v[1] * sc, o: v[2] } : { x: 0, y: 0, o: 0 }));
           datNhan(nhanSrm, doi(n.srm), 0, 0, true);
-          datNhan(nhanAmp, doi(n.amp), 0, 0, true);
+          if (!hatAmpHtml) datNhan(nhanAmp, doi(n.amp), 0, 0, true);
         },
         khiCoHinh: () => setDaTai(true),
       });
@@ -491,8 +523,15 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       } else soKhungRanh = 0;
       const dt = Math.min(0.1, (time - truoc) / 1000);
       truoc = time;
-      p += (dich - p) * (1 - Math.exp(-dt * 6));
-      if (Math.abs(dich - p) < 1e-5) p = dich;
+      // BOD 07/12 ("hoạt cảnh hơi ngắn mỗi lần kéo, cho dài hơn 1 chút"): bám vị trí cuộn kiểu lò xo tắt dần tới hạn (vào êm, ra êm,
+      // ~0,9 giây mới dừng hẳn) thay cho bám theo hàm mũ 1/6 giây (khựng ngay khi ngừng lăn chuột)
+      {
+        const om = 2 / MUOT_GIAY, x = om * dt, giam = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+        const lech = p - dich, tam = (vanTocP + om * lech) * dt;
+        vanTocP = (vanTocP - om * tam) * giam;
+        p = dich + (lech + tam) * giam;
+      }
+      if (Math.abs(dich - p) < 1e-5 && Math.abs(vanTocP) < 1e-4) { p = dich; vanTocP = 0; }
       const ep = (window as unknown as { __p?: number }).__p; // chỉ dùng khi kiểm thử
       if (typeof ep === "number") p = ep;
       pc = sangCanh(p);
@@ -504,7 +543,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
         const dienThoai = innerWidth < 768;
         datNhan(nhanSrm, vt.srm, 0, dienThoai ? 40 : 72, true);
         // Điện thoại: nhãn nằm dưới từng hạt, canh giữa; máy tính: nhãn bên phải hạt
-        datNhan(nhanAmp, vt.amp, dienThoai ? 0 : 48, dienThoai ? 46 : 0, dienThoai);
+        if (!hatAmpHtml) datNhan(nhanAmp, vt.amp, dienThoai ? 0 : 48, dienThoai ? 46 : 0, dienThoai);
       }
       capNhatChu(p, pc);
       if (hien) raf = requestAnimationFrame(khung);
@@ -641,7 +680,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
         return { x: cx + (va[0] * (1 - t) + vb[0] * t) * sc, y: cy + (va[1] * (1 - t) + vb[1] * t) * sc, o };
       });
       datNhan(nhanSrm, noi(n0.srm, n1.srm), 0, 0, true);
-      datNhan(nhanAmp, noi(n0.amp, n1.amp), 0, 0, true);
+      if (!hatAmpHtml) datNhan(nhanAmp, noi(n0.amp, n1.amp), 0, 0, true);
     };
     let anhDaVe: ImageBitmap | null = null;
     let daVeDau = false;
@@ -770,7 +809,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
         const cx = (elCanvas.clientWidth - kd.vp_rong * sc) / 2, cy = (elCanvas.clientHeight - kd.vp_cao * sc) / 2;
         const doi = (A: (number[] | 0)[]) => A.map((v) => (v ? { x: cx + v[0] * sc, y: cy + v[1] * sc, o: v[2] } : { x: 0, y: 0, o: 0 }));
         datNhan(nhanSrm, doi(n0.srm), 0, 0, true);
-        datNhan(nhanAmp, doi(n0.amp), 0, 0, true);
+        if (!hatAmpHtml) datNhan(nhanAmp, doi(n0.amp), 0, 0, true);
       }
       capNhatChu(pChu, pKhung[i]);
       return true;
@@ -897,6 +936,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
           thoiGianTheoP: chupKhung,
           tiLeDiemAnh: chupDuDiem ? devicePixelRatio : undefined,
           anHatAmp: botNuoc,
+          hatAmpHtml: !glb,
           // BOD 06/12: mặc định không nhấc nắp, nhỏ giọt. GLB (đang tắt) giữ kịch bản cũ: chuỗi khung GLB và bài kiểm của nó chụp theo kịch bản đó
           nhoGiot: nhoGiot || glb,
           // W073: chỉ cảnh three.js (máy tính, hoặc ?ba-chieu) dùng GLB; điện thoại chạy chuỗi ảnh khung (chuỗi GLB chụp sẵn) nên không tải GLB
@@ -1023,7 +1063,15 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
           })}
           {bn && <LopBotNuoc cfg={cfg} bn={bn} />}
           <div data-nhom-nhan="srm">{cfg.thanh_phan.sua_rua_mat.map((t) => <NhanThanhPhan key={t.ten} ten={t.ten} loi={t.loi} giua />)}</div>
-          {!bn && <div data-nhom-nhan="amp">{cfg.thanh_phan.ampoule.map((t) => <NhanThanhPhan key={t.ten} ten={t.ten} loi={t.loi} giua={false} />)}</div>}
+          {/* GLB (đang tắt): chuỗi khung GLB chụp sẵn còn hạt 3D + đường kẻ nên giữ nhãn cũ; còn lại dùng danh sách mới */}
+          {!bn && glb && <div data-nhom-nhan="amp">{cfg.thanh_phan.ampoule.map((t) => <NhanThanhPhan key={t.ten} ten={t.ten} loi={t.loi} giua={false} />)}</div>}
+          {!bn && !glb && (
+            <ul data-nhom-nhan="amp" data-kieu="danh-sach" className="absolute m-0 p-0 list-none left-[47%] right-3 top-[13.5%] md:left-[46vw] md:right-auto md:top-[34vh] md:w-[min(36vw,430px)]">
+              {cfg.thanh_phan.ampoule.map((t) => (
+                <HoatChatAmp key={t.ten} ten={t.ten} loi={t.loi} anh={cfg.bot_nuoc?.anh?.[t.loai as keyof BotNuoc["anh"]] ?? cfg.anh_thanh_phan[t.loai as keyof CauHinhLopoe3D["anh_thanh_phan"]]} />
+              ))}
+            </ul>
+          )}
           <div data-tien-trinh aria-hidden="true" className="hidden md:grid absolute right-7 top-1/2 -translate-y-1/2 gap-3.5 opacity-0">
             {[tTienTrinh("suaRuaMat"), tTienTrinh("ampoule"), tTienTrinh("kemDuong")].map((t) => (
               <div key={t} data-dong className="flex items-center justify-end gap-2.5 text-[11px] tracking-[0.06em] text-xam">

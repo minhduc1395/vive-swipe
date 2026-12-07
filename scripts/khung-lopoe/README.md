@@ -17,7 +17,7 @@ Trang chủ trên điện thoại không chạy 3D trực tiếp mà chiếu chu
 Từ 06/12 điện thoại mặc định KHÔNG vẽ chuỗi 799 khung nữa (iPhone thật giải mã WebP không kịp nên giật) mà phát video ngắn giữa 9 điểm nghỉ: `public/thu-nghiem/lopoe-video/` gồm `toi-N.mp4|webm` (điểm nghỉ N → N + 1), `lui-N` (N + 1 → N), `moc-K.jpg` (ảnh tĩnh từng điểm nghỉ) và `doan.json` (tiến trình cảnh + vị trí nhãn của từng hình, để chữ chạy khớp video). Công tắc `video_dien_thoai.bat` trong `data/thu-nghiem/lopoe-3d.yaml`; `/?video=0` chạy chuỗi khung cũ. Chuỗi 799 khung vẫn giữ làm đường lui và để lấy nhịp cho video, nên đổi ảnh sản phẩm thì chụp lại CẢ HAI.
 
 Các bước (sau khi đã chụp lại chuỗi khung ở trên, server production còn chạy, cần `ffmpeg` có libx264 + libvpx-vp9):
-1. Lập kế hoạch: `python3 -I scripts/khung-lopoe/video-ke-hoach.py /tmp/vd` (ghi `/tmp/vd/p.json` và `/tmp/vd/ke-hoach.json`; điểm nghỉ lấy từ `khung_dien_thoai.doan.moc`, 60 hình/giây, mỗi đoạn 0,9–1,6 giây).
+1. Lập kế hoạch: `python3 -I scripts/khung-lopoe/video-ke-hoach.py /tmp/vd` (ghi `/tmp/vd/p.json` và `/tmp/vd/ke-hoach.json`; điểm nghỉ lấy từ `khung_dien_thoai.doan.moc`, 60 hình/giây, thời lượng mỗi đoạn theo `video_dien_thoai.toc_do`, kẹp `t_min`..`t_max`: hiện 1,3–2,2 giây).
 2. Chụp: `KHUNG_URL=/ node scripts/khung-lopoe/chup.mjs /tmp/vd/p.json /tmp/vd/png` (~600 hình).
 3. Xuất video + ảnh tĩnh + bảng kê vào repo: `python3 -I scripts/khung-lopoe/video-xuat.py /tmp/vd public/thu-nghiem/lopoe-video` (xoá file cũ trong `public/thu-nghiem/lopoe-video/` rồi ghi mới).
 4. Kiểm: `npx vitest run tests/video-dien-thoai.test.ts` (đủ file, tổng mp4 dưới 8 MB, chữ hiện đủ ở từng điểm nghỉ) và `npx playwright test video-dien-thoai`.

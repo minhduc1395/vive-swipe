@@ -4,7 +4,7 @@ python3 -I scripts/khung-lopoe/video-ke-hoach.py <thư mục tạm>
   -> ghi <tạm>/p.json (danh sách tiến trình cảnh cần chụp, không trùng) và <tạm>/ke-hoach.json (đoạn nào dùng khung nào).
 
 Mỗi đoạn đi từ điểm nghỉ c tới c + 1 (khung_dien_thoai.doan.moc trong data/thu-nghiem/lopoe-3d.yaml), 60 hình/giây,
-thời lượng = số khung của chuỗi cũ giữa 2 điểm nghỉ / toc_do, kẹp t_min..t_max. Nhịp vào ra êm, đối xứng (đoạn ngược = đảo khung).
+thời lượng = số khung của chuỗi cũ giữa 2 điểm nghỉ / toc_do, kẹp t_min..t_max (video_dien_thoai trong yaml). Nhịp vào ra êm, đối xứng (đoạn ngược = đảo khung).
 """
 import json, math, sys
 from pathlib import Path
@@ -15,6 +15,7 @@ goc = Path(__file__).resolve().parents[2]
 cfg = yaml.safe_load(open(goc / "data/thu-nghiem/lopoe-3d.yaml", encoding="utf-8"))
 kd = cfg["khung_dien_thoai"]
 dc = kd["doan"]
+vd = cfg.get("video_dien_thoai") or {}
 pk = json.load(open(goc / "public" / kd["nhan"].lstrip("/")))["p"]
 
 
@@ -50,7 +51,7 @@ F = [0.0 if i == 0 else len(pk) - 1.0 if i == len(moc) - 1 else float(round(khun
 ps, doan = [], []
 for c in range(len(moc) - 1):
     so = F[c + 1] - F[c]
-    T = max(dc.get("t_min", 0.9), min(dc.get("t_max", 1.6), so / dc.get("toc_do", 75)))
+    T = max(vd.get("t_min", 0.9), min(vd.get("t_max", 1.6), so / vd.get("toc_do", 75)))
     N = round(T * FPS)
     chi_so = []
     for j in range(N + 1):
