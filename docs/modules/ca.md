@@ -54,6 +54,9 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - 2026-12-08 #199: phiếu Mở ca chia 3 bước (01 Checklist + Vật tư, 02 Kiểm tra số lượng sản phẩm, 03 Nhập quỹ đầu ca; `KhoiBuoc` trong `PhieuCa.tsx`). Bước 02 mới là chỗ giữ: #194 truyền `soDaDem`, `onBatDauDem`, `khoiDem` vào `PhieuCa`.
 - #199 vật tư: `ca_phieu.vat_tu` lưu `{ "<id>": { muc?: 0|1|2, ghi_chu?, co? } }` (2 = Đủ, 1 = Còn ít, 0 = Hết; `co` cho món "Khác"). Phiếu cũ lưu số vẫn đọc được qua `chuanHoaVatTu` (`lib/ca/hien-thi.ts`); server ghi lại theo dạng mới. Thiếu ghi chú bắt buộc thì `loiVatTu` chặn ở máy và ở `actionHoanTatPhieu`. `vatTuThieu` trả câu nhắc, màn Hôm nay chưa dùng.
 - e2e `ca-phieu`: CI chạy luồng ở cả 2 máy thử (mỗi máy 1 server); máy dev chỉ iphone-13.
+- 2026-12-08 #194 J3: màn nhập dùng chung `NhapHang.tsx` (Đếm hàng Quầy/Kho/Kiểm kê, Lấy ra kệ, Nhận hàng, Hàng lỗi) mở từ lối tắt Hôm nay (`?m=dem|ra-ke|nhan|loi`) và từ phiếu (bước 02 Mở ca; khối "Đếm hàng" ở Giao ca/Kết ca), dòng đếm gắn `phieu_id`. Gõ nhãn → chọn → ô số trống → hộp xác nhận → lưu 1 dòng. Hàm thuần `lib/ca/nhap-hang.ts` (`timSanPhamNhap` tối đa 12, đúng tên nhãn thì hiện hết; `donViDem`; "Đã nhập"). Tìm chạy ở máy (SAN_PHAM), ảnh lấy kho media theo barcode.
+- **Đơn vị đếm (cho J4 đối chiếu tồn POS):** `so_luong` lưu theo `donViDem`. Mặt nạ giấy (`danh_muc='mat-na'`, quy cách không phải chỉ g/ml: Dermal, Uniura hộp 4 miếng, Rep!el 25ml/4ea, Medicube, Lalarecipe) đếm theo **cái** (hộp 4 miếng = 4 cái); mặt nạ hũ SKINFOOD (120g, 270g) theo **hũ**; còn lại **sp**. POS bán Uniura theo miếng thì khớp; mã nào POS tính theo hộp thì J4 phải quy đổi.
+- #194 server: `kiem_ke` chỉ quản trị; `actionNhapLanMoi` / `actionTaoPhieu` có `thay_cho` chỉ người nhập/lập cũ hoặc quản trị; `menh_gia` khóa lạ (ngoài 6 mệnh giá + `khac`) báo lỗi (`khoaMenhGiaLa`). Ảnh hàng lỗi: nén canvas ≤ 300 KB ở máy → `actionTaiAnhCa` (chỉ JPEG, đường dẫn `YYYY-MM-DD/hang-loi/<uuid>.jpg`, bucket `ca-anh`) → xem bằng `actionUrlAnhCa` (URL ký hạn 10 phút). Kho thêm `taiAnh`, `urlAnh`.
 
 ## Đang khóa
-- #199 chờ duyệt PR. Chờ: #194 J3 (làm sau #199), #195 J4.
+- #194 J3 chờ duyệt PR. Chờ: #195 J4.

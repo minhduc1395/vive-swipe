@@ -144,6 +144,8 @@ interface Props {
   onBatDauDem?: () => void;
   /** Bước 02: nội dung thêm dưới dòng đếm (vd tóm tắt các dòng đã đếm). */
   khoiDem?: React.ReactNode;
+  /** Màn đếm đang mở (nút đổi thành "Thu gọn"). */
+  dangDem?: boolean;
 }
 
 /** Khối 1 bước của phiếu Mở ca: số to ("01"), tiêu đề, chip trạng thái. */
@@ -184,6 +186,7 @@ export function PhieuCa({
   soDaDem,
   onBatDauDem,
   khoiDem,
+  dangDem,
 }: Props) {
   const coTien = phieu.loai !== "mo_ca";
   const tenPhieu = TEN_PHIEU[phieu.loai];
@@ -390,6 +393,31 @@ export function PhieuCa({
   const ten = (id: string | null) => (id ? (hn.tenNguoi[id] ?? "Nhân viên") : "");
   const p = phieu.id.slice(0, 8);
 
+  /** Bước 02 (mở ca) / khối Đếm hàng (giao ca, kết ca): nút mở màn đếm + tóm tắt. */
+  const noiDungDem = (
+    <>
+      <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-trang p-3">
+        <div className="flex-1 min-w-[150px] text-[15px]">
+          <div className="font-medium">Đếm hàng trên quầy</div>
+          {soDaDem !== undefined && (
+            <div className="text-[14px] text-xam">Đã đếm {soDaDem} sản phẩm</div>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={!onBatDauDem}
+          onClick={onBatDauDem}
+          aria-expanded={onBatDauDem ? Boolean(dangDem) : undefined}
+          className={LOP_NUT_PHU}
+        >
+          {dangDem ? "Thu gọn" : "Bắt đầu đếm"}
+        </button>
+        {!onBatDauDem && <span className="text-[13px] text-xam">Sắp có</span>}
+      </div>
+      {khoiDem}
+    </>
+  );
+
   const dsChecklist =
       muc === null ? (
         <p className="m-0 text-[14px] text-xam">Đang tải…</p>
@@ -574,24 +602,7 @@ export function PhieuCa({
               )}
             </KhoiBuoc>
             <KhoiBuoc so="02" tieuDe="Kiểm tra số lượng sản phẩm" xong={(soDaDem ?? 0) > 0}>
-              <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-trang p-3">
-                <div className="flex-1 min-w-[150px] text-[15px]">
-                  <div className="font-medium">Đếm hàng trên quầy</div>
-                  {soDaDem !== undefined && (
-                    <div className="text-[14px] text-xam">Đã đếm {soDaDem} sản phẩm</div>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  disabled={!onBatDauDem}
-                  onClick={onBatDauDem}
-                  className={LOP_NUT_PHU}
-                >
-                  Bắt đầu đếm
-                </button>
-                {!onBatDauDem && <span className="text-[13px] text-xam">Sắp có</span>}
-              </div>
-              {khoiDem}
+              {noiDungDem}
             </KhoiBuoc>
             <KhoiBuoc so="03" tieuDe="Nhập quỹ đầu ca" xong={!laNhap || tien.quy_dau > 0}>
               <OSo
@@ -607,6 +618,7 @@ export function PhieuCa({
           <>
             <Khoi tieuDe="Checklist">{dsChecklist}</Khoi>
             {coVatTu && <Khoi tieuDe="Vật tư">{dsVatTu}</Khoi>}
+            {onBatDauDem && <Khoi tieuDe="Đếm hàng">{noiDungDem}</Khoi>}
           </>
         )}
 

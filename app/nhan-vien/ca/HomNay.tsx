@@ -39,7 +39,12 @@ const LOP_NUT_CHINH =
 const LOP_NUT_PHU =
   "min-h-[48px] px-6 rounded-full bg-trang border border-vien text-den text-[15px] font-semibold cursor-pointer";
 
-const LOI_TAT = ["Đếm hàng", "Lấy ra kệ", "Hàng lỗi", "Lịch sử"];
+const LOI_TAT: Array<{ m: string; ten: string }> = [
+  { m: "dem", ten: "Đếm hàng" },
+  { m: "ra-ke", ten: "Lấy ra kệ" },
+  { m: "nhan", ten: "Nhận hàng" },
+  { m: "loi", ten: "Hàng lỗi" },
+];
 
 function ngayDayDu(ngay: string): string {
   const [y, m, d] = ngay.split("-").map(Number);
@@ -54,9 +59,11 @@ interface Props {
   dangTao: boolean;
   onBatDau: (loai: LoaiPhieu) => void;
   onMo: (id: string) => void;
+  /** Mở màn nhập (`dem`, `ra-ke`, `nhan`, `loi`). */
+  onMoMan: (m: string) => void;
 }
 
-export function HomNay({ hn, dangTao, onBatDau, onMo }: Props) {
+export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
   // Câu nhắc theo giờ: tính sau khi lên màn (tránh lệch giờ server / máy), cập nhật mỗi phút
   const [nhac, setNhac] = useState<string[]>([]);
   useEffect(() => {
@@ -179,15 +186,22 @@ export function HomNay({ hn, dangTao, onBatDau, onMo }: Props) {
         <h2 className="m-0 text-[15px] font-semibold">Lối tắt</h2>
         <div className="flex flex-wrap gap-2">
           {LOI_TAT.map((n) => (
-            <span
-              key={n}
-              aria-disabled="true"
-              className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-xam text-[14px] flex items-center gap-2"
+            <button
+              key={n.m}
+              type="button"
+              onClick={() => onMoMan(n.m)}
+              className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-den text-[14px] font-semibold cursor-pointer"
             >
-              {n}
-              <span className="text-[12px]">sắp có</span>
-            </span>
+              {n.ten}
+            </button>
           ))}
+          <span
+            aria-disabled="true"
+            className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-xam text-[14px] flex items-center gap-2"
+          >
+            Lịch sử
+            <span className="text-[12px]">sắp có</span>
+          </span>
         </div>
       </section>
     </div>

@@ -69,7 +69,23 @@ test.describe("Ca làm việc · J2", () => {
     await expect(buoc.nth(2)).toHaveAccessibleName("03 · Nhập quỹ đầu ca");
     await expect(buoc.nth(0).getByRole("heading", { name: "Vật tư" })).toBeVisible();
     await expect(buoc.nth(0).getByText("Xong")).toBeVisible();
-    await expect(buoc.nth(1).getByRole("button", { name: "Bắt đầu đếm" })).toBeDisabled();
+    // #194: bước 02 mở màn đếm (gõ nhãn → chọn → nhập số → xác nhận)
+    await expect(buoc.nth(1).getByRole("button", { name: "Bắt đầu đếm" })).toBeEnabled();
+    await buoc.nth(1).getByRole("button", { name: "Bắt đầu đếm" }).click();
+    await buoc.nth(1).getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("lopoe");
+    await buoc.nth(1).getByRole("button", { name: /Cleansing Foam/ }).click();
+    await expect(buoc.nth(1).getByLabel("Số lượng đếm được")).toHaveValue("");
+    await buoc.nth(1).getByLabel("Số lượng đếm được").fill("5");
+    await buoc.nth(1).getByRole("button", { name: "Nhập", exact: true }).click();
+    const hopDem = page.getByRole("dialog", { name: "Xác nhận nhập" });
+    await hopDem.getByRole("button", { name: "Sửa lại" }).click();
+    await expect(buoc.nth(1)).toContainText("Đã đếm 0 sản phẩm");
+    await buoc.nth(1).getByRole("button", { name: "Nhập", exact: true }).click();
+    await hopDem.getByRole("button", { name: "Xác nhận lưu" }).click();
+    await expect(buoc.nth(1)).toContainText("Đã đếm 1 sản phẩm");
+    await expect(buoc.nth(1).getByRole("region", { name: "Đã nhập" })).toContainText("5 sp");
+    await buoc.nth(1).getByRole("button", { name: "Thu gọn" }).click();
+    await expect(buoc.nth(1).getByText("Xong")).toBeVisible();
     await expect(buoc.nth(2).getByText("Chưa làm")).toBeVisible();
 
     await page.getByLabel("Quỹ tiền mặt đầu ca").fill("500000");
