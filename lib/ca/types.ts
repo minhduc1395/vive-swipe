@@ -42,7 +42,25 @@ export interface CaVatTu {
   don_vi: string | null;
   dang_dung: boolean;
   thu_tu: number;
+  /** Chọn Còn ít / Hết thì bắt buộc ghi chú (vd Sample: loại nào sắp hết). */
+  ghi_chu_khi_thieu: boolean;
+  /** 'muc': chọn Đủ / Còn ít / Hết. 'khac': ô tích "có món khác sắp hết" + ghi chú. */
+  kieu: KieuVatTu;
 }
+
+export type KieuVatTu = "muc" | "khac";
+export type MucVatTu = 0 | 1 | 2;
+
+/** Giá trị 1 vật tư trong phiếu (BOD 08/12). `muc`: 2 = Đủ, 1 = Còn ít, 0 = Hết. */
+export interface GiaTriVatTu {
+  muc?: MucVatTu;
+  ghi_chu?: string;
+  /** Chỉ cho vật tư kiểu 'khac': có món khác sắp hết. */
+  co?: boolean;
+}
+
+/** `ca_phieu.vat_tu` đã chuẩn hóa, khóa = id vật tư. */
+export type VatTuPhieu = Record<string, GiaTriVatTu>;
 
 /** ca_cau_hinh_san_pham */
 export interface CaCauHinhSanPham {
@@ -76,7 +94,8 @@ export interface CaPhieu {
   hoan_tat_luc: string | null;
   nhan_luc: string | null;
   checklist: Record<string, GiaTriChecklist>;
-  vat_tu: Record<string, number>;
+  /** Phiếu trước 08/12 lưu số (`{ "<id>": 2 }`); đọc qua `chuanHoaVatTu`. */
+  vat_tu: Record<string, GiaTriVatTu | number>;
   ghi_chu: string | null;
   ly_do_lech: string | null;
   anh: string[];

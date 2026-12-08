@@ -3,7 +3,15 @@
  * quỹ đầu ca gợi ý, người đang trực, quyền sửa trong 15 phút. Không đọc DB.
  */
 import { conSuaDuoc, dongMoiNhat } from "./tinh";
-import type { CaPhieu, CaTien, LoaiPhieu } from "./types";
+import type {
+  CaPhieu,
+  CaTien,
+  CaVatTu,
+  GiaTriVatTu,
+  LoaiPhieu,
+  MucVatTu,
+  VatTuPhieu,
+} from "./types";
 
 export type ChipThe = "chua_lam" | "dang_lam" | "cho_nhan" | "xong" | "lech";
 
@@ -21,12 +29,81 @@ export const TEN_PHIEU: Record<LoaiPhieu, string> = {
   ket_ca: "Kết ca",
 };
 
-/** Vật tư lưu số: 2 = Đủ, 1 = Còn ít, 0 = Hết. */
-export const MUC_VAT_TU = [
+/** Mức vật tư: 2 = Đủ, 1 = Còn ít, 0 = Hết. */
+export const MUC_VAT_TU: ReadonlyArray<{ so: MucVatTu; nhan: string }> = [
   { so: 2, nhan: "Đủ" },
   { so: 1, nhan: "Còn ít" },
   { so: 0, nhan: "Hết" },
-] as const;
+];
+
+export const GHI_CHU_VAT_TU_TOI_DA = 500;
+
+function laMuc(x: unknown): x is MucVatTu {
+  return x === 0 || x === 1 || x === 2;
+}
+
+/**
+ * Chuẩn hóa `ca_phieu.vat_tu`: nhận cả dạng cũ `{ "<id>": 2 }` (số) và dạng mới
+ * `{ "<id>": { muc, ghi_chu, co } }`. Bỏ giá trị lạ, ghi chú rỗng, ô không có gì.
+ */
+export function chuanHoaVatTu(tho: unknown): VatTuPhieu {
+  const kq: VatTuPhieu = {};
+  if (typeof tho !== "object" || tho === null || Array.isArray(tho)) return kq;
+  for (const [k, v] of Object.entries(tho as Record<string, unknown>)) {
+    if (laMuc(v)) {
+      kq[k] = { muc: v };
+      continue;
+    }
+    if (typeof v !== "object" || v === null || Array.isArray(v)) continue;
+    const o = v as Record<string, unknown>;
+    const gt: GiaTriVatTu = {};
+    if (laMuc(o.muc)) gt.muc = o.muc;
+    if (o.co === true) gt.co = true;
+    if (typeof o.ghi_chu === "string" && o.ghi_chu.trim())
+      gt.ghi_chu = o.ghi_chu.trim().slice(0, GHI_CHU_VAT_TU_TOI_DA);
+    if (Object.keys(gt).length > 0) kq[k] = gt;
+  }
+  return kq;
+}
+
+/** Vật tư này đang thiếu (Còn ít / Hết, hoặc "Khác" có tích). */
+export function vatTuDangThieu(vt: Pick<CaVatTu, "kieu">, gt: GiaTriVatTu | undefined): boolean {
+  if (!gt) return false;
+  return vt.kieu === "khac" ? gt.co === true : gt.muc === 0 || gt.muc === 1;
+}
+
+/** Vật tư này bắt buộc ghi chú với giá trị đang chọn. */
+export function vatTuCanGhiChu(
+  vt: Pick<CaVatTu, "kieu" | "ghi_chu_khi_thieu">,
+  gt: GiaTriVatTu | undefined,
+): boolean {
+  return (vt.kieu === "khac" || vt.ghi_chu_khi_thieu) && vatTuDangThieu(vt, gt);
+}
+
+/** Câu lỗi vật tư đầu tiên còn thiếu ghi chú; đủ thì null. Dùng ở máy và ở server. */
+export function loiVatTu(ds: readonly CaVatTu[], vatTu: VatTuPhieu): string | null {
+  for (const vt of ds) {
+    const gt = vatTu[String(vt.id)];
+    if (vatTuCanGhiChu(vt, gt) && !(gt?.ghi_chu ?? "").trim())
+      return vt.kieu === "khac"
+        ? "Vật tư khác: ghi món nào sắp hết"
+        : `${vt.ten}: ghi loại nào sắp hết`;
+  }
+  return null;
+}
+
+/** Các vật tư đang thiếu của 1 phiếu, để nhắc: "Sample còn ít (mặt nạ)". */
+export function vatTuThieu(ds: readonly CaVatTu[], vatTu: VatTuPhieu): string[] {
+  const kq: string[] = [];
+  for (const vt of ds) {
+    const gt = vatTu[String(vt.id)];
+    if (!vatTuDangThieu(vt, gt)) continue;
+    const ghiChu = gt?.ghi_chu ? ` (${gt.ghi_chu})` : "";
+    if (vt.kieu === "khac") kq.push(`Khác${ghiChu}`);
+    else kq.push(`${vt.ten} ${gt?.muc === 0 ? "hết" : "còn ít"}${ghiChu}`);
+  }
+  return kq;
+}
 
 export function chipCuaPhieu(p: CaPhieu | null | undefined): ChipThe {
   if (!p) return "chua_lam";
