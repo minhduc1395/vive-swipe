@@ -50,6 +50,15 @@ export function tienMatTuMenhGia(menhGia: MenhGia | null | undefined): number {
 }
 
 /**
+ * Khóa lạ trong `menh_gia` (không phải mệnh giá đếm ở két, không phải "khac").
+ * Server từ chối thay vì bỏ qua im lặng (QA J1): tiền mặt thực chỉ cộng các khóa đã biết.
+ */
+export function khoaMenhGiaLa(menhGia: Record<string, unknown>): string[] {
+  const hopLe = new Set([...MENH_GIA_TIEN.map(String), "khac"]);
+  return Object.keys(menhGia).filter((k) => !hopLe.has(k));
+}
+
+/**
  * Chênh lệch két = tiền mặt thực − (quỹ đầu + tiền mặt POS − hoàn tiền mặt).
  * Giống cột tính `ca_tien.chenh_lech`: chưa đếm (tien_mat_thuc null) thì null.
  */

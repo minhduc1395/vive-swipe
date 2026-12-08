@@ -99,7 +99,13 @@ export interface KhoCa {
   layDongTheoNgay<B extends BangDong>(bang: B, ngay: string): Promise<DongTheoBang[B][]>;
   /** Đã có dòng khác `thay_cho` dòng này chưa. */
   coDongThayCho(bang: BangDong, id: number): Promise<boolean>;
+  /** Tải ảnh (JPEG đã nén) lên bucket riêng tư `ca-anh`. */
+  taiAnh(duongDan: string, bytes: Uint8Array, kieu: string): Promise<void>;
+  /** URL ký hạn để xem ảnh trong bucket `ca-anh`; không có ảnh thì null. */
+  urlAnh(duongDan: string, giay: number): Promise<string | null>;
 }
+
+export const BUCKET_ANH = "ca-anh";
 
 // ===================== Supabase =====================
 
@@ -279,6 +285,19 @@ export class KhoCaSupabase implements KhoCa {
     nem(error);
     return (count ?? 0) > 0;
   }
+
+  async taiAnh(duongDan: string, bytes: Uint8Array, kieu: string) {
+    const { error } = await this.db.storage
+      .from(BUCKET_ANH)
+      .upload(duongDan, bytes, { contentType: kieu, upsert: false });
+    if (error) throw new LoiKhoCa(error.message);
+  }
+
+  async urlAnh(duongDan: string, giay: number) {
+    const { data, error } = await this.db.storage.from(BUCKET_ANH).createSignedUrl(duongDan, giay);
+    if (error) return null;
+    return data?.signedUrl ?? null;
+  }
 }
 
 // ===================== Kho tạm (dev/e2e) =====================
@@ -344,6 +363,8 @@ interface KhoTamDuLieu {
   checklist: CaMucChecklist[];
   dong: { [B in BangDong]: DongTheoBang[B][] };
   soTiep: number;
+  /** Ảnh tải lên ở dev/e2e: đường dẫn → data URL. */
+  anh: Map<string, string>;
 }
 
 declare global {
@@ -368,6 +389,7 @@ function taoDuLieuTam(): KhoTamDuLieu {
     })),
     dong: { ca_dem_hang: [], ca_xuat_nhap_kho: [], ca_hang_loi: [] },
     soTiep: 1,
+    anh: new Map(),
   };
 }
 
@@ -619,6 +641,16 @@ export class KhoCaTam implements KhoCa {
     return (duLieuTam().dong[bang] as Array<{ thay_cho: number | null }>).some(
       (d) => d.thay_cho === id,
     );
+  }
+
+  async taiAnh(duongDan: string, bytes: Uint8Array, kieu: string) {
+    const kho = duLieuTam();
+    if (kho.anh.has(duongDan)) throw new LoiKhoCa("Ảnh đã tồn tại", "23505");
+    kho.anh.set(duongDan, `data:${kieu};base64,${Buffer.from(bytes).toString("base64")}`);
+  }
+
+  async urlAnh(duongDan: string) {
+    return duLieuTam().anh.get(duongDan) ?? null;
   }
 }
 

@@ -14,7 +14,8 @@ import {
   type NhanVienDaXacThuc,
 } from "@/lib/nhan-vien/xac-thuc-server";
 import { layKhoCa, laLoiKhoa15Phut, type DongMoi, type KhoCa } from "@/lib/ca/kho-ca";
-import { chenhLechKet, ngayVN, tienMatTuMenhGia, timSanPham } from "@/lib/ca/tinh";
+import { chenhLechKet, khoaMenhGiaLa, ngayVN, tienMatTuMenhGia } from "@/lib/ca/tinh";
+import { ANH_TOI_DA_BYTE, donViDem, timSanPhamNhap, type DonViDem } from "@/lib/ca/nhap-hang";
 import { GHI_CHU_VAT_TU_TOI_DA, chuanHoaVatTu, loiVatTu } from "@/lib/ca/hien-thi";
 import {
   BANG_DONG,
@@ -170,9 +171,11 @@ function docVatTu(x: unknown): VatTuPhieu {
 
 function docMenhGia(x: unknown): MenhGia {
   if (!laDoiTuong(x)) throw new LoiNhap("Mệnh giá không hợp lệ");
+  // QA J1: khóa lạ (vd "5000") trước đây bị bỏ qua khi tính tiền mặt thực; nay báo lỗi.
+  const la = khoaMenhGiaLa(x);
+  if (la.length > 0) throw new LoiNhap(`Mệnh giá không hợp lệ: ${la[0].slice(0, 12)}`);
   const kq: MenhGia = {};
   for (const [k, v] of Object.entries(x)) {
-    if (k !== "khac" && !/^\d{4,6}$/.test(k)) throw new LoiNhap("Mệnh giá không hợp lệ");
     kq[k] = soNguyen(v, "Số tờ");
   }
   return kq;
@@ -272,6 +275,9 @@ export interface GoiYSanPham {
   ten: string;
   nhan: string;
   barcode: string | null;
+  anh: string | null;
+  quy_cach: string | null;
+  don_vi: DonViDem;
 }
 
 export async function actionTimSanPhamCa(
@@ -282,11 +288,14 @@ export async function actionTimSanPhamCa(
     if (typeof chuoiTim !== "string" || chuoiTim.length > 100)
       throw new LoiNhap("Chuỗi tìm không hợp lệ");
     return xong(
-      timSanPham(SAN_PHAM, chuoiTim).map((sp) => ({
+      timSanPhamNhap(SAN_PHAM, chuoiTim).map((sp) => ({
         id: sp.id,
         ten: sp.ten_hien_thi,
         nhan: sp.thuong_hieu,
         barcode: sp.barcode,
+        anh: sp.anh,
+        quy_cach: sp.quy_cach,
+        don_vi: donViDem(sp),
       })),
     );
   });
@@ -314,6 +323,8 @@ export async function actionTaoPhieu(
     if (thayCho) {
       const cu = await kho.layPhieu(thayCho);
       if (!cu || cu.loai !== loai) throw new LoiNhap("Phiếu cũ không hợp lệ");
+      if (cu.nguoi_lap !== nv.id && nv.vaiTro !== "quan_tri")
+        return loi("khong_quyen", "Chỉ người lập phiếu cũ được lập phiếu thay");
     }
     const p = await kho.taoPhieu({
       ngay: ngayVN(),
@@ -553,8 +564,12 @@ export async function actionLayTien(
 // ===================== Dòng nhập: đếm hàng, xuất nhập kho, hàng lỗi =====================
 
 /** Đọc và kiểm nội dung 1 dòng (gộp với dòng cũ khi sửa). */
+/** Ảnh hàng lỗi do `actionTaiAnhCa` tạo: `YYYY-MM-DD/hang-loi/<uuid>.jpg`. */
+const MAU_DUONG_DAN_ANH = /^\d{4}-\d{2}-\d{2}\/hang-loi\/[0-9a-f-]{36}\.jpg$/;
+
 async function docNoiDung<B extends BangDong>(
   kho: KhoCa,
+  nv: NhanVienDaXacThuc,
   bang: B,
   vao: unknown,
   cu?: NoiDungDong<B>,
@@ -569,9 +584,12 @@ async function docNoiDung<B extends BangDong>(
     if (phieu_id && phieu_id !== cu?.["phieu_id" as keyof NoiDungDong<B>]) {
       if (!(await kho.layPhieu(phieu_id))) throw new LoiNhap("Phiếu không tồn tại");
     }
+    const che_do = trongDs(gop.che_do, CHE_DO_DEM, "Chế độ đếm");
+    if (che_do === "kiem_ke" && nv.vaiTro !== "quan_tri")
+      throw new LoiNhap("Chỉ quản trị mở kiểm kê");
     const kq: NoiDungDong<"ca_dem_hang"> = {
       phieu_id,
-      che_do: trongDs(gop.che_do, CHE_DO_DEM, "Chế độ đếm"),
+      che_do,
       san_pham_id,
       so_luong: soNguyen(gop.so_luong, "Số lượng", 0),
     };
@@ -588,6 +606,8 @@ async function docNoiDung<B extends BangDong>(
   }
   const loai = trongDs(gop.loai, LOAI_HANG_LOI, "Loại hàng lỗi");
   const anh_path = chuoi(gop.anh_path, "Ảnh", 300);
+  if (anh_path && anh_path !== cu?.["anh_path" as keyof NoiDungDong<B>] && !MAU_DUONG_DAN_ANH.test(anh_path))
+    throw new LoiNhap("Ảnh không hợp lệ");
   if (HANG_LOI_CAN_ANH.includes(loai) && !anh_path) throw new LoiNhap("Hàng lỗi loại này cần ảnh");
   const kq: NoiDungDong<"ca_hang_loi"> = {
     san_pham_id,
@@ -624,7 +644,7 @@ export async function actionThemDong<B extends BangDong>(
 ): Promise<KetQuaCa<DongTheoBang[B]>> {
   return chay(token, "nhan_vien", async (nv, kho) => {
     const b = kiemBang(bang) as B;
-    const nd = await docNoiDung(kho, b, vao);
+    const nd = await docNoiDung(kho, nv, b, vao);
     const dong = await kho.themDong(b, {
       ...nd,
       ngay: ngayVN(),
@@ -647,7 +667,7 @@ export async function actionSuaDong<B extends BangDong>(
     const cu = await kho.layDong(b, kiemId(id));
     if (!cu) return loi("khong_tim_thay", "Không tìm thấy dòng");
     if (cu.nguoi !== nv.id) return loi("khong_quyen", "Chỉ người nhập được sửa dòng này");
-    const nd = await docNoiDung(kho, b, sua, noiDungCua<B>(cu));
+    const nd = await docNoiDung(kho, nv, b, sua, noiDungCua<B>(cu));
     return xong(await kho.suaDong(b, cu.id, nd as Partial<DongTheoBang[B]>));
   });
 }
@@ -663,8 +683,11 @@ export async function actionNhapLanMoi<B extends BangDong>(
     const b = kiemBang(bang) as B;
     const cu = await kho.layDong(b, kiemId(idCu));
     if (!cu) return loi("khong_tim_thay", "Không tìm thấy dòng cũ");
+    // QA J1: chỉ người nhập dòng cũ (hoặc quản trị) được nhập lần mới thay nó.
+    if (cu.nguoi !== nv.id && nv.vaiTro !== "quan_tri")
+      return loi("khong_quyen", "Chỉ người nhập dòng cũ được nhập lần mới");
     if (await kho.coDongThayCho(b, cu.id)) throw new LoiNhap("Dòng này đã có bản mới hơn");
-    const nd = await docNoiDung(kho, b, vao);
+    const nd = await docNoiDung(kho, nv, b, vao);
     const dong = await kho.themDong(b, {
       ...nd,
       ngay: ngayVN(),
@@ -683,6 +706,47 @@ export async function actionDongHomNay<B extends BangDong>(
   return chay(token, "nhan_vien", async (_nv, kho) =>
     xong(await kho.layDongTheoNgay(kiemBang(bang) as B, ngayVN())),
   );
+}
+
+// ===================== Ảnh =====================
+
+const GIAY_URL_ANH = 10 * 60;
+
+/**
+ * Tải 1 ảnh hàng lỗi (JPEG base64, đã nén ở máy ≤ 300 KB) lên bucket riêng tư `ca-anh`.
+ * Trả đường dẫn để gắn vào dòng `ca_hang_loi.anh_path`.
+ */
+export async function actionTaiAnhCa(
+  token: string | null,
+  base64: string,
+): Promise<KetQuaCa<{ duongDan: string }>> {
+  return chay(token, "nhan_vien", async (_nv, kho) => {
+    if (typeof base64 !== "string" || base64.length > Math.ceil(ANH_TOI_DA_BYTE / 3) * 4 + 8)
+      throw new LoiNhap("Ảnh quá lớn (tối đa 300 KB)");
+    const tho = base64.replace(/^data:image\/jpeg;base64,/, "");
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(tho)) throw new LoiNhap("Ảnh không hợp lệ");
+    const bytes = new Uint8Array(Buffer.from(tho, "base64"));
+    if (bytes.length === 0 || bytes.length > ANH_TOI_DA_BYTE)
+      throw new LoiNhap("Ảnh quá lớn (tối đa 300 KB)");
+    // JPEG bắt đầu bằng FF D8 FF
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
+      throw new LoiNhap("Ảnh phải là JPEG");
+    const duongDan = `${ngayVN()}/hang-loi/${crypto.randomUUID()}.jpg`;
+    await kho.taiAnh(duongDan, bytes, "image/jpeg");
+    return xong({ duongDan });
+  });
+}
+
+/** URL ký hạn (10 phút) để xem ảnh trong bucket `ca-anh`. */
+export async function actionUrlAnhCa(
+  token: string | null,
+  duongDan: string,
+): Promise<KetQuaCa<string | null>> {
+  return chay(token, "nhan_vien", async (_nv, kho) => {
+    if (typeof duongDan !== "string" || !MAU_DUONG_DAN_ANH.test(duongDan))
+      throw new LoiNhap("Ảnh không hợp lệ");
+    return xong(await kho.urlAnh(duongDan, GIAY_URL_ANH));
+  });
 }
 
 // ===================== Quản trị =====================
