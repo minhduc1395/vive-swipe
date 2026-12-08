@@ -38,6 +38,9 @@ export function dangXuatNhanVienLocal(): void {
   window.dispatchEvent(new Event("vive_staff_auth_changed"));
 }
 
+/** Chế độ thử: đánh dấu tài khoản moi@vive.vn đã đổi mật khẩu lần đầu. */
+const KHOA_THU_DA_DOI = "vive_thu_da_doi_mat_khau";
+
 /** Máy dev/e2e chưa có Supabase thật thì cho đăng nhập bằng tài khoản thử. */
 export function cheDoThu(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -62,11 +65,16 @@ export async function layTokenNhanVien(): Promise<string | null> {
  * - booth@vive.vn (mật khẩu >= 4 ký tự) -> vai trò nhan_vien
  * - kho@vive.vn (mật khẩu >= 4 ký tự) -> vai trò kho
  * - admin@vive.vn (mật khẩu >= 4 ký tự) -> vai trò quan_tri
+ * - moi@vive.vn (mật khẩu >= 4 ký tự) -> nhan_vien, có cờ phải đổi mật khẩu lần đầu (#208)
+ *
+ * #208: tài khoản có cờ `user_metadata.phai_doi_mat_khau === true` thì trả `phaiDoiMatKhau`
+ * và CHƯA lưu phiên ở máy: chưa vào được Giữ hàng / Ca làm việc cho tới khi gọi
+ * `datMatKhauLanDau`.
  */
 export async function dangNhapNhanVien(
   email: string,
   matKhau: string,
-): Promise<{ ok: boolean; loi?: string; phien?: PhienNhanVien }> {
+): Promise<{ ok: boolean; loi?: string; phien?: PhienNhanVien; phaiDoiMatKhau?: boolean }> {
   const emailChuanHoa = email.trim().toLowerCase();
   const sai = {
     ok: false,
@@ -91,6 +99,18 @@ export async function dangNhapNhanVien(
         vaiTro: "kho",
         dangNhapLuc: new Date().toISOString(),
       };
+      luuPhienNhanVienLocal(phien);
+      return { ok: true, phien };
+    }
+    if (matKhau.length >= 4 && emailChuanHoa === "moi@vive.vn") {
+      const phien: PhienNhanVien = {
+        email: emailChuanHoa,
+        ten: "Nhân viên mới",
+        vaiTro: "nhan_vien",
+        dangNhapLuc: new Date().toISOString(),
+      };
+      if (window.localStorage.getItem(KHOA_THU_DA_DOI) !== "1")
+        return { ok: true, phien, phaiDoiMatKhau: true };
       luuPhienNhanVienLocal(phien);
       return { ok: true, phien };
     }
@@ -131,6 +151,8 @@ export async function dangNhapNhanVien(
     vaiTro: nv.vai_tro,
     dangNhapLuc: new Date().toISOString(),
   };
+  if (data.user.user_metadata?.phai_doi_mat_khau === true)
+    return { ok: true, phien, phaiDoiMatKhau: true };
   luuPhienNhanVienLocal(phien);
   return { ok: true, phien };
 }
@@ -187,5 +209,149 @@ export async function doiMatKhauNhanVien(
     return { ok: true };
   } catch {
     return loiChung;
+  }
+}
+
+// ===================== Lần đầu đăng nhập + Quên mật khẩu (#208) =====================
+
+/** Luật mật khẩu khi đặt lại (không cần mật khẩu cũ): ≥ 8 ký tự, có chữ và số, 2 ô khớp. */
+export function kiemMatKhauDatLai(
+  matKhauMoi: string,
+  nhapLai: string,
+): { o: Exclude<OMatKhau, "cu">; loi: string } | null {
+  if (matKhauMoi.length < MAT_KHAU_TOI_THIEU)
+    return { o: "moi", loi: `Mật khẩu mới cần ít nhất ${MAT_KHAU_TOI_THIEU} ký tự.` };
+  if (!/\p{L}/u.test(matKhauMoi) || !/\d/.test(matKhauMoi))
+    return { o: "moi", loi: "Mật khẩu mới cần có cả chữ và số." };
+  if (nhapLai !== matKhauMoi) return { o: "nhap_lai", loi: "Hai ô mật khẩu mới chưa khớp." };
+  return null;
+}
+
+type KetQuaMatKhau = { ok: true } | { ok: false; loi: string };
+const LOI_DOI_CHUNG: KetQuaMatKhau = { ok: false, loi: "Chưa đổi được mật khẩu. Thử lại sau." };
+
+/**
+ * Lần đầu đăng nhập (tài khoản có cờ): đặt mật khẩu riêng, tắt cờ, rồi mới lưu phiên ở máy.
+ * `phien` là phiên `dangNhapNhanVien` vừa trả kèm `phaiDoiMatKhau`.
+ */
+export async function datMatKhauLanDau(
+  phien: PhienNhanVien,
+  matKhauMoi: string,
+): Promise<KetQuaMatKhau> {
+  if (cheDoThu()) {
+    window.localStorage.setItem(KHOA_THU_DA_DOI, "1");
+    luuPhienNhanVienLocal(phien);
+    return { ok: true };
+  }
+  try {
+    const supabase = laySupabase();
+    if (!supabase) return LOI_DOI_CHUNG;
+    const { error } = await supabase.auth.updateUser({
+      password: matKhauMoi,
+      data: { phai_doi_mat_khau: false },
+    });
+    if (error) return LOI_DOI_CHUNG;
+    luuPhienNhanVienLocal(phien);
+    return { ok: true };
+  } catch {
+    return LOI_DOI_CHUNG;
+  }
+}
+
+export const DUONG_DAT_LAI_MAT_KHAU = "/nhan-vien/dat-lai-mat-khau";
+export const CAU_DA_GUI_LINK = "Nếu email có tài khoản, link đặt lại đã được gửi";
+export const GIAY_CHO_GUI_LAI = 60;
+
+/**
+ * Gửi link đặt lại mật khẩu về email. Không trả kết quả: giao diện luôn báo cùng một câu
+ * (`CAU_DA_GUI_LINK`) để không lộ email nào có tài khoản.
+ */
+export async function guiLinkDatLaiMatKhau(email: string): Promise<void> {
+  const e = email.trim().toLowerCase();
+  if (!e || cheDoThu()) return;
+  try {
+    await laySupabase()?.auth.resetPasswordForEmail(e, {
+      redirectTo: `${window.location.origin}${DUONG_DAT_LAI_MAT_KHAU}`,
+    });
+  } catch {
+    /* không báo lỗi ra ngoài */
+  }
+}
+
+/** Dấu trên URL của link thử (dev/e2e): `/nhan-vien/dat-lai-mat-khau#thu-recovery`. */
+export const DAU_RECOVERY_THU = "#thu-recovery";
+
+/**
+ * Nhận phiên recovery từ link trong email (đọc hash / query của URL hiện tại).
+ * Trả true nếu có phiên hợp lệ để đặt mật khẩu mới; link sai / hết hạn trả false.
+ */
+export async function nhanPhienDatLai(hash: string, search: string): Promise<boolean> {
+  const h = new URLSearchParams(hash.replace(/^#/, ""));
+  const q = new URLSearchParams(search);
+  if (h.get("error") || h.get("error_code") || q.get("error") || q.get("error_code")) return false;
+  if (cheDoThu()) return hash === DAU_RECOVERY_THU;
+  try {
+    const supabase = laySupabase();
+    if (!supabase) return false;
+    const access = h.get("access_token");
+    const refresh = h.get("refresh_token");
+    if (access && refresh && h.get("type") === "recovery") {
+      const { error } = await supabase.auth.setSession({ access_token: access, refresh_token: refresh });
+      return !error;
+    }
+    const tokenHash = q.get("token_hash");
+    if (tokenHash && q.get("type") === "recovery") {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+      return !error;
+    }
+    const code = q.get("code");
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      return !error;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Đặt mật khẩu mới bằng phiên recovery, tắt cờ lần đầu, lưu phiên nhân viên ở máy.
+ * Mật khẩu chỉ gửi Supabase Auth: không log, không lưu.
+ */
+export async function datLaiMatKhau(matKhauMoi: string): Promise<KetQuaMatKhau> {
+  if (cheDoThu()) {
+    luuPhienNhanVienLocal({
+      email: "booth@vive.vn",
+      ten: "Quầy VIVE",
+      vaiTro: "nhan_vien",
+      dangNhapLuc: new Date().toISOString(),
+    });
+    return { ok: true };
+  }
+  try {
+    const supabase = laySupabase();
+    if (!supabase) return LOI_DOI_CHUNG;
+    const { data, error } = await supabase.auth.updateUser({
+      password: matKhauMoi,
+      data: { phai_doi_mat_khau: false },
+    });
+    if (error || !data.user) return LOI_DOI_CHUNG;
+    const { data: nv } = await supabase
+      .from("nhan_vien")
+      .select("ten, vai_tro")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    // Không phải nhân viên: mật khẩu đã đổi, nhưng không mở phiên quầy
+    if (nv)
+      luuPhienNhanVienLocal({
+        email: data.user.email ?? "",
+        ten: nv.ten || "Quầy VIVE",
+        vaiTro: nv.vai_tro,
+        dangNhapLuc: new Date().toISOString(),
+      });
+    return { ok: true };
+  } catch {
+    return LOI_DOI_CHUNG;
   }
 }
