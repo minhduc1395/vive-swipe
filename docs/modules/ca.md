@@ -49,8 +49,11 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - 2026-12-07: WEB mở module, migration J0 (bảng, RLS, trigger nhật ký + khóa 15 phút, bucket `ca-anh`, seed checklist nháp chờ OPI-008).
 - 2026-12-07 #192 J1: `lib/ca/` (types, tinh, kho-ca Supabase + kho tạm), Server Actions `app/nhan-vien/ca/actions.ts`, test `tests/ca-tinh.test.ts`, `tests/ca-kho-actions.test.ts`. Chưa có giao diện.
 - 2026-12-08 #193 J2: giao diện `/nhan-vien/ca` (`CaClient`, `HomNay`, `PhieuCa`, `ONhap`), 2 tab `app/nhan-vien/TabNhanVien.tsx`, hàm thuần `lib/ca/hien-thi.ts`. Phiếu mở bằng `?p=<id>`. Kho thêm `layVatTu`, `layTenNhanVien`, `layTienNhieuPhieu`; `actionHomNayCa` trả thêm `toi`, `tien`, `tenNguoi`, `vatTu`.
-- J2 quy ước: vật tư lưu số 2 = Đủ, 1 = Còn ít, 0 = Hết. Quỹ bàn giao = tiền mặt thực − tiền nộp (app tính, không gõ). Tiền nháp giữ ở `localStorage` (`vive_ca_tien_<id>`) tới khi hoàn tất, vì server không nhận tiền khi két lệch chưa có lý do. Mục checklist kiểu ảnh tạm là ô tích (J3 làm tải ảnh).
+- J2 quy ước: Quỹ bàn giao = tiền mặt thực − tiền nộp (app tính, không gõ). Tiền nháp giữ ở `localStorage` (`vive_ca_tien_<id>`) tới khi hoàn tất, vì server không nhận tiền khi két lệch chưa có lý do. Mục checklist kiểu ảnh tạm là ô tích (J3 làm tải ảnh).
 - e2e `tests/e2e/ca-phieu.spec.ts`: luồng đầy đủ chỉ chạy ở iphone-13 vì kho tạm dùng chung giữa 2 máy thử.
+- 2026-12-08 #199: phiếu Mở ca chia 3 bước (01 Checklist + Vật tư, 02 Kiểm tra số lượng sản phẩm, 03 Nhập quỹ đầu ca; `KhoiBuoc` trong `PhieuCa.tsx`). Bước 02 mới là chỗ giữ: #194 truyền `soDaDem`, `onBatDauDem`, `khoiDem` vào `PhieuCa`.
+- #199 vật tư: `ca_phieu.vat_tu` lưu `{ "<id>": { muc?: 0|1|2, ghi_chu?, co? } }` (2 = Đủ, 1 = Còn ít, 0 = Hết; `co` cho món "Khác"). Phiếu cũ lưu số vẫn đọc được qua `chuanHoaVatTu` (`lib/ca/hien-thi.ts`); server ghi lại theo dạng mới. Thiếu ghi chú bắt buộc thì `loiVatTu` chặn ở máy và ở `actionHoanTatPhieu`. `vatTuThieu` trả câu nhắc, màn Hôm nay chưa dùng.
+- e2e `ca-phieu`: CI chạy luồng ở cả 2 máy thử (mỗi máy 1 server); máy dev chỉ iphone-13.
 
 ## Đang khóa
-- #193 J2 đang chờ duyệt PR (làm trên PR #196 của J1). Chờ: #194 J3, #195 J4.
+- #199 chờ duyệt PR. Chờ: #194 J3 (làm sau #199), #195 J4.

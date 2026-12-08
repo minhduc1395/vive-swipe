@@ -307,19 +307,28 @@ const CHECKLIST_MAU: Array<[LoaiPhieu, string, CaMucChecklist["kieu"], boolean, 
   ["ket_ca", "Bàn giao bảo vệ", "tich", true, 80],
 ];
 
-/** Vật tư mẫu, chép từ seed của migration. */
+/** Vật tư mẫu, khớp danh sách BOD 08/12 (migration 20261208080000_ca_vat_tu_ghi_chu). */
 const VAT_TU_MAU: CaVatTu[] = (
   [
-    ["Bông tăm", "hộp"],
-    ["Găng tay", "hộp"],
-    ["Khăn lau", "cái"],
-    ["Cồn", "chai"],
-    ["Túi VIVE", "cái"],
-    ["Giỏ", "cái"],
+    ["Bông tẩy trang", "gói"],
+    ["Nước tẩy trang", "chai"],
     ["Sample", "gói"],
+    ["Túi giấy VIVE", "cái"],
     ["Giấy in bill", "cuộn"],
+    ["Nước lọc", "chai"],
+    ["Ghim", "hộp"],
+    ["Băng keo", "cuộn"],
+    ["Khác", null],
   ] as const
-).map(([ten, don_vi], i) => ({ id: i + 1, ten, don_vi, dang_dung: true, thu_tu: (i + 1) * 10 }));
+).map(([ten, don_vi], i) => ({
+  id: i + 1,
+  ten,
+  don_vi,
+  dang_dung: true,
+  thu_tu: (i + 1) * 10,
+  ghi_chu_khi_thieu: ten === "Sample" || ten === "Khác",
+  kieu: ten === "Khác" ? ("khac" as const) : ("muc" as const),
+}));
 
 /** Tài khoản thử của `xacThucNhanVien` (máy dev/e2e). */
 const TEN_NHAN_VIEN_THU: Record<string, string> = {

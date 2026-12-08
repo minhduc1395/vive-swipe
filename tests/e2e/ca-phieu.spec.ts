@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 
 /**
  * WEB-023 J2 · App "Ca làm việc" /nhan-vien/ca (kho tạm).
- * Kho tạm dùng chung cho cả 2 máy thử nên luồng đầy đủ chỉ chạy ở iphone-13.
+ * CI: mỗi máy thử có server riêng, luồng chạy ở cả pixel-7 và iphone-13.
+ * Máy dev: 2 máy thử dùng chung kho tạm nên luồng đầy đủ chỉ chạy ở iphone-13.
  */
 
 async function dangNhap(page: Page, email: string) {
@@ -14,7 +15,8 @@ async function dangNhap(page: Page, email: string) {
 }
 
 async function tichHetChecklist(page: Page) {
-  const o = page.getByRole("checkbox");
+  // Bỏ ô "Có món khác sắp hết" của vật tư (tích thì bắt buộc ghi chú)
+  const o = page.locator('input[type="checkbox"]:not([data-vat-tu])');
   await expect(o.first()).toBeVisible();
   for (const c of await o.all()) await c.check();
 }
@@ -44,7 +46,11 @@ test.describe("Ca làm việc · J2", () => {
   test("A mở ca → giao ca → B nhận ca → B kết ca; chặn lệch két và báo lệch thiếu lý do", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "iphone-13", "Kho tạm dùng chung: chạy luồng ở 1 máy thử");
+    // CI chạy mỗi máy thử trên 1 server riêng nên chạy cả 2; máy dev dùng chung server thì chạy 1.
+    test.skip(
+      !process.env.CI && testInfo.project.name !== "iphone-13",
+      "Kho tạm dùng chung server: chạy luồng ở 1 máy thử",
+    );
 
     await page.goto("/nhan-vien/ca");
     await dangNhap(page, "booth@vive.vn");
@@ -55,10 +61,37 @@ test.describe("Ca làm việc · J2", () => {
     const nutMoCa = page.getByRole("button", { name: "Hoàn tất mở ca" });
     await expect(nutMoCa).toBeDisabled();
     await tichHetChecklist(page);
-    await page.getByRole("group", { name: "Cồn" }).getByRole("button", { name: "Còn ít" }).click();
+    // 3 bước đúng thứ tự: 01 Checklist (+ Vật tư) → 02 Kiểm tra số lượng → 03 Quỹ đầu ca
+    const buoc = page.getByRole("region", { name: /^0[123] · / });
+    await expect(buoc).toHaveCount(3);
+    await expect(buoc.nth(0)).toHaveAccessibleName("01 · Checklist");
+    await expect(buoc.nth(1)).toHaveAccessibleName("02 · Kiểm tra số lượng sản phẩm");
+    await expect(buoc.nth(2)).toHaveAccessibleName("03 · Nhập quỹ đầu ca");
+    await expect(buoc.nth(0).getByRole("heading", { name: "Vật tư" })).toBeVisible();
+    await expect(buoc.nth(0).getByText("Xong")).toBeVisible();
+    await expect(buoc.nth(1).getByRole("button", { name: "Bắt đầu đếm" })).toBeDisabled();
+    await expect(buoc.nth(2).getByText("Chưa làm")).toBeVisible();
+
     await page.getByLabel("Quỹ tiền mặt đầu ca").fill("500000");
     await expect(page.getByLabel("Quỹ tiền mặt đầu ca")).toHaveValue("500.000");
+    await expect(buoc.nth(2).getByText("Xong")).toBeVisible();
     await expect(nutMoCa).toBeEnabled();
+
+    // Sample còn ít mà chưa ghi loại nào: bị chặn
+    await page.getByRole("group", { name: "Bông tẩy trang" }).getByRole("button", { name: "Hết" }).click();
+    await expect(page.getByLabel("Loại nào sắp hết?")).toHaveCount(0);
+    await page.getByRole("group", { name: "Sample" }).getByRole("button", { name: "Còn ít" }).click();
+    await expect(buoc.nth(0).getByText("Chưa làm")).toBeVisible();
+    await nutMoCa.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Sample: ghi loại nào sắp hết" })).toBeVisible();
+    await page.getByLabel("Loại nào sắp hết?").fill("Sample mặt nạ");
+
+    // "Khác" có tích mà chưa ghi món: bị chặn
+    await page.getByLabel("Có món khác sắp hết").check();
+    await nutMoCa.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Vật tư khác: ghi món nào sắp hết" })).toBeVisible();
+    await page.getByLabel("Ghi món nào sắp hết").fill("Ống hút");
+    await expect(buoc.nth(0).getByText("Xong")).toBeVisible();
     await nutMoCa.click();
     await expect(page.getByRole("status")).toContainText("Đã hoàn tất mở ca");
     await expect(page.getByRole("timer")).toContainText("Còn sửa được");

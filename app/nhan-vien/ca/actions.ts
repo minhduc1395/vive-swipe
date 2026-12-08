@@ -15,6 +15,7 @@ import {
 } from "@/lib/nhan-vien/xac-thuc-server";
 import { layKhoCa, laLoiKhoa15Phut, type DongMoi, type KhoCa } from "@/lib/ca/kho-ca";
 import { chenhLechKet, ngayVN, tienMatTuMenhGia, timSanPham } from "@/lib/ca/tinh";
+import { GHI_CHU_VAT_TU_TOI_DA, chuanHoaVatTu, loiVatTu } from "@/lib/ca/hien-thi";
 import {
   BANG_DONG,
   CHE_DO_DEM,
@@ -31,10 +32,12 @@ import {
   type CaVatTu,
   type DongTheoBang,
   type GiaTriChecklist,
+  type GiaTriVatTu,
   type LoaiPhieu,
   type MenhGia,
   type NoiDungDong,
   type SuaDong,
+  type VatTuPhieu,
 } from "@/lib/ca/types";
 
 // ===================== Kết quả, lỗi =====================
@@ -140,16 +143,29 @@ function docChecklist(x: unknown): Record<string, GiaTriChecklist> {
   return kq;
 }
 
-function docVatTu(x: unknown): Record<string, number> {
+/** Đọc vật tư từ client: nhận dạng cũ (số) và dạng mới; lưu theo dạng mới đã chuẩn hóa. */
+function docVatTu(x: unknown): VatTuPhieu {
   if (!laDoiTuong(x)) throw new LoiNhap("Vật tư không hợp lệ");
-  const kq: Record<string, number> = {};
   const khoa = Object.keys(x);
   if (khoa.length > 200) throw new LoiNhap("Vật tư quá dài");
   for (const k of khoa) {
     if (!/^\d{1,12}$/.test(k)) throw new LoiNhap("Vật tư không hợp lệ");
-    kq[k] = soNguyen(x[k], "Số vật tư");
+    const v = x[k];
+    if (typeof v === "number") {
+      if (v !== 0 && v !== 1 && v !== 2) throw new LoiNhap("Mức vật tư không hợp lệ");
+    } else if (!laDoiTuong(v)) throw new LoiNhap("Vật tư không hợp lệ");
+    else {
+      if (v.muc !== undefined && v.muc !== 0 && v.muc !== 1 && v.muc !== 2)
+        throw new LoiNhap("Mức vật tư không hợp lệ");
+      if (v.co !== undefined && typeof v.co !== "boolean") throw new LoiNhap("Vật tư không hợp lệ");
+      if (v.ghi_chu !== undefined && v.ghi_chu !== null) {
+        if (typeof v.ghi_chu !== "string") throw new LoiNhap("Ghi chú vật tư không hợp lệ");
+        if (v.ghi_chu.trim().length > GHI_CHU_VAT_TU_TOI_DA)
+          throw new LoiNhap("Ghi chú vật tư quá dài");
+      }
+    }
   }
-  return kq;
+  return chuanHoaVatTu(x);
 }
 
 function docMenhGia(x: unknown): MenhGia {
@@ -281,7 +297,7 @@ export async function actionTimSanPhamCa(
 export interface PhieuNhap {
   loai: LoaiPhieu;
   checklist?: Record<string, GiaTriChecklist>;
-  vat_tu?: Record<string, number>;
+  vat_tu?: Record<string, GiaTriVatTu | number>;
   ghi_chu?: string | null;
   /** Lập phiếu mới thay phiếu đã khóa. */
   thay_cho?: string | null;
@@ -350,6 +366,11 @@ async function kiemTruocHoanTat(kho: KhoCa, p: CaPhieu): Promise<void> {
   const thieu = muc.filter((m) => m.bat_buoc && !mucDaLam(m, p.checklist[String(m.id)]));
   if (thieu.length > 0)
     throw new LoiNhap(`Còn ${thieu.length} mục bắt buộc chưa làm: ${thieu[0].noi_dung}`);
+  // Vật tư chỉ có ở mở ca, kết ca: Sample còn ít / hết và "Khác" có tích thì phải có ghi chú
+  if (p.loai !== "giao_ca") {
+    const thieuGhiChu = loiVatTu(await kho.layVatTu(), chuanHoaVatTu(p.vat_tu));
+    if (thieuGhiChu) throw new LoiNhap(thieuGhiChu);
+  }
   const tien = await kho.layTien(p.id);
   if (tien && canLyDoLech(tien)) throw new LoiNhap("Két lệch, cần ghi lý do chênh lệch");
 }
