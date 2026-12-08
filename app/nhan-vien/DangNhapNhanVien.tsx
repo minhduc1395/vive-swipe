@@ -1,12 +1,83 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
+  CAU_DA_GUI_LINK,
+  GIAY_CHO_GUI_LAI,
   cheDoThu,
   dangNhapNhanVien,
+  guiLinkDatLaiMatKhau,
   type PhienNhanVien,
 } from "@/lib/nhan-vien/auth";
+import { HopDoiMatKhau } from "./DoiMatKhau";
+
+/**
+ * Form "Quên mật khẩu" (#208): nhập email, gửi link đặt lại. Luôn báo cùng một câu
+ * (không lộ email nào có tài khoản), chặn gửi lại trong 60 giây.
+ */
+export function FormQuenMatKhau({ emailDau = "", onVe }: { emailDau?: string; onVe?: () => void }) {
+  const [email, setEmail] = useState(emailDau);
+  const [daGui, setDaGui] = useState(false);
+  const [dangGui, setDangGui] = useState(false);
+  const [conGiay, setConGiay] = useState(0);
+
+  useEffect(() => {
+    if (conGiay <= 0) return;
+    const t = window.setTimeout(() => setConGiay((g) => g - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [conGiay]);
+
+  const gui = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (dangGui || conGiay > 0 || !email.trim()) return;
+    setDangGui(true);
+    await guiLinkDatLaiMatKhau(email);
+    setDangGui(false);
+    setDaGui(true);
+    setConGiay(GIAY_CHO_GUI_LAI);
+  };
+
+  return (
+    <form onSubmit={gui} className="w-full flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="quen-email" className="text-[14px] font-semibold text-den">
+          Email nhân viên
+        </label>
+        <input
+          id="quen-email"
+          type="email"
+          required
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="h-[48px] rounded-[14px] border-[1.5px] border-vien bg-trang px-3.5 text-[16px] text-den outline-none focus:border-den"
+        />
+      </div>
+      {daGui && (
+        <p role="status" className="m-0 rounded-[14px] bg-oliu-nhat p-3 text-[14px] text-den text-center">
+          {CAU_DA_GUI_LINK}. Mở email và bấm vào link.
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={dangGui || conGiay > 0}
+        className="w-full min-h-[50px] rounded-full bg-den text-trang font-semibold text-[16px] cursor-pointer disabled:opacity-50"
+      >
+        {dangGui ? "Đang gửi…" : conGiay > 0 ? `Gửi lại sau ${conGiay} giây` : "Gửi link đặt lại"}
+      </button>
+      {onVe && (
+        <button
+          type="button"
+          onClick={onVe}
+          className="self-center min-h-[44px] px-3 text-[14px] text-xam hover:text-den underline cursor-pointer"
+        >
+          ← Quay lại đăng nhập
+        </button>
+      )}
+    </form>
+  );
+}
 
 interface Props {
   onDangNhapThanhCong: (phien: PhienNhanVien) => void;
@@ -17,6 +88,9 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
   const [matKhau, setMatKhau] = useState("");
   const [loi, setLoi] = useState<string | null>(null);
   const [dangXuLy, setDangXuLy] = useState(false);
+  const [quen, setQuen] = useState(false);
+  /** #208: tài khoản có cờ phải đổi mật khẩu lần đầu, chưa được vào app. */
+  const [lanDau, setLanDau] = useState<{ phien: PhienNhanVien; matKhauCu: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +99,10 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
 
     try {
       const res = await dangNhapNhanVien(email, matKhau);
-      if (res.ok && res.phien) {
+      if (res.ok && res.phien && res.phaiDoiMatKhau) {
+        setLanDau({ phien: res.phien, matKhauCu: matKhau });
+        setMatKhau("");
+      } else if (res.ok && res.phien) {
         onDangNhapThanhCong(res.phien);
       } else {
         setLoi(
@@ -66,6 +143,27 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
         Square.
       </p>
 
+      {lanDau && (
+        <HopDoiMatKhau
+          lanDau={lanDau}
+          onXong={() => {
+            const p = lanDau.phien;
+            setLanDau(null);
+            onDangNhapThanhCong(p);
+          }}
+        />
+      )}
+
+      {quen ? (
+        <>
+          <h2 className="m-0 mb-1 text-[17px] font-semibold text-den">Quên mật khẩu</h2>
+          <p className="m-0 mb-4 text-[14px] text-xam text-center">
+            Nhập email, chúng tôi gửi link đặt lại mật khẩu.
+          </p>
+          <FormQuenMatKhau emailDau={email} onVe={() => setQuen(false)} />
+        </>
+      ) : (
+        <>
       {loi && (
         <div
           role="alert"
@@ -122,6 +220,17 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
           {dangXuLy ? "Đang xác thực..." : "Đăng nhập quầy"}
         </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            setLoi(null);
+            setQuen(true);
+          }}
+          className="self-center min-h-[44px] px-3 text-[14px] text-xam hover:text-den underline cursor-pointer"
+        >
+          Quên mật khẩu?
+        </button>
+
         {cheDoThu() && (
           <button
             type="button"
@@ -132,6 +241,8 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
           </button>
         )}
       </form>
+        </>
+      )}
     </div>
   );
 }

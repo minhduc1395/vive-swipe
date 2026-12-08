@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { doiMatKhauNhanVien, kiemMatKhauMoi, type OMatKhau } from "@/lib/nhan-vien/auth";
+import {
+  datMatKhauLanDau,
+  doiMatKhauNhanVien,
+  kiemMatKhauMoi,
+  type OMatKhau,
+  type PhienNhanVien,
+} from "@/lib/nhan-vien/auth";
 
 const O: Array<{ khoa: OMatKhau; nhan: string; tuDien: string }> = [
   { khoa: "cu", nhan: "Mật khẩu hiện tại", tuDien: "current-password" },
@@ -55,7 +61,18 @@ export function NutDoiMatKhau() {
   );
 }
 
-function HopDoiMatKhau({ onDong, onXong }: { onDong: () => void; onXong: () => void }) {
+interface HopProps {
+  /** Bỏ trống khi bắt buộc (lần đầu): không có nút Hủy, Esc và bấm nền không đóng. */
+  onDong?: () => void;
+  onXong: () => void;
+  /**
+   * #208 lần đầu đăng nhập: phiên vừa đăng nhập (chưa lưu ở máy) + mật khẩu vừa gõ,
+   * nên không hỏi lại "Mật khẩu hiện tại".
+   */
+  lanDau?: { phien: PhienNhanVien; matKhauCu: string };
+}
+
+export function HopDoiMatKhau({ onDong, onXong, lanDau }: HopProps) {
   const ma = useId();
   const [giaTri, setGiaTri] = useState(TRONG);
   const [hien, setHien] = useState(false);
@@ -66,7 +83,7 @@ function HopDoiMatKhau({ onDong, onXong }: { onDong: () => void; onXong: () => v
   useEffect(() => {
     oDau.current?.focus();
     const phim = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onDong();
+      if (e.key === "Escape") onDong?.();
     };
     document.addEventListener("keydown", phim);
     return () => document.removeEventListener("keydown", phim);
@@ -75,11 +92,14 @@ function HopDoiMatKhau({ onDong, onXong }: { onDong: () => void; onXong: () => v
   const luu = async (e: React.FormEvent) => {
     e.preventDefault();
     if (dangLuu) return;
-    const sai = kiemMatKhauMoi(giaTri.cu, giaTri.moi, giaTri.nhap_lai);
+    const cu = lanDau ? lanDau.matKhauCu : giaTri.cu;
+    const sai = kiemMatKhauMoi(cu, giaTri.moi, giaTri.nhap_lai);
     if (sai) return setLoi(sai);
     setLoi(null);
     setDangLuu(true);
-    const kq = await doiMatKhauNhanVien(giaTri.cu, giaTri.moi);
+    const kq = lanDau
+      ? await datMatKhauLanDau(lanDau.phien, giaTri.moi)
+      : await doiMatKhauNhanVien(cu, giaTri.moi);
     setDangLuu(false);
     if (kq.ok) return onXong();
     setLoi({ o: kq.loi.includes("hiện tại") ? "cu" : null, loi: kq.loi });
@@ -89,7 +109,7 @@ function HopDoiMatKhau({ onDong, onXong }: { onDong: () => void; onXong: () => v
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-den/40 p-3"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onDong();
+        if (e.target === e.currentTarget) onDong?.();
       }}
     >
       <div
@@ -99,11 +119,11 @@ function HopDoiMatKhau({ onDong, onXong }: { onDong: () => void; onXong: () => v
         className="w-full max-w-[420px] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[20px] bg-kem p-5 shadow-xl text-den text-left"
       >
         <h2 id={`${ma}-tieu-de`} className="m-0 text-[20px] font-bold">
-          Đổi mật khẩu
+          {lanDau ? "Lần đầu đăng nhập: hãy đặt mật khẩu riêng" : "Đổi mật khẩu"}
         </h2>
         <p className="m-0 mt-1 text-[14px] text-xam">Ít nhất 8 ký tự, có cả chữ và số.</p>
         <form onSubmit={luu} noValidate className="mt-4 flex flex-col gap-3">
-          {O.map((o, i) => {
+          {(lanDau ? O.slice(1) : O).map((o, i) => {
             const id = `${ma}-${o.khoa}`;
             const loiO = loi?.o === o.khoa ? loi.loi : null;
             return (
@@ -156,13 +176,15 @@ function HopDoiMatKhau({ onDong, onXong }: { onDong: () => void; onXong: () => v
             >
               {dangLuu ? "Đang lưu…" : "Lưu"}
             </button>
-            <button
-              type="button"
-              onClick={onDong}
-              className="flex-1 min-h-[48px] rounded-full bg-trang border border-vien text-den text-[16px] font-semibold cursor-pointer"
-            >
-              Hủy
-            </button>
+            {onDong && (
+              <button
+                type="button"
+                onClick={onDong}
+                className="flex-1 min-h-[48px] rounded-full bg-trang border border-vien text-den text-[16px] font-semibold cursor-pointer"
+              >
+                Hủy
+              </button>
+            )}
           </div>
         </form>
       </div>
