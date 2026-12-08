@@ -134,3 +134,58 @@ export async function dangNhapNhanVien(
   luuPhienNhanVienLocal(phien);
   return { ok: true, phien };
 }
+
+// ===================== Đổi mật khẩu (#198) =====================
+
+export const MAT_KHAU_TOI_THIEU = 8;
+
+export type OMatKhau = "cu" | "moi" | "nhap_lai";
+
+/**
+ * Kiểm mật khẩu mới ở giao diện trước khi gọi Supabase: ≥ 8 ký tự, có cả chữ và số,
+ * khác mật khẩu hiện tại, 2 ô mới khớp. Trả ô sai đầu tiên + câu lỗi; hợp lệ thì null.
+ */
+export function kiemMatKhauMoi(
+  matKhauCu: string,
+  matKhauMoi: string,
+  nhapLai: string,
+): { o: OMatKhau; loi: string } | null {
+  if (!matKhauCu) return { o: "cu", loi: "Nhập mật khẩu hiện tại." };
+  if (matKhauMoi.length < MAT_KHAU_TOI_THIEU)
+    return { o: "moi", loi: `Mật khẩu mới cần ít nhất ${MAT_KHAU_TOI_THIEU} ký tự.` };
+  if (!/\p{L}/u.test(matKhauMoi) || !/\d/.test(matKhauMoi))
+    return { o: "moi", loi: "Mật khẩu mới cần có cả chữ và số." };
+  if (matKhauMoi === matKhauCu)
+    return { o: "moi", loi: "Mật khẩu mới phải khác mật khẩu hiện tại." };
+  if (nhapLai !== matKhauMoi) return { o: "nhap_lai", loi: "Hai ô mật khẩu mới chưa khớp." };
+  return null;
+}
+
+/**
+ * Nhân viên tự đổi mật khẩu. Kiểm mật khẩu cũ bằng cách đăng nhập lại, rồi mới đổi.
+ * Mật khẩu chỉ gửi cho Supabase Auth: không log, không lưu, không đưa vào URL.
+ * Chế độ thử (dev/e2e): giả lập thành công.
+ */
+export async function doiMatKhauNhanVien(
+  matKhauCu: string,
+  matKhauMoi: string,
+): Promise<{ ok: true } | { ok: false; loi: string }> {
+  const phien = layPhienNhanVienLocal();
+  if (!phien) return { ok: false, loi: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
+  if (cheDoThu()) return { ok: true };
+  const loiChung = { ok: false as const, loi: "Chưa đổi được mật khẩu. Thử lại sau." };
+  try {
+    const supabase = laySupabase();
+    if (!supabase) return loiChung;
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: phien.email,
+      password: matKhauCu,
+    });
+    if (error || !data.user) return { ok: false, loi: "Mật khẩu hiện tại chưa đúng." };
+    const { error: loiDoi } = await supabase.auth.updateUser({ password: matKhauMoi });
+    if (loiDoi) return loiChung;
+    return { ok: true };
+  } catch {
+    return loiChung;
+  }
+}

@@ -9,6 +9,7 @@ import {
   type PhienNhanVien,
 } from "@/lib/nhan-vien/auth";
 import { DangNhapNhanVien } from "../DangNhapNhanVien";
+import { NutDoiMatKhau } from "../DoiMatKhau";
 import { TabNhanVien } from "../TabNhanVien";
 import { actionHomNayCa, actionTaoPhieu, type HomNayCa } from "./actions";
 import type { LoaiPhieu } from "@/lib/ca/types";
@@ -100,6 +101,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
       <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-10">
         <div className="flex items-center justify-end gap-3 px-1">
           <span className="text-[14px] text-xam font-medium">{hn?.toi.ten ?? phien.ten}</span>
+          <NutDoiMatKhau />
           <button
             type="button"
             onClick={() => dangXuatNhanVienLocal()}
