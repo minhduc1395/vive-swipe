@@ -254,7 +254,7 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
     expect(kq[0].anh).toBeTruthy();
   });
 
-  it("ảnh hàng lỗi: chỉ JPEG ≤ 300 KB; dòng cần ảnh nhận đường dẫn do server tạo; xem bằng URL", async () => {
+  it("ảnh hàng lỗi: chỉ JPEG ≤ 300 KB; dòng cần ảnh nhận ảnh Drive do server tạo; xem bằng link Drive", async () => {
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
     expect(await A.actionTaiAnhCa(NV_A, png.toString("base64"))).toMatchObject({ ok: false });
@@ -265,7 +265,8 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
     const { duongDan } = chacChan(
       await A.actionTaiAnhCa(NV_A, `data:image/jpeg;base64,${jpeg.toString("base64")}`),
     );
-    expect(duongDan).toMatch(/^2026-12-11\/hang-loi\/[0-9a-f-]{36}\.jpg$/);
+    // #205: ảnh mới lưu Google Drive, không còn đường dẫn bucket
+    expect(duongDan).toMatch(/^drive:[A-Za-z0-9_-]{6,}$/);
 
     const loi = { san_pham_id: SP, so_luong: 1, loai: "loi_nsx" as const, so_hoa_don: null, ghi_chu: null };
     expect(await A.actionThemDong(NV_A, "ca_hang_loi", { ...loi, anh_path: null })).toMatchObject({ ok: false });
@@ -275,8 +276,16 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
     const dong = chacChan(await A.actionThemDong(NV_A, "ca_hang_loi", { ...loi, anh_path: duongDan }));
     expect(dong.anh_path).toBe(duongDan);
 
+    // Ảnh bucket cũ không được gắn vào dòng mới
+    expect(
+      await A.actionThemDong(NV_A, "ca_hang_loi", {
+        ...loi,
+        anh_path: "2026-12-11/hang-loi/11111111-1111-1111-1111-111111111111.jpg",
+      }),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le" });
+
     const url = chacChan(await A.actionUrlAnhCa(NV_A, duongDan));
-    expect(url).toMatch(/^data:image\/jpeg;base64,/);
+    expect(url).toBe(`https://drive.google.com/file/d/${duongDan.slice("drive:".length)}/view`);
     expect(await A.actionUrlAnhCa(NV_A, "../bi-mat.jpg")).toMatchObject({ ok: false });
   });
 });

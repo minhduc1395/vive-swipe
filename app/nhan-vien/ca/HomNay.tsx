@@ -18,11 +18,27 @@ import type { HomNayCa } from "./actions";
 
 const MAU_CHIP: Record<ChipThe, string> = {
   chua_lam: "bg-trang text-xam border border-vien",
-  dang_lam: "bg-vang-nhat text-den",
-  cho_nhan: "bg-cat text-den",
+  dang_lam: "bg-hong text-den",
+  cho_nhan: "bg-vang-nhat text-den border border-soi",
   xong: "bg-be text-den",
   lech: "bg-loi-nen text-loi border border-loi-vien",
 };
+
+/** Nền + viền thẻ theo trạng thái (BOD 09/12). Chữ luôn `den` trên nền nhạt: đạt WCAG AA. */
+const MAU_THE: Record<ChipThe, string> = {
+  chua_lam: "bg-kem border-vien",
+  dang_lam: "bg-hong/40 border-moc",
+  cho_nhan: "bg-vang-nhat border-soi",
+  xong: "bg-oliu-nhat border-oliu",
+  lech: "bg-trang border-loi",
+};
+
+/** Trạng thái cả thẻ từ các phiếu còn hiệu lực: Lệch > Đang làm > Chờ nhận > Xong > Chưa làm. */
+function chipCuaThe(ds: CaPhieu[]): ChipThe {
+  const c = ds.map(chipCuaPhieu);
+  for (const k of ["lech", "dang_lam", "cho_nhan", "xong"] as ChipThe[]) if (c.includes(k)) return k;
+  return "chua_lam";
+}
 
 export function Chip({ chip }: { chip: ChipThe }) {
   return (
@@ -97,7 +113,10 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
             <div className="text-xam">Doanh thu ca: {dinhDangTien(tongDoanhThuCa(t))}đ</div>
           )}
           {p.trang_thai === "bao_lech" && p.ly_do_lech && (
-            <div className="text-loi">Lệch: {p.ly_do_lech}</div>
+            <div className="text-loi">
+              Sai sót: {p.ly_do_lech}
+              {p.anh.length > 0 && ` (${p.anh.length} ảnh)`}
+            </div>
           )}
         </div>
         <button
@@ -112,8 +131,13 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
     );
   };
 
-  const the = (loai: LoaiPhieu, moTa: string) => {
+  // Thẻ tới lượt: thẻ đầu tiên (Mở ca → Giao ca → Kết ca) chưa xong trong ngày
+  const chipThe = (loai: LoaiPhieu): ChipThe => chipCuaThe(phieuHienHanh(hn.phieu, loai));
+  const toiLuot = (["mo_ca", "giao_ca", "ket_ca"] as LoaiPhieu[]).find((l) => chipThe(l) !== "xong");
+
+  const the = (loai: LoaiPhieu) => {
     const ds = phieuHienHanh(hn.phieu, loai);
+    const chip = chipThe(loai);
     const nhieuLan = loai === "giao_ca";
     // Mở ca, kết ca: 1 phiếu mỗi ngày. Giao ca: nhiều lần, nhưng xong phiếu đang làm đã.
     const duocBatDau = nhieuLan
@@ -122,20 +146,26 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
     return (
       <section
         aria-label={TEN_PHIEU[loai]}
-        className="rounded-[20px] bg-kem p-4 md:p-5 flex flex-col gap-3"
+        data-the-ca={loai}
+        data-trang-thai={chip}
+        className={`h-full min-w-0 rounded-[20px] p-4 md:p-5 flex flex-col gap-3 ${MAU_THE[chip]} ${
+          toiLuot === loai ? `border-[3px] ${chip === "chua_lam" ? "!border-oliu" : ""}` : "border-[1.5px]"
+        }`}
       >
         <div className="flex items-center gap-3">
-          <h2 className="m-0 text-[19px] font-semibold flex-1">{TEN_PHIEU[loai]}</h2>
+          <h2 className="m-0 text-[19px] font-semibold flex-1">
+            {chip === "xong" && <span aria-hidden="true">✓ </span>}
+            {TEN_PHIEU[loai]}
+          </h2>
           {ds.length === 0 && <Chip chip="chua_lam" />}
         </div>
-        <p className="m-0 text-[14px] text-xam">{moTa}</p>
         {ds.length > 0 && <ul className="m-0 p-0 list-none flex flex-col gap-2">{ds.map(dongPhieu)}</ul>}
         {duocBatDau && (
           <button
             type="button"
             disabled={dangTao}
             onClick={() => onBatDau(loai)}
-            className={`${LOP_NUT_CHINH} self-start`}
+            className={`${LOP_NUT_CHINH} self-start mt-auto`}
           >
             {nhieuLan && ds.length > 0 ? "Giao ca lần nữa" : `Bắt đầu ${TEN_PHIEU[loai].toLowerCase()}`}
           </button>
@@ -176,10 +206,10 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
         )}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3 md:items-start">
-        {the("mo_ca", "Checklist mở quầy, vật tư, quỹ đầu ca.")}
-        {the("giao_ca", "Tiền theo POS, đếm két, bàn giao cho ca sau.")}
-        {the("ket_ca", "Chốt tiền cuối ngày, dọn và khóa quầy.")}
+      <div className="grid gap-4 grid-cols-1 auto-rows-fr md:grid-cols-3">
+        {the("mo_ca")}
+        {the("giao_ca")}
+        {the("ket_ca")}
       </div>
 
       <section aria-label="Lối tắt" className="flex flex-col gap-2 px-1">
