@@ -44,6 +44,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - `actionLuuTien` gộp với bản đã lưu; gửi `menh_gia` mà không gửi `tien_mat_thuc` thì tiền mặt thực = tổng mệnh giá.
 
 ## Lịch sử ngắn
+- 2026-12-08: WEB áp migration `20261208080000_ca_vat_tu_ghi_chu.sql` (thêm cột `ca_vat_tu.ghi_chu_khi_thieu`, `ca_vat_tu.kieu` 'muc'|'khac'; danh sách vật tư BOD 08/12: Bông tẩy trang, Nước tẩy trang, Sample (ghi chú khi thiếu), Túi giấy VIVE, Giấy in bill, Nước lọc, Ghim, Băng keo, Khác). Checklist Mở ca BOD sửa 08/12 (sửa dữ liệu, không migration).
 - 2026-12-08: WEB áp migration ca_lam_viec lên Supabase VIVE_APPS (bản DB 20261208032005; 11 bảng, 39 policy, 16 trigger, seed 20 mục checklist + 8 vật tư; bucket ca-anh riêng tư). Gộp J2 (#197).
 - 2026-12-07: WEB mở module, migration J0 (bảng, RLS, trigger nhật ký + khóa 15 phút, bucket `ca-anh`, seed checklist nháp chờ OPI-008).
 - 2026-12-07 #192 J1: `lib/ca/` (types, tinh, kho-ca Supabase + kho tạm), Server Actions `app/nhan-vien/ca/actions.ts`, test `tests/ca-tinh.test.ts`, `tests/ca-kho-actions.test.ts`. Chưa có giao diện.
