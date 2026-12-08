@@ -44,6 +44,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - `actionLuuTien` gộp với bản đã lưu; gửi `menh_gia` mà không gửi `tien_mat_thuc` thì tiền mặt thực = tổng mệnh giá.
 
 ## Lịch sử ngắn
+- 2026-12-09: Ảnh app Ca lưu **Google Drive** (BOD 09/12, không dùng bucket Supabase): Drive "Her Bazaar Pop up/App Ca làm việc - Ảnh" (folder 1JR0PlotBI7gEKHis9QpqK-hG12l3LkQ4) qua webhook n8n: POST multipart `ten` + `anh` (1 file/lần), header `x-vive-khoa`; trả `{ ok, id, link }`. URL và khoá đọc ở server từ bảng `he_thong_cau_hinh` (khoá `ca_anh_webhook_url`, `ca_anh_webhook_khoa`, chỉ service_role). Tài khoản staff: Như Ý, Huyền Trang, Lan Hương đã tạo (vai trò nhan_vien).
 - 2026-12-09: WEB áp `20261209100000_ca_service_role_private_usage.sql` (sửa lỗi lưu phiếu 403: service_role thiếu USAGE schema private; kho tạm không có trigger nên e2e không bắt được) và `20261209110000_ca_lich_truc_hoa_don_do.sql` (bảng `ca_lich_truc`(ngay, vai mo_ca|ket_ca, nhan_vien_id), cột `ca_tien.hoa_don_do`).
 - 2026-12-09: WEB áp migration `20261209020000_ca_quy_doi_pos.sql` (cột `ca_cau_hinh_san_pham.so_cai_moi_don_vi_pos`, mặc định 1). Gộp J3 (#203).
 - 2026-12-08: WEB áp migration `20261208080000_ca_vat_tu_ghi_chu.sql` (thêm cột `ca_vat_tu.ghi_chu_khi_thieu`, `ca_vat_tu.kieu` 'muc'|'khac'; danh sách vật tư BOD 08/12: Bông tẩy trang, Nước tẩy trang, Sample (ghi chú khi thiếu), Túi giấy VIVE, Giấy in bill, Nước lọc, Ghim, Băng keo, Khác). Checklist Mở ca BOD sửa 08/12 (sửa dữ liệu, không migration).
