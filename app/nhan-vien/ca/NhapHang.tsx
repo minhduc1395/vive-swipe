@@ -6,9 +6,10 @@ import { SAN_PHAM } from "@/lib/data";
 import { anhKhoMediaTheoMa, duongDanAnh } from "@/lib/anh";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { giayConSua } from "@/lib/ca/tinh";
+import { linkAnhDrive } from "@/lib/ca/anh";
+import { nenAnh } from "@/lib/ca/nen-anh";
 import { gioPhutVN, phutGiay } from "@/lib/ca/hien-thi";
 import {
-  ANH_TOI_DA_BYTE,
   TEN_CHE_DO_DEM,
   TEN_LOAI_LOI,
   danhSachDaNhap,
@@ -47,32 +48,6 @@ const LOP_NUT_PHU =
 const LOP_CHIP = "min-h-[44px] px-4 rounded-full text-[15px] font-semibold cursor-pointer border";
 
 /** Nén ảnh bằng canvas thành JPEG ≤ 300 KB (giảm cỡ / chất lượng tới khi vừa). */
-async function nenAnh(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, hong) => {
-      const i = new window.Image();
-      i.onload = () => ok(i);
-      i.onerror = () => hong(new Error("Không đọc được ảnh"));
-      i.src = url;
-    });
-    let canh = 1280;
-    for (let lan = 0; lan < 8; lan++) {
-      const tl = Math.min(1, canh / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round(img.naturalWidth * tl));
-      c.height = Math.max(1, Math.round(img.naturalHeight * tl));
-      c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-      const du = c.toDataURL("image/jpeg", lan < 4 ? 0.8 - lan * 0.1 : 0.5);
-      if (((du.length - du.indexOf(",") - 1) * 3) / 4 <= ANH_TOI_DA_BYTE) return du;
-      if (lan >= 3) canh = Math.round(canh * 0.75);
-    }
-    throw new Error("Ảnh quá lớn, chụp lại gần hơn");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 /** Ảnh thẻ: kho media theo barcode (như trang khách), thiếu thì ảnh trong data; lỗi thì ô trống. */
 function nguonAnh(sp: Pick<SanPham, "anh" | "barcode">): string | null {
   const theoMa = sp.barcode ? anhKhoMediaTheoMa(sp.barcode) : null;
@@ -105,6 +80,19 @@ function XemAnh({ duongDan }: { duongDan: string }) {
     if (kq.ok && kq.data) setUrl(kq.data);
     else setLoi(true);
   };
+  // Ảnh mới nằm trên Google Drive: mở link ở tab mới
+  const drive = linkAnhDrive(duongDan);
+  if (drive)
+    return (
+      <a
+        href={drive}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center min-h-[44px] px-3 text-[14px] underline"
+      >
+        Xem ảnh
+      </a>
+    );
   if (url)
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={url} alt="Ảnh hàng lỗi" className="w-[120px] h-auto rounded-[10px]" />;

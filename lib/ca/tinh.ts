@@ -38,6 +38,40 @@ export function tongDoanhThuCa(
   );
 }
 
+/** Phần tiền hiện trên phiếu Giao ca / Kết ca từ BOD 09/12 (bỏ quỹ đầu, mệnh giá, chênh lệch, bill). */
+export interface TienGon {
+  tien_mat_pos: number;
+  the_pos: number;
+  chuyen_khoan_pos: number;
+  vi_khac_pos: number;
+  hoan_tien_pos: number;
+  hoan_tien_mat: number;
+  /** "Tổng tiền mặt hiện có" (lưu `tien_mat_thuc`). */
+  tien_mat_thuc: number;
+  hoa_don_do: string;
+}
+
+/**
+ * Chuẩn hoá tiền đã lưu (kể cả phiếu cũ có mệnh giá, bill) về dạng gọn. Phiếu cũ chỉ đếm
+ * theo mệnh giá mà chưa có `tien_mat_thuc` thì lấy tổng mệnh giá. Chưa có gì thì toàn 0.
+ */
+export function tienGonTuKho(t: Partial<CaTien> | null | undefined): TienGon {
+  const so = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.trunc(x) : 0);
+  return {
+    tien_mat_pos: so(t?.tien_mat_pos),
+    the_pos: so(t?.the_pos),
+    chuyen_khoan_pos: so(t?.chuyen_khoan_pos),
+    vi_khac_pos: so(t?.vi_khac_pos),
+    hoan_tien_pos: so(t?.hoan_tien_pos),
+    hoan_tien_mat: so(t?.hoan_tien_mat),
+    tien_mat_thuc:
+      t?.tien_mat_thuc === null || t?.tien_mat_thuc === undefined
+        ? tienMatTuMenhGia(t?.menh_gia)
+        : so(t.tien_mat_thuc),
+    hoa_don_do: typeof t?.hoa_don_do === "string" ? t.hoa_don_do : "",
+  };
+}
+
 /** Tiền mặt đếm được từ số tờ mỗi mệnh giá + "khac" (đồng lẻ). Số âm/lỗi tính là 0. */
 export function tienMatTuMenhGia(menhGia: MenhGia | null | undefined): number {
   if (!menhGia) return 0;

@@ -125,6 +125,8 @@ export interface CaTien {
   tien_mat_thuc: number | null;
   chenh_lech: number | null;
   ly_do_chenh_lech: string | null;
+  /** Ghi chú số hoá đơn đỏ (VAT) cần xuất trong ca (BOD 09/12). */
+  hoa_don_do: string | null;
   tien_nop: number;
   quy_ban_giao: number | null;
   cap_nhat_luc: string;

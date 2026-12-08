@@ -132,7 +132,9 @@ test.describe("Ca làm việc · J3 nhập hàng", () => {
     await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
     const daNhap = page.getByRole("region", { name: "Đã nhập" });
     await expect(daNhap).toContainText(/Apricot/);
-    await daNhap.getByRole("button", { name: "Xem ảnh" }).first().click();
-    await expect(daNhap.getByRole("img", { name: "Ảnh hàng lỗi" }).first()).toBeVisible();
+    // #205: ảnh hàng lỗi lưu Google Drive, mở link ở tab mới
+    const xemAnh = daNhap.getByRole("link", { name: "Xem ảnh" }).first();
+    await expect(xemAnh).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\//);
+    await expect(xemAnh).toHaveAttribute("target", "_blank");
   });
 });

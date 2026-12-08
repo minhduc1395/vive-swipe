@@ -129,44 +129,35 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
     });
   });
 
-  it("tiền: lệch két khác 0 không lý do bị từ chối; mệnh giá ra tiền mặt thực", async () => {
+  it("tiền (BOD 09/12): không còn chặn lệch két; lưu tổng tiền mặt + hoá đơn đỏ; phiếu cũ mệnh giá vẫn đọc", async () => {
     const p = chacChan(
       await A.actionTaoPhieu(NV_A, { loai: "ket_ca", checklist: await checklistDu("ket_ca") }),
     );
-    const lech = await A.actionLuuTien(NV_A, p.id, {
-      quy_dau: 1_000_000,
-      tien_mat_pos: 2_000_000,
-      hoan_tien_mat: 0,
-      menh_gia: { "500000": 5, "200000": 4, "100000": 1, khac: 0 }, // 3.400.000
-    });
-    expect(lech).toMatchObject({ ok: false, ma: "khong_hop_le" });
-
+    // Lệch so với sổ, không lý do: vẫn lưu được
     const tien = chacChan(
       await A.actionLuuTien(NV_A, p.id, {
-        quy_dau: 1_000_000,
         tien_mat_pos: 2_000_000,
         the_pos: 500_000,
-        menh_gia: { "500000": 5, "200000": 4, "100000": 1 },
-        ly_do_chenh_lech: "Khách gửi tiền thừa",
+        tien_mat_thuc: 3_400_000,
+        hoa_don_do: "2 hoá đơn: 0001, 0002",
       }),
     );
-    expect(tien.tien_mat_thuc).toBe(3_400_000);
-    expect(tien.chenh_lech).toBe(400_000);
-
-    // Gộp với bản đã lưu: đếm lại cho khớp, bỏ lý do
-    const khop = chacChan(
-      await A.actionLuuTien(NV_A, p.id, {
-        menh_gia: { "500000": 6 },
-        ly_do_chenh_lech: null,
-      }),
-    );
-    expect(khop).toMatchObject({ tien_mat_thuc: 3_000_000, chenh_lech: 0, the_pos: 500_000 });
-
-    // Hủy bill cần lý do
-    expect(await A.actionLuuTien(NV_A, p.id, { bill_huy: 1 })).toMatchObject({
+    expect(tien).toMatchObject({
+      tien_mat_thuc: 3_400_000,
+      hoa_don_do: "2 hoá đơn: 0001, 0002",
+      the_pos: 500_000,
+    });
+    // Gộp với bản đã lưu; hoá đơn đỏ để trống được
+    const sua = chacChan(await A.actionLuuTien(NV_A, p.id, { hoa_don_do: "", tien_mat_thuc: 3_000_000 }));
+    expect(sua).toMatchObject({ tien_mat_thuc: 3_000_000, hoa_don_do: null, the_pos: 500_000 });
+    expect(await A.actionLuuTien(NV_A, p.id, { hoa_don_do: "x".repeat(501) })).toMatchObject({
       ok: false,
       ma: "khong_hop_le",
     });
+    // Phiếu cũ gửi mệnh giá: vẫn ra tiền mặt thực
+    const cu = chacChan(await A.actionLuuTien(NV_A, p.id, { menh_gia: { "500000": 6 } }));
+    expect(cu.tien_mat_thuc).toBe(3_000_000);
+
     // Người khác không ghi tiền phiếu của mình
     expect(await A.actionLuuTien(NV_B, p.id, { tien_nop: 1 })).toMatchObject({
       ok: false,
@@ -179,22 +170,35 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
     chacChan(await A.actionHoanTatPhieu(NV_A, p.id));
   });
 
-  it("hoàn tất kết ca bị chặn khi tiền đã lưu đang lệch mà không lý do", async () => {
-    const p = chacChan(
-      await A.actionTaoPhieu(NV_A, { loai: "ket_ca", checklist: await checklistDu("ket_ca") }),
-    );
-    chacChan(
-      await A.actionLuuTien(NV_A, p.id, {
-        tien_mat_thuc: 900_000,
-        quy_dau: 1_000_000,
-        ly_do_chenh_lech: "Thiếu",
-      }),
-    );
-    // Kho tạm: xóa lý do trực tiếp để mô phỏng dữ liệu cũ
-    const kho = layKhoCa();
-    const t = (await kho.layTien(p.id))!;
-    await kho.luuTien({ ...t, ly_do_chenh_lech: null });
-    expect(await A.actionHoanTatPhieu(NV_A, p.id)).toMatchObject({ ok: false, ma: "khong_hop_le" });
+  it("có sai sót kèm ảnh Drive: tối đa 10, chỉ nhận `drive:<id>`, không trùng", async () => {
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(50, 1)]).toString("base64");
+    const p = await phieuGiaoCaChoNhan();
+    const refs: string[] = [];
+    for (let i = 1; i <= 2; i++) {
+      const a = chacChan(await A.actionTaiAnhCa(NV_B, jpeg, { loai: "ban-giao", ma: p.id, thuTu: i }));
+      expect(a.duongDan).toMatch(/^drive:[A-Za-z0-9_-]+$/);
+      expect(a.link).toMatch(/^https:\/\/drive\.google\.com\/file\/d\//);
+      refs.push(a.duongDan);
+    }
+    expect(await A.actionBaoLech(NV_B, p.id, "Thiếu tiền", ["2026-12-11/hang-loi/x.jpg"])).toMatchObject({
+      ok: false,
+      ma: "khong_hop_le",
+    });
+    expect(await A.actionBaoLech(NV_B, p.id, "Thiếu tiền", [refs[0], refs[0]])).toMatchObject({
+      ok: false,
+      ma: "khong_hop_le",
+    });
+    const nhieu = Array.from({ length: 11 }, (_, i) => `drive:anh-so-${i}-abcdef`);
+    expect(await A.actionBaoLech(NV_B, p.id, "Thiếu tiền", nhieu)).toMatchObject({
+      ok: false,
+      ma: "khong_hop_le",
+    });
+    // Chưa có gì đổi sau các lần bị từ chối
+    expect((await layKhoCa().layPhieu(p.id))?.trang_thai).toBe("cho_nhan");
+
+    const lech = chacChan(await A.actionBaoLech(NV_B, p.id, "Thiếu tiền", refs));
+    expect(lech).toMatchObject({ trang_thai: "bao_lech", ly_do_lech: "Thiếu tiền", anh: refs });
+    expect((await layKhoCa().layPhieu(p.id))?.anh).toEqual(refs);
   });
 
   it("dòng đếm: sửa trong 15 phút (đúng mốc 15:00 vẫn được), quá hạn bị từ chối, nhập lần mới có thay_cho", async () => {

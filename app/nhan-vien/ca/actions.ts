@@ -14,7 +14,18 @@ import {
   type NhanVienDaXacThuc,
 } from "@/lib/nhan-vien/xac-thuc-server";
 import { layKhoCa, laLoiKhoa15Phut, type DongMoi, type KhoCa } from "@/lib/ca/kho-ca";
-import { chenhLechKet, khoaMenhGiaLa, ngayVN, tienMatTuMenhGia } from "@/lib/ca/tinh";
+import {
+  LOAI_ANH_CA,
+  MAU_ANH_BUCKET,
+  SO_ANH_SAI_SOT_TOI_DA,
+  laAnhDrive,
+  linkAnhDrive,
+  tenFileAnh,
+  thamChieuDrive,
+  type LoaiAnhCa,
+} from "@/lib/ca/anh";
+import { LoiAnhDrive, taiAnhLenDrive } from "@/lib/ca/anh-drive";
+import { khoaMenhGiaLa, ngayVN, tienMatTuMenhGia } from "@/lib/ca/tinh";
 import { ANH_TOI_DA_BYTE, donViDem, timSanPhamNhap, type DonViDem } from "@/lib/ca/nhap-hang";
 import { GHI_CHU_VAT_TU_TOI_DA, chuanHoaVatTu, loiVatTu } from "@/lib/ca/hien-thi";
 import {
@@ -195,10 +206,6 @@ function mucDaLam(muc: CaMucChecklist, v: GiaTriChecklist | undefined): boolean 
   }
 }
 
-function canLyDoLech(t: Pick<CaTien, "chenh_lech" | "ly_do_chenh_lech">): boolean {
-  return t.chenh_lech !== null && t.chenh_lech !== 0 && !(t.ly_do_chenh_lech ?? "").trim();
-}
-
 /** Người lập còn được sửa nội dung phiếu ở trạng thái này (DB còn chặn thêm 15 phút). */
 function phieuConSuaNoiDung(p: CaPhieu): boolean {
   if (p.trang_thai === "nhap") return true;
@@ -371,7 +378,7 @@ export async function actionLuuNhapPhieu(
   });
 }
 
-/** Kiểm trước khi hoàn tất / giao ca: đủ mục bắt buộc, lệch két có lý do. */
+/** Kiểm trước khi hoàn tất / giao ca: đủ mục bắt buộc, vật tư thiếu có ghi chú. */
 async function kiemTruocHoanTat(kho: KhoCa, p: CaPhieu): Promise<void> {
   const muc = await kho.layMucChecklist(p.loai);
   const thieu = muc.filter((m) => m.bat_buoc && !mucDaLam(m, p.checklist[String(m.id)]));
@@ -382,8 +389,6 @@ async function kiemTruocHoanTat(kho: KhoCa, p: CaPhieu): Promise<void> {
     const thieuGhiChu = loiVatTu(await kho.layVatTu(), chuanHoaVatTu(p.vat_tu));
     if (thieuGhiChu) throw new LoiNhap(thieuGhiChu);
   }
-  const tien = await kho.layTien(p.id);
-  if (tien && canLyDoLech(tien)) throw new LoiNhap("Két lệch, cần ghi lý do chênh lệch");
 }
 
 /** Hoàn tất mở ca / kết ca: nhap → xong. */
@@ -430,11 +435,16 @@ async function nhanPhieu(
   id: string,
   ketQua: "xong" | "bao_lech",
   lyDo: unknown,
+  anh: unknown = [],
 ): Promise<KetQuaCa<CaPhieu>> {
   return chay(token, "nhan_vien", async (nv, kho) => {
     if (typeof id !== "string" || !id || id.length > 64) throw new LoiNhap("Mã phiếu không hợp lệ");
     const lyDoLech = ketQua === "bao_lech" ? chuoi(lyDo, "Lý do lệch") : null;
     if (ketQua === "bao_lech" && !lyDoLech) throw new LoiNhap("Báo lệch cần ghi lý do");
+    if (!Array.isArray(anh) || anh.length > SO_ANH_SAI_SOT_TOI_DA)
+      throw new LoiNhap(`Tối đa ${SO_ANH_SAI_SOT_TOI_DA} ảnh`);
+    if (!anh.every(laAnhDrive) || new Set(anh).size !== anh.length)
+      throw new LoiNhap("Ảnh không hợp lệ");
     const p = await kho.layPhieu(id);
     if (!p) return loi("khong_tim_thay", "Không tìm thấy phiếu");
     if (p.loai !== "giao_ca" || p.trang_thai !== "cho_nhan")
@@ -451,7 +461,11 @@ async function nhanPhieu(
       "cho_nhan",
     );
     if (!moi) throw new LoiNhap("Phiếu đã được nhận");
-    return xong(moi);
+    if (ketQua !== "bao_lech" || anh.length === 0) return xong(moi);
+    // Ảnh ghi ở lần cập nhật thứ 2: trigger DB chỉ cho bước nhận ca đổi 4 cột trạng thái,
+    // còn sau khi nhận thì phiếu sửa được trong 15 phút kể từ `nhan_luc`.
+    const coAnh = await kho.capNhatPhieu(p.id, { anh: [...p.anh, ...(anh as string[])] }, "bao_lech");
+    return xong(coAnh ?? moi);
   });
 }
 
@@ -460,13 +474,17 @@ export async function actionNhanCa(token: string | null, id: string): Promise<Ke
   return nhanPhieu(token, id, "xong", null);
 }
 
-/** Báo lệch: cho_nhan → bao_lech, bắt buộc lý do. */
+/**
+ * Có sai sót: cho_nhan → bao_lech, bắt buộc ghi chú; kèm tối đa 10 ảnh đã tải lên Drive
+ * (`drive:<id>` do `actionTaiAnhCa` trả).
+ */
 export async function actionBaoLech(
   token: string | null,
   id: string,
   lyDo: string,
+  anh: string[] = [],
 ): Promise<KetQuaCa<CaPhieu>> {
-  return nhanPhieu(token, id, "bao_lech", lyDo);
+  return nhanPhieu(token, id, "bao_lech", lyDo, anh);
 }
 
 // ===================== Tiền =====================
@@ -503,6 +521,7 @@ function tienMacDinh(phieuId: string): CaTienGhi {
     menh_gia: {},
     tien_mat_thuc: null,
     ly_do_chenh_lech: null,
+    hoa_don_do: null,
     tien_nop: 0,
     quy_ban_giao: null,
   };
@@ -536,6 +555,7 @@ export async function actionLuuTien(
       t.ly_do_bill_huy = chuoi(vao.ly_do_bill_huy, "Lý do hủy bill");
     if (vao.ly_do_chenh_lech !== undefined)
       t.ly_do_chenh_lech = chuoi(vao.ly_do_chenh_lech, "Lý do chênh lệch");
+    if (vao.hoa_don_do !== undefined) t.hoa_don_do = chuoi(vao.hoa_don_do, "Hoá đơn đỏ", 500);
     if (vao.menh_gia !== undefined) {
       t.menh_gia = docMenhGia(vao.menh_gia);
       // Đếm theo mệnh giá thì tiền mặt thực là tổng mệnh giá (trừ khi gửi kèm số khác).
@@ -545,8 +565,6 @@ export async function actionLuuTien(
       t.tien_mat_thuc = soNguyenHoacNull(vao.tien_mat_thuc, "Tiền mặt thực");
 
     if (t.bill_huy > 0 && !t.ly_do_bill_huy) throw new LoiNhap("Hủy bill cần ghi lý do");
-    if (canLyDoLech({ chenh_lech: chenhLechKet(t), ly_do_chenh_lech: t.ly_do_chenh_lech }))
-      throw new LoiNhap("Két lệch, cần ghi lý do chênh lệch");
     return xong(await kho.luuTien(t));
   });
 }
@@ -564,8 +582,6 @@ export async function actionLayTien(
 // ===================== Dòng nhập: đếm hàng, xuất nhập kho, hàng lỗi =====================
 
 /** Đọc và kiểm nội dung 1 dòng (gộp với dòng cũ khi sửa). */
-/** Ảnh hàng lỗi do `actionTaiAnhCa` tạo: `YYYY-MM-DD/hang-loi/<uuid>.jpg`. */
-const MAU_DUONG_DAN_ANH = /^\d{4}-\d{2}-\d{2}\/hang-loi\/[0-9a-f-]{36}\.jpg$/;
 
 async function docNoiDung<B extends BangDong>(
   kho: KhoCa,
@@ -606,7 +622,8 @@ async function docNoiDung<B extends BangDong>(
   }
   const loai = trongDs(gop.loai, LOAI_HANG_LOI, "Loại hàng lỗi");
   const anh_path = chuoi(gop.anh_path, "Ảnh", 300);
-  if (anh_path && anh_path !== cu?.["anh_path" as keyof NoiDungDong<B>] && !MAU_DUONG_DAN_ANH.test(anh_path))
+  // Ảnh mới phải là ảnh Drive do `actionTaiAnhCa` trả; đường dẫn bucket cũ chỉ được giữ nguyên
+  if (anh_path && anh_path !== cu?.["anh_path" as keyof NoiDungDong<B>] && !laAnhDrive(anh_path))
     throw new LoiNhap("Ảnh không hợp lệ");
   if (HANG_LOI_CAN_ANH.includes(loai) && !anh_path) throw new LoiNhap("Hàng lỗi loại này cần ảnh");
   const kq: NoiDungDong<"ca_hang_loi"> = {
@@ -712,17 +729,31 @@ export async function actionDongHomNay<B extends BangDong>(
 
 const GIAY_URL_ANH = 10 * 60;
 
+export interface NoiAnhCa {
+  /** 'ban-giao' (sai sót khi nhận ca), 'hang-loi', 'quay' (ảnh quầy ở checklist). */
+  loai: LoaiAnhCa;
+  /** Mã phiếu hoặc mã dòng, chỉ để đặt tên file. */
+  ma?: string;
+  thuTu?: number;
+}
+
 /**
- * Tải 1 ảnh hàng lỗi (JPEG base64, đã nén ở máy ≤ 300 KB) lên bucket riêng tư `ca-anh`.
- * Trả đường dẫn để gắn vào dòng `ca_hang_loi.anh_path`.
+ * Tải 1 ảnh (JPEG base64, đã nén ở máy ≤ 300 KB) lên Google Drive qua webhook (#205).
+ * Trả tham chiếu `drive:<id>` để lưu vào `ca_hang_loi.anh_path` / `ca_phieu.anh` / checklist,
+ * và link mở ảnh.
  */
 export async function actionTaiAnhCa(
   token: string | null,
   base64: string,
-): Promise<KetQuaCa<{ duongDan: string }>> {
-  return chay(token, "nhan_vien", async (_nv, kho) => {
-    if (typeof base64 !== "string" || base64.length > Math.ceil(ANH_TOI_DA_BYTE / 3) * 4 + 8)
+  noi: NoiAnhCa = { loai: "hang-loi" },
+): Promise<KetQuaCa<{ duongDan: string; link: string }>> {
+  return chay(token, "nhan_vien", async () => {
+    if (typeof base64 !== "string" || base64.length > Math.ceil(ANH_TOI_DA_BYTE / 3) * 4 + 64)
       throw new LoiNhap("Ảnh quá lớn (tối đa 300 KB)");
+    if (!laDoiTuong(noi)) throw new LoiNhap("Ảnh không hợp lệ");
+    const loai = trongDs(noi.loai, LOAI_ANH_CA, "Loại ảnh");
+    const ma = typeof noi.ma === "string" && noi.ma ? noi.ma : crypto.randomUUID();
+    const thuTu = typeof noi.thuTu === "number" && Number.isInteger(noi.thuTu) && noi.thuTu > 0 && noi.thuTu <= 99 ? noi.thuTu : 1;
     const tho = base64.replace(/^data:image\/jpeg;base64,/, "");
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(tho)) throw new LoiNhap("Ảnh không hợp lệ");
     const bytes = new Uint8Array(Buffer.from(tho, "base64"));
@@ -731,19 +762,28 @@ export async function actionTaiAnhCa(
     // JPEG bắt đầu bằng FF D8 FF
     if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
       throw new LoiNhap("Ảnh phải là JPEG");
-    const duongDan = `${ngayVN()}/hang-loi/${crypto.randomUUID()}.jpg`;
-    await kho.taiAnh(duongDan, bytes, "image/jpeg");
-    return xong({ duongDan });
+    try {
+      const kq = await taiAnhLenDrive(tenFileAnh(ngayVN(), loai, ma, thuTu), bytes);
+      return xong({ duongDan: thamChieuDrive(kq.id), link: kq.link });
+    } catch (e) {
+      if (e instanceof LoiAnhDrive) return loi("loi_kho", e.message);
+      throw e;
+    }
   });
 }
 
-/** URL ký hạn (10 phút) để xem ảnh trong bucket `ca-anh`. */
+/**
+ * Link xem ảnh: ảnh Drive (`drive:<id>`) trả link Drive; ảnh cũ trong bucket `ca-anh`
+ * trả URL ký hạn 10 phút.
+ */
 export async function actionUrlAnhCa(
   token: string | null,
   duongDan: string,
 ): Promise<KetQuaCa<string | null>> {
   return chay(token, "nhan_vien", async (_nv, kho) => {
-    if (typeof duongDan !== "string" || !MAU_DUONG_DAN_ANH.test(duongDan))
+    const drive = linkAnhDrive(duongDan);
+    if (drive) return xong(drive);
+    if (typeof duongDan !== "string" || !MAU_ANH_BUCKET.test(duongDan))
       throw new LoiNhap("Ảnh không hợp lệ");
     return xong(await kho.urlAnh(duongDan, GIAY_URL_ANH));
   });

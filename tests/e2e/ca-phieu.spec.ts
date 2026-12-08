@@ -14,6 +14,13 @@ async function dangNhap(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
 }
 
+/** PNG 2×2 hợp lệ: app nén lại thành JPEG trước khi tải. */
+const ANH_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGM4kWIERAwQCgAorgV5QuEn7gAAAABJRU5ErkJggg==",
+  "base64",
+);
+const tepAnh = (ten: string) => ({ name: ten, mimeType: "image/png", buffer: ANH_PNG });
+
 async function tichHetChecklist(page: Page) {
   // Bỏ ô "Có món khác sắp hết" của vật tư (tích thì bắt buộc ghi chú)
   const o = page.locator('input[type="checkbox"]:not([data-vat-tu])');
@@ -43,7 +50,28 @@ test.describe("Ca làm việc · J2", () => {
     await expect(page.getByRole("link", { name: "Ca làm việc" })).toBeVisible();
   });
 
-  test("A mở ca → giao ca → B nhận ca → B kết ca; chặn lệch két và báo lệch thiếu lý do", async ({
+  test("#205: 3 thẻ Hôm nay cùng kích thước ở 390, 820, 1440px; không còn dòng chú thích", async ({ page }) => {
+    await page.goto("/nhan-vien/ca");
+    await dangNhap(page, "booth@vive.vn");
+    const the = page.locator("[data-the-ca]");
+    await expect(the).toHaveCount(3);
+    for (const rong of [390, 820, 1440]) {
+      await page.setViewportSize({ width: rong, height: 900 });
+      const hop = await Promise.all((await the.all()).map((t) => t.boundingBox()));
+      for (const h of hop) {
+        expect(Math.abs(h!.width - hop[0]!.width), `rộng ở ${rong}px`).toBeLessThanOrEqual(1);
+        expect(Math.abs(h!.height - hop[0]!.height), `cao ở ${rong}px`).toBeLessThanOrEqual(1);
+      }
+      // 3 cột từ tablet, 1 cột trên điện thoại
+      if (rong >= 768) expect(Math.abs(hop[0]!.y - hop[2]!.y)).toBeLessThanOrEqual(1);
+      else expect(hop[1]!.y).toBeGreaterThan(hop[0]!.y + hop[0]!.height - 1);
+    }
+    for (const chu of ["Checklist mở quầy", "đếm két", "Chốt tiền cuối ngày"]) {
+      await expect(page.getByText(chu)).toHaveCount(0);
+    }
+  });
+
+  test("A mở ca → giao ca gọn → B báo sai sót kèm 2 ảnh → B kết ca", async ({
     page,
   }, testInfo) => {
     // CI chạy mỗi máy thử trên 1 server riêng nên chạy cả 2; máy dev dùng chung server thì chạy 1.
@@ -61,6 +89,13 @@ test.describe("Ca làm việc · J2", () => {
     const nutMoCa = page.getByRole("button", { name: "Hoàn tất mở ca" });
     await expect(nutMoCa).toBeDisabled();
     await tichHetChecklist(page);
+    // #205: ảnh quầy tải lên Drive (kho tạm giả lập), mục có link xem ảnh
+    await expect(nutMoCa).toBeDisabled();
+    await page.getByLabel("Chụp ảnh", { exact: true }).setInputFiles(tepAnh("quay.png"));
+    await expect(page.getByRole("link", { name: "Xem ảnh" })).toHaveAttribute(
+      "href",
+      /^https:\/\/drive\.google\.com\/file\/d\//,
+    );
     // 3 bước đúng thứ tự: 01 Checklist (+ Vật tư) → 02 Kiểm tra số lượng → 03 Quỹ đầu ca
     const buoc = page.getByRole("region", { name: /^0[123] · / });
     await expect(buoc).toHaveCount(3);
@@ -117,61 +152,82 @@ test.describe("Ca làm việc · J2", () => {
     await expect(page.getByRole("region", { name: "Mở ca", exact: true }).getByText("Xong")).toBeVisible();
     await page.getByRole("button", { name: "Bắt đầu giao ca" }).click();
     await expect(page.getByRole("heading", { name: "Giao ca" })).toBeVisible();
-    await expect(page.getByLabel("Quỹ đầu ca")).toHaveValue("500.000");
     await tichHetChecklist(page);
+    // #205: bỏ quỹ đầu ca, mệnh giá, chênh lệch, bill, tiền nộp
+    for (const nhan of ["Quỹ đầu ca", "Số tờ 500.000", "Tiền nộp", "Số hóa đơn", "Bill từ", "Số bill hủy"]) {
+      await expect(page.getByLabel(nhan)).toHaveCount(0);
+    }
+    for (const chu of ["Chênh lệch", "Quỹ bàn giao", "Tiền mặt theo sổ"]) {
+      await expect(page.getByText(chu)).toHaveCount(0);
+    }
     await page.getByLabel("Tiền mặt", { exact: true }).fill("300000");
     await page.getByLabel("Thẻ", { exact: true }).fill("1200000");
     await expect(page.getByText("Tổng doanh thu ca", { exact: true }).locator("..")).toContainText("1.500.000đ");
-    await page.getByLabel("Số tờ 500.000").fill("1");
-    await page.getByLabel("Số tờ 100.000").fill("2");
-
-    // Két lệch −100.000, chưa ghi lý do: bị chặn
-    await page.getByRole("button", { name: "Giao ca", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Két lệch, cần ghi lý do" })).toBeVisible();
-    await expect(page.getByLabel("Lý do chênh lệch")).toBeVisible();
-
-    await page.getByLabel("Số tờ 100.000").fill("3");
-    await expect(page.getByLabel("Lý do chênh lệch")).toHaveCount(0);
-    await page.getByLabel("Tiền nộp").fill("300000");
-    await expect(page.getByText("Quỹ bàn giao", { exact: true }).locator("..")).toContainText("500.000đ");
+    // Tiền mặt hiện có khác sổ vẫn giao được, không hỏi lý do
+    await page.getByLabel("Tổng tiền mặt hiện có").fill("700000");
+    await page.getByLabel("Số hoá đơn đỏ cần xuất trong ca").fill("2 hoá đơn");
     await page.getByRole("button", { name: "Giao ca", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Đã giao ca");
 
-    // ===== B nhận ca =====
+    // ===== B nhận ca: có sai sót kèm 2 ảnh =====
     await page.getByRole("button", { name: "Đăng xuất" }).click();
     await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
     await page.goto("/nhan-vien/ca");
     await dangNhap(page, "kho@vive.vn");
     const theGiao = page.getByRole("region", { name: "Giao ca", exact: true });
     await expect(theGiao.getByText("Chờ nhận")).toBeVisible();
+    await expect(theGiao).toHaveAttribute("data-trang-thai", "cho_nhan");
     await theGiao.getByRole("button", { name: /^Nhận ca/ }).click();
-    await expect(page.getByLabel("Tiền nộp")).toBeDisabled();
+    await expect(page.getByLabel("Tổng tiền mặt hiện có")).toBeDisabled();
+    await expect(page.getByLabel("Tổng tiền mặt hiện có")).toHaveValue("700.000");
+    await expect(page.getByLabel("Số hoá đơn đỏ cần xuất trong ca")).toHaveValue("2 hoá đơn");
+    await expect(page.getByRole("button", { name: "Xác nhận nhận ca" })).toBeVisible();
 
-    // Báo lệch không lý do: bị chặn
-    await page.getByRole("button", { name: "Báo lệch" }).click();
-    await page.getByRole("button", { name: "Gửi báo lệch" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Báo lệch cần ghi lý do" })).toBeVisible();
-    await page.getByRole("button", { name: "Thôi" }).click();
+    // Có sai sót mà không ghi chú: bị chặn
+    await page.getByRole("button", { name: "Có sai sót" }).click();
+    await page.getByRole("button", { name: "Gửi sai sót" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Có sai sót cần ghi chú" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Nhận ca", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Đã nhận ca");
+    await page.getByLabel("Ghi chú sai sót").fill("Thiếu 50.000đ tiền mặt");
+    await expect(page.locator('input[type="file"][multiple]')).toHaveAttribute("accept", "image/*");
+    await page.getByLabel("Thêm ảnh").setInputFiles([tepAnh("a.png"), tepAnh("b.png"), tepAnh("c.png")]);
+    const anhChon = page.getByRole("list", { name: "Ảnh đã chọn" }).getByRole("listitem");
+    await expect(anhChon).toHaveCount(3);
+    // Bỏ được ảnh trước khi gửi
+    await page.getByRole("button", { name: "Bỏ ảnh 3" }).click();
+    await expect(anhChon).toHaveCount(2);
+    await page.getByRole("button", { name: "Gửi sai sót" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Đã báo sai sót" })).toBeVisible();
+
+    // Phiếu chuyển Lệch, có 2 link ảnh Drive mở tab mới
+    await expect(page.getByText("Sai sót: Thiếu 50.000đ tiền mặt")).toBeVisible();
+    const linkAnh = page.getByRole("list", { name: "Ảnh sai sót" }).getByRole("link");
+    await expect(linkAnh).toHaveCount(2);
+    for (const l of await linkAnh.all()) {
+      await expect(l).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\//);
+      await expect(l).toHaveAttribute("target", "_blank");
+    }
 
     // ===== B kết ca =====
     await page.getByRole("button", { name: "← Hôm nay" }).click();
-    await expect(page.getByText("Đang trực: Kho VIVE (thử)")).toBeVisible();
+    await expect(theGiao).toHaveAttribute("data-trang-thai", "lech");
+    await expect(theGiao).toContainText("(2 ảnh)");
     await page.getByRole("button", { name: "Bắt đầu kết ca" }).click();
     await expect(page.getByRole("heading", { name: "Kết ca" })).toBeVisible();
-    // Quỹ đầu ca mới = quỹ bàn giao
-    await expect(page.getByLabel("Quỹ đầu ca")).toHaveValue("500.000");
+    await expect(page.getByLabel("Quỹ đầu ca")).toHaveCount(0);
+    await expect(page.getByLabel("Số tờ 500.000")).toHaveCount(0);
     await tichHetChecklist(page);
     await page.getByLabel("Chuyển khoản / QR").fill("250000");
-    await page.getByLabel("Số tờ 500.000").fill("1");
+    await page.getByLabel("Tổng tiền mặt hiện có").fill("500000");
     await page.getByLabel("Ghi chú", { exact: true }).fill("Mai nhập thêm túi");
     await page.getByRole("button", { name: "Hoàn tất kết ca" }).click();
     await expect(page.getByRole("status")).toContainText("Đã hoàn tất kết ca");
 
     await page.getByRole("button", { name: "← Hôm nay" }).click();
     await expect(page.getByRole("region", { name: "Kết ca", exact: true }).getByText("Xong")).toBeVisible();
-    await expect(page.getByText("Đang trực: chưa có")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Kết ca", exact: true })).toHaveAttribute(
+      "data-trang-thai",
+      "xong",
+    );
   });
 });

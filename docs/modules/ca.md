@@ -63,3 +63,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 
 ## Đang khóa
 - #194 J3 chờ duyệt PR. Chờ: #195 J4.
+- 2026-12-09 #205 (BOD 09/12): Giao ca / Kết ca chỉ còn Theo POS + Tổng doanh thu + "Tổng tiền mặt hiện có" (`tien_mat_thuc`) + "Số hoá đơn đỏ cần xuất trong ca" (`hoa_don_do`); bỏ quỹ đầu, mệnh giá, chênh lệch + lý do, bill, tiền nộp, quỹ bàn giao (cột DB giữ; phiếu cũ đọc qua `tienGonTuKho`). Server không còn chặn két lệch.
+- #205 nhận ca: "Xác nhận nhận ca" / "Có sai sót" (ghi chú bắt buộc + tối đa 10 ảnh, tải lần lượt rồi `actionBaoLech(token, id, lyDo, anh[])`; ảnh ghi vào `ca_phieu.anh` ở lần cập nhật thứ 2 vì trigger `ca_khoa_phieu`).
+- #205 ảnh: mọi ảnh mới lên Google Drive qua `lib/ca/anh-drive.ts` (`taiAnhLenDrive`, timeout 30 giây, thử lại 1 lần), lưu tham chiếu `drive:<id>` (`lib/ca/anh.ts`); nén ở máy bằng `lib/ca/nen-anh.ts`. Không còn tải lên bucket `ca-anh` (ảnh cũ vẫn xem bằng URL ký hạn). Mục checklist kiểu `anh` (ảnh quầy) là nút chụp, lưu `drive:<id>`.
+- #205 Hôm nay: 3 thẻ cùng kích thước (`auto-rows-fr`), bỏ chú thích, màu theo trạng thái (`MAU_THE` trong `HomNay.tsx`), thẻ tới lượt viền 3px.
