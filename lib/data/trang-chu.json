@@ -175,6 +175,7 @@
       "phu_de_them": "Phù hợp mọi loại da.",
       "phu_de_them_en": "Suits every skin type.",
       "deal_id": "LOPOE-COMBO-BO3",
+      "thuong_hieu": "LOPOE",
       "nhan_thuong_hieu": "Better Balance",
       "anh_bo": [
         "/trang-chu/srm.webp",
@@ -201,6 +202,7 @@
       "phu_de_truoc": "Dưỡng ẩm chuyên sâu cho làn da khô.",
       "phu_de_truoc_en": "Deep hydration for dry skin.",
       "deal_id": "LOPOE-COMBO-KEM-AMP",
+      "thuong_hieu": "LOPOE",
       "nhan_thuong_hieu": "LOPOE",
       "anh_bo": [
         "/trang-chu/kem.webp",
@@ -226,6 +228,7 @@
       "phu_de_truoc": "PDRN + Collagen cho da căng mướt.",
       "phu_de_truoc_en": "PDRN + collagen for plump, glowing skin.",
       "deal_id": "COMBO-PINK",
+      "thuong_hieu": "Medicube",
       "nhan_thuong_hieu": "Medicube",
       "anh_bo": [
         "/trang-chu/medicube-pdrn-serum-2.webp"
@@ -293,6 +296,7 @@
       "phu_de_truoc": "Vit C + Glutathione: da sáng bừng.",
       "phu_de_truoc_en": "Vitamin C + glutathione for bright skin.",
       "deal_id": "COMBO-VAMPIRE-GLOW",
+      "thuong_hieu": "Medicube",
       "nhan_thuong_hieu": "Medicube",
       "anh_bo": [
         "/trang-chu/medicube-vitac-dong.webp",
@@ -318,6 +322,7 @@
       "phu_de_truoc": "Sạch sâu mà da vẫn mềm mượt.",
       "phu_de_truoc_en": "Deep clean, soft skin.",
       "deal_id": "LOPOE-COMBO-2SRM",
+      "thuong_hieu": "LOPOE",
       "nhan_thuong_hieu": "LOPOE",
       "anh_bo": [
         "/trang-chu/srm.webp",
@@ -343,6 +348,7 @@
       "phu_de_truoc": "Mặt nạ thạch cấp ẩm nhanh",
       "phu_de_truoc_en": "Jelly masks for quick hydration",
       "deal_id": "DC-05",
+      "thuong_hieu": "Uniura",
       "nhan_thuong_hieu": "Mặt nạ Uniura",
       "nhan_thuong_hieu_en": "Uniura masks",
       "so_lon": "4+1",
@@ -383,6 +389,7 @@
     "phu_de": "Mọi nhãn hàng. Gồm cả combo. Từ 1,2 triệu tặng ampoule LOPOE.",
     "phu_de_en": "All brands, combos included. Spend 1.2M and get a LOPOE ampoule.",
     "deal_id": "BAC-HOA-DON",
+    "thuong_hieu": "LOPOE",
     "tien_to_tieu_de": "Từ ",
     "tien_to_tieu_de_en": "Over ",
     "hau_to_tieu_de": ", tặng LOPOE",
@@ -413,6 +420,7 @@
     "the": [
       {
         "deal_id": "LOPOE-COMBO-BO3",
+        "thuong_hieu": "LOPOE",
         "mau_nen": "oliu-nhat",
         "nhan": "LOPOE",
         "ten": "Bộ 3 Better Balance",
@@ -426,6 +434,7 @@
       },
       {
         "deal_id": "LOPOE-COMBO-KEM-AMP",
+        "thuong_hieu": "LOPOE",
         "mau_nen": "trang",
         "nhan": "LOPOE",
         "ten": "Kem dưỡng + Ampoule",
@@ -438,6 +447,7 @@
       },
       {
         "deal_id": "LOPOE-COMBO-2SRM",
+        "thuong_hieu": "LOPOE",
         "mau_nen": "be",
         "nhan": "LOPOE",
         "ten": "2 sữa rửa mặt",
@@ -450,6 +460,7 @@
       },
       {
         "deal_id": "COMBO-PINK",
+        "thuong_hieu": "Medicube",
         "mau_nen": "cat",
         "nhan": "Medicube",
         "ten": "PDRN Pink",
@@ -459,6 +470,7 @@
       },
       {
         "deal_id": "COMBO-VAMPIRE-GLOW",
+        "thuong_hieu": "Medicube",
         "mau_nen": "oliu-vua",
         "nhan": "Medicube",
         "ten": "Glow Vitamin C",
@@ -469,6 +481,7 @@
       },
       {
         "deal_id": "COMBO-ZOMBIE",
+        "thuong_hieu": "SKINFOOD",
         "mau_nen": "trang",
         "nhan": "SKINFOOD",
         "ten": "Keo Ong Dưỡng Ẩm",
@@ -480,6 +493,7 @@
       },
       {
         "deal_id": "DC-05",
+        "thuong_hieu": "Uniura",
         "mau_nen": "oliu-nhat",
         "nhan": "Uniura",
         "ten": "Mặt nạ mua 4 tặng 1",

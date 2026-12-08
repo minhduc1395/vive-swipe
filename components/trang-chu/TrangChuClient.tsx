@@ -13,6 +13,10 @@ import type { CauHinhLopoe3D } from "@/lib/thu-nghiem/lopoe-3d";
 import { CuonLopoe3D, type VeNut3D } from "@/components/cuon-3d/CuonLopoe3D";
 import { hienToast } from "@/components/ui/Toast";
 import { anhKhoMediaTheoMa } from "@/lib/anh";
+import { chuanHoaNgay } from "@/lib/deals/hien-thi";
+import { layHomNay } from "@/lib/deals/hom-nay";
+import { nutChoDeal } from "@/lib/trang-chu/nut-deal";
+import type { NutTrangChu as NutTrangChuType } from "@/lib/trang-chu/schema";
 import { NutTrangChu } from "./NutTrangChu";
 import "./trang-chu.css";
 
@@ -118,6 +122,15 @@ export function TrangChuClient({
   const dai = cauHinh.dai_thong_bao;
   const chuDaiDai = dai.mac_dinh_chu;
   const chuDaiNgan = dai.chu_ngan || dai.mac_dinh_chu;
+
+  // #202: "hôm nay" theo giờ Asia/Ho_Chi_Minh, cùng luật hiển thị với trang Deal
+  const homNay = chuanHoaNgay(layHomNay());
+  // Nút trỏ /deal?id=...: deal hết hạn thì thành "Xem sản phẩm" về trang nhãn, có deal mới thì tự quay lại "Xem deal"
+  const nutTheoDeal = (n: NutTrangChuType, dealId: string | undefined, thuongHieu: string | undefined): NutTrangChuType => {
+    if (!dealId || !n.den?.startsWith("/deal?id=")) return n;
+    const k = nutChoDeal({ dealId, deal: dealsMap.get(dealId), thuongHieu, homNay, ngonNgu });
+    return { ...n, den: k.den, chu: k.chu };
+  };
 
   const km08 = dealsMap.get(cauHinh.qua_lopoe.deal_id);
   const mocDauKm08 = km08?.moc?.[0]?.tu ? dinhDangNgan(km08.moc[0].tu) : "";
@@ -548,8 +561,8 @@ export function TrangChuClient({
                   <div className="nut">
                     {o.nut.map((n) => (
                       <NutTrangChu
-                        key={n.chu}
-                        nut={n}
+                        key={n.den ?? n.chu}
+                        nut={nutTheoDeal(n, o.deal_id, o.thuong_hieu)}
                         banDoUrl={doanhNghiep.ban_do}
                       />
                     ))}
@@ -619,8 +632,8 @@ export function TrangChuClient({
             <div className="nut">
               {cauHinh.qua_lopoe.nut.map((n) => (
                 <NutTrangChu
-                  key={n.chu}
-                  nut={n}
+                  key={n.den ?? n.chu}
+                  nut={nutTheoDeal(n, cauHinh.qua_lopoe.deal_id, cauHinh.qua_lopoe.thuong_hieu)}
                   banDoUrl={doanhNghiep.ban_do}
                 />
               ))}
@@ -640,6 +653,7 @@ export function TrangChuClient({
         <HangCombo
           cauHinh={cauHinh.truot_combo}
           dealsMap={dealsMap}
+          homNay={homNay}
           ngonNgu={ngonNgu}
           daTaiAnh={daTaiAnhDuoi}
           banDoUrl={doanhNghiep.ban_do}
@@ -684,12 +698,14 @@ export function TrangChuClient({
 function HangCombo({
   cauHinh,
   dealsMap,
+  homNay,
   ngonNgu,
   daTaiAnh,
   banDoUrl,
 }: {
   cauHinh: TrangChuConfig["truot_combo"];
   dealsMap: Map<string, Deal>;
+  homNay: string;
   ngonNgu: string;
   daTaiAnh: boolean;
   banDoUrl?: string;
@@ -749,10 +765,13 @@ function HangCombo({
         {theHienThi.map((th) => {
           const d = dealsMap.get(th.deal_id)!;
           const { gia, qua } = giaVaQua(d, ngonNgu, (q) => t("quaTang", { qua: q }), th.qua_en);
+          const nutThe = nutChoDeal({ dealId: th.deal_id, deal: d, thuongHieu: th.thuong_hieu, homNay, ngonNgu });
           return (
             <Link
               key={th.deal_id}
-              href={`/deal?id=${encodeURIComponent(th.deal_id)}`}
+              href={nutThe.den}
+              aria-label={`${th.ten}, ${nutThe.chu}`}
+              data-nut={nutThe.loai}
               prefetch={false}
               className={`the-combo nen-${th.mau_nen}`}
             >
@@ -780,7 +799,7 @@ function HangCombo({
                   <span className="so-the">{th.so_lon}</span>
                 ) : null}
               </span>
-              <span className="xem">{t("xemDeal")}</span>
+              <span className="xem">{t(nutThe.loai === "deal" ? "xemDeal" : "xemSanPham")}</span>
             </Link>
           );
         })}
