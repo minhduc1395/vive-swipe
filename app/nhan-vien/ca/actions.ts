@@ -28,6 +28,7 @@ import {
   type CaPhieu,
   type CaTien,
   type CaTienGhi,
+  type CaVatTu,
   type DongTheoBang,
   type GiaTriChecklist,
   type LoaiPhieu,
@@ -194,19 +195,50 @@ export interface HomNayCa {
   ghiChuDauCa: string | null;
   /** Số đơn giữ hàng mới / đã soạn; null khi đọc lỗi. */
   soDonGiuHangCho: number | null;
+  /** Người đang đăng nhập (theo phiên ở server). */
+  toi: { id: string; ten: string; vaiTro: string };
+  /** Tiền của các phiếu hôm nay, khóa = id phiếu. */
+  tien: Record<string, CaTien>;
+  /** Tên người lập / người nhận, khóa = id nhân viên. */
+  tenNguoi: Record<string, string>;
+  vatTu: CaVatTu[];
 }
 
 export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<HomNayCa>> {
-  return chay(token, "nhan_vien", async (_nv, kho) => {
+  return chay(token, "nhan_vien", async (nv, kho) => {
     const ngay = ngayVN();
-    const [phieu, ngayCa] = await Promise.all([kho.layPhieuTheoNgay(ngay), kho.layNgay(ngay)]);
+    const [phieu, ngayCa, vatTu] = await Promise.all([
+      kho.layPhieuTheoNgay(ngay),
+      kho.layNgay(ngay),
+      kho.layVatTu(),
+    ]);
+    const idNguoi = new Set<string>([nv.id]);
+    for (const p of phieu) {
+      idNguoi.add(p.nguoi_lap);
+      if (p.nguoi_nhan) idNguoi.add(p.nguoi_nhan);
+    }
+    const [dsTien, tenNguoi] = await Promise.all([
+      kho.layTienNhieuPhieu(phieu.map((p) => p.id)),
+      kho.layTenNhanVien([...idNguoi]),
+    ]);
+    const tien: Record<string, CaTien> = {};
+    for (const t of dsTien) tien[t.phieu_id] = t;
     let soDonGiuHangCho: number | null = null;
     try {
       soDonGiuHangCho = await kho.demDonGiuHangCho();
     } catch (e) {
       console.error("[Ca] Không đếm được đơn giữ hàng:", e instanceof Error ? e.message : e);
     }
-    return xong({ ngay, phieu, ghiChuDauCa: ngayCa?.ghi_chu_dau_ca ?? null, soDonGiuHangCho });
+    return xong({
+      ngay,
+      phieu,
+      ghiChuDauCa: ngayCa?.ghi_chu_dau_ca ?? null,
+      soDonGiuHangCho,
+      toi: { id: nv.id, ten: nv.ten, vaiTro: nv.vaiTro },
+      tien,
+      tenNguoi: { ...tenNguoi, [nv.id]: nv.ten },
+      vatTu,
+    });
   });
 }
 

@@ -46,7 +46,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 ## Lịch sử ngắn
 - 2026-12-07: WEB mở module, migration J0 (bảng, RLS, trigger nhật ký + khóa 15 phút, bucket `ca-anh`, seed checklist nháp chờ OPI-008).
 - 2026-12-07 #192 J1: `lib/ca/` (types, tinh, kho-ca Supabase + kho tạm), Server Actions `app/nhan-vien/ca/actions.ts`, test `tests/ca-tinh.test.ts`, `tests/ca-kho-actions.test.ts`. Chưa có giao diện.
+- 2026-12-08 #193 J2: giao diện `/nhan-vien/ca` (`CaClient`, `HomNay`, `PhieuCa`, `ONhap`), 2 tab `app/nhan-vien/TabNhanVien.tsx`, hàm thuần `lib/ca/hien-thi.ts`. Phiếu mở bằng `?p=<id>`. Kho thêm `layVatTu`, `layTenNhanVien`, `layTienNhieuPhieu`; `actionHomNayCa` trả thêm `toi`, `tien`, `tenNguoi`, `vatTu`.
+- J2 quy ước: vật tư lưu số 2 = Đủ, 1 = Còn ít, 0 = Hết. Quỹ bàn giao = tiền mặt thực − tiền nộp (app tính, không gõ). Tiền nháp giữ ở `localStorage` (`vive_ca_tien_<id>`) tới khi hoàn tất, vì server không nhận tiền khi két lệch chưa có lý do. Mục checklist kiểu ảnh tạm là ô tích (J3 làm tải ảnh).
+- e2e `tests/e2e/ca-phieu.spec.ts`: luồng đầy đủ chỉ chạy ở iphone-13 vì kho tạm dùng chung giữa 2 máy thử.
 - **Migration CHƯA áp lên Supabase VIVE_APPS** (lượt tự động không được phép áp). Trước khi J1 chạy bằng kho Supabase thật: khung chat WEB áp file này bằng Supabase MCP rồi xóa dòng này. Kho tạm không cần.
 
 ## Đang khóa
-- #192 J1 backend (status:ready). Bản nháp chờ: #193 J2 (hạn 10/12), #194 J3, #195 J4.
+- #193 J2 đang chờ duyệt PR (làm trên PR #196 của J1). Chờ: #194 J3, #195 J4.
