@@ -86,6 +86,8 @@ export const OTrongLuoiSchema = z.object({
   phu_de_sau_en: z.string().optional(),
   co_logo: z.boolean().optional(),
   deal_id: z.string().optional(),
+  /** #202: giá trị `san_pham.thuong_hieu` để nút đổi sang "Xem sản phẩm" khi deal hết hạn */
+  thuong_hieu: z.string().min(1).optional(),
   nhan_thuong_hieu: z.string().optional(),
   nhan_thuong_hieu_en: z.string().optional(),
   anh: z.string().min(1).optional(),
@@ -108,6 +110,7 @@ export const QuaLopoeKhoiSchema = z.object({
   phu_de: z.string().optional(),
   phu_de_en: z.string().optional(),
   deal_id: z.string().min(1),
+  thuong_hieu: z.string().min(1).optional(),
   tien_to_tieu_de: z.string().min(1),
   tien_to_tieu_de_en: z.string().optional(),
   hau_to_tieu_de: z.string().min(1),
@@ -121,6 +124,7 @@ export const QuaLopoeKhoiSchema = z.object({
 /** W055: thẻ combo trong hàng trượt ngang. Giá, quà lấy từ deal_id trong data/deals.yaml. */
 export const TheComboSchema = z.object({
   deal_id: z.string().min(1),
+  thuong_hieu: z.string().min(1).optional(),
   mau_nen: z.enum(["kem", "be", "cat", "oliu-nhat", "oliu-vua", "trang"]),
   nhan: z.string().min(1),
   nhan_en: z.string().optional(),
