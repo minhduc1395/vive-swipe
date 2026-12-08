@@ -68,3 +68,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - #205 nhận ca: "Xác nhận nhận ca" / "Có sai sót" (ghi chú bắt buộc + tối đa 10 ảnh, tải lần lượt rồi `actionBaoLech(token, id, lyDo, anh[])`; ảnh ghi vào `ca_phieu.anh` ở lần cập nhật thứ 2 vì trigger `ca_khoa_phieu`).
 - #205 ảnh: mọi ảnh mới lên Google Drive qua `lib/ca/anh-drive.ts` (`taiAnhLenDrive`, timeout 30 giây, thử lại 1 lần), lưu tham chiếu `drive:<id>` (`lib/ca/anh.ts`); nén ở máy bằng `lib/ca/nen-anh.ts`. Không còn tải lên bucket `ca-anh` (ảnh cũ vẫn xem bằng URL ký hạn). Mục checklist kiểu `anh` (ảnh quầy) là nút chụp, lưu `drive:<id>`.
 - #205 Hôm nay: 3 thẻ cùng kích thước (`auto-rows-fr`), bỏ chú thích, màu theo trạng thái (`MAU_THE` trong `HomNay.tsx`), thẻ tới lượt viền 3px.
+
+## #206 · Tài khoản thử, bấm nhầm, lịch trực, quyền theo ca (09/12)
+- Tài khoản thử (`nhan_vien.la_tai_khoan_thu`): lọc ở server (`lib/ca/tai-khoan-thu.ts`); nhân viên thật không thấy phiếu / dòng của tài khoản thử; quản trị thấy kèm chip "THỬ", số tổng mặc định bỏ dòng thử.
+- Bấm nhầm: `actionTiepNhanPhieu` (đổi `nguoi_lap` phiếu nháp), `actionHuyPhieuNhap` (`trang_thai='huy'`, không xoá dòng). Phiếu huỷ không tính ở Hôm nay.
+- Hôm nay: khối "Lịch trực hôm nay" + "Đang trong ca" (`nguoiDangTrongCa` trong `lib/ca/hien-thi.ts`, dùng lại ở #207).
+- Quyền: `quyenTheoCa`, `quyenNhanCa` (`lib/ca/quyen.ts`), kiểm ở server trong `actionTaoPhieu`, `actionTiepNhanPhieu`, nhận ca / báo lệch.
+- Lịch trực (`?m=lich`, chỉ quản trị): `LichTruc.tsx`, `actionLichTuan`, `actionLuuLichTruc` (thay lịch cả ngày: bảng `ca_lich_truc` là bảng duy nhất app có xoá dòng). Kho tạm e2e: cookie `vive_ca_dev_khoang`, `vive_ca_dev_thu`.

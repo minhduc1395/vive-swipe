@@ -5,6 +5,7 @@ import * as A from "@/app/nhan-vien/ca/actions";
 import { KhoCaTam, datLaiKhoCaTam, layKhoCa } from "@/lib/ca/kho-ca";
 import { dongMoiNhat } from "@/lib/ca/tinh";
 import type { CaPhieu, GiaTriChecklist, LoaiPhieu } from "@/lib/ca/types";
+import { moCaXongTam } from "./ca-tro-giup";
 
 const NV_A = "thu:nhan_vien"; // id dev-nv
 const NV_B = "thu:kho"; // id dev-kho
@@ -32,6 +33,7 @@ async function checklistDu(loai: LoaiPhieu): Promise<Record<string, GiaTriCheckl
 }
 
 async function phieuGiaoCaChoNhan(): Promise<CaPhieu> {
+  await moCaXongTam(); // #206: chỉ người đang trong ca giao ca được
   const p = chacChan(
     await A.actionTaoPhieu(NV_A, { loai: "giao_ca", checklist: await checklistDu("giao_ca") }),
   );
@@ -130,6 +132,7 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
   });
 
   it("tiền (BOD 09/12): không còn chặn lệch két; lưu tổng tiền mặt + hoá đơn đỏ; phiếu cũ mệnh giá vẫn đọc", async () => {
+    await moCaXongTam();
     const p = chacChan(
       await A.actionTaoPhieu(NV_A, { loai: "ket_ca", checklist: await checklistDu("ket_ca") }),
     );
@@ -335,6 +338,7 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
 
   it("không có phiên nhân viên: mọi action trả lỗi, không đọc/ghi kho", async () => {
     // Tạo sẵn dữ liệu để có id thật
+    await moCaXongTam();
     const p = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" }));
     const d = chacChan(
       await A.actionThemDong(NV_A, "ca_dem_hang", {
@@ -389,13 +393,19 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
     const goc = path.resolve(__dirname, "..");
     const actions = fs.readFileSync(path.join(goc, "app/nhan-vien/ca/actions.ts"), "utf8");
     const kho = fs.readFileSync(path.join(goc, "lib/ca/kho-ca.ts"), "utf8");
-    for (const src of [actions, kho]) {
-      expect(src).not.toMatch(/\.delete\(/);
-      expect(src).not.toMatch(/\.rpc\(/);
-    }
+    for (const src of [actions, kho]) expect(src).not.toMatch(/\.rpc\(/);
+    expect(actions).not.toMatch(/\.delete\(/);
+    // #206: ngoại lệ duy nhất là bảng cấu hình `ca_lich_truc` (quản trị thay lịch cả ngày; DB có
+    // policy xoá cho quản trị và trigger nhật ký). Mọi bảng dữ liệu ca vẫn không xoá dòng.
+    const xoa = kho.match(/from\("([a-z_]+)"\)\s*\.delete\(/g) ?? [];
+    expect(xoa).toEqual(['from("ca_lich_truc").delete(']);
+    // `.delete()` của Supabase không có tham số (khác `Map.delete(khóa)` của kho tạm)
+    expect(kho.match(/\.delete\(\)/g)).toHaveLength(1);
     const tenAction = Object.keys(A);
     expect(tenAction.length).toBeGreaterThan(10);
-    for (const ten of tenAction) expect(ten).not.toMatch(/xoa|delete|remove|huy/i);
+    // `actionHuyPhieuNhap` (#206) chỉ đổi trạng thái phiếu nháp sang `huy`, không xoá dòng
+    for (const ten of tenAction.filter((t) => t !== "actionHuyPhieuNhap"))
+      expect(ten).not.toMatch(/xoa|delete|remove|huy/i);
     for (const ten of Object.getOwnPropertyNames(KhoCaTam.prototype))
       expect(ten).not.toMatch(/xoa|delete|remove/i);
   });

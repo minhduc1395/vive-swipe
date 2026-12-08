@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAN_PHAM } from "@/lib/data";
 import * as A from "@/app/nhan-vien/ca/actions";
 import { datLaiKhoCaTam } from "@/lib/ca/kho-ca";
+import { moCaXongTam } from "./ca-tro-giup";
 import { khoaMenhGiaLa } from "@/lib/ca/tinh";
 import {
   SO_GOI_Y_NHAP,
@@ -189,6 +190,7 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
   });
 
   it("actionLuuTien: mệnh giá khóa lạ bị báo lỗi, không bỏ qua im lặng", async () => {
+    await moCaXongTam();
     const p = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" }));
     for (const menh_gia of [{ "5000": 2 }, { "1234": 1 }, { "500000": 1, la: 1 }]) {
       const kq = await A.actionLuuTien(NV_A, p.id, { menh_gia, ly_do_chenh_lech: "thử" });
@@ -227,6 +229,7 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
   });
 
   it("actionTaoPhieu thay_cho: phiếu cũ của người khác bị từ chối; quản trị được", async () => {
+    await moCaXongTam();
     const cu = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" }));
     expect(await A.actionTaoPhieu(NV_B, { loai: "giao_ca", thay_cho: cu.id })).toMatchObject({
       ok: false,

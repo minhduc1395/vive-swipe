@@ -5,7 +5,7 @@
  */
 
 export type LoaiPhieu = "mo_ca" | "giao_ca" | "ket_ca";
-export type TrangThaiPhieu = "nhap" | "cho_nhan" | "xong" | "bao_lech";
+export type TrangThaiPhieu = "nhap" | "cho_nhan" | "xong" | "bao_lech" | "huy";
 export type KieuMucChecklist = "tich" | "so" | "anh" | "ghi_chu";
 export type CheDoDem = "ke" | "kho" | "kiem_ke";
 export type ChieuXuatNhap = "ra_ke" | "nhap_kho" | "tra_nhan";
@@ -101,6 +101,29 @@ export interface CaPhieu {
   anh: string[];
   thay_cho: string | null;
   tao_luc: string;
+  /** Phiếu nháp bị huỷ (#206): người huỷ + lý do ngắn (không bắt buộc). */
+  huy_boi: string | null;
+  ly_do_huy: string | null;
+}
+
+/** Vai trong lịch trực (ca_lich_truc.vai). */
+export type VaiLichTruc = "mo_ca" | "ket_ca";
+export const VAI_LICH_TRUC: VaiLichTruc[] = ["mo_ca", "ket_ca"];
+
+/** ca_lich_truc: 1 dòng = 1 người trực 1 vai trong 1 ngày. */
+export interface CaLichTruc {
+  ngay: string;
+  vai: VaiLichTruc;
+  nhan_vien_id: string;
+  ghi_chu: string | null;
+}
+
+/** Nhân viên (bảng nhan_vien) với cờ tài khoản thử (#206). */
+export interface NhanVienCa {
+  id: string;
+  ten: string;
+  vai_tro: string;
+  la_tai_khoan_thu: boolean;
 }
 
 /** Mệnh giá đếm két: {"500000": 2, ..., "khac": 3000} (khac là số đồng lẻ). */
