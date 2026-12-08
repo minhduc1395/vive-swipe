@@ -1,5 +1,6 @@
 "use client";
 
+import { NutDoiMatKhau } from "./DoiMatKhau";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -254,6 +255,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         {/* Thông tin nhân viên và đăng xuất */}
         <div className="flex items-center gap-3 pl-2">
           <span className="text-[14px] text-xam font-medium">{phien.ten}</span>
+          <NutDoiMatKhau />
           <button
             type="button"
             onClick={onDangXuat}

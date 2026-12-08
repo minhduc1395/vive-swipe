@@ -16,6 +16,7 @@ Trang nhân viên (tra mã giữ hàng tại booth) và trang quản trị; cron
 ## Lịch sử ngắn
 - #136 (23/11) SĐT khách che ở server (`lib/nhan-vien/che-sdt.ts`): `/nhan-vien` chỉ nhận và hiện 4 số cuối; ô tìm khớp 4 số cuối còn thấy.
 - #140 (23/11) `/nhan-vien` không nhận email khách: `actionLayDanhSachDon` bỏ trường `email` ở server (`boEmailKhach` trong `lib/nhan-vien/che-sdt.ts`).
+- #198 (08/12) Nút "Đổi mật khẩu" cạnh "Đăng xuất" ở tab Giữ hàng và tab Ca làm việc: `app/nhan-vien/DoiMatKhau.tsx` (`NutDoiMatKhau`), `kiemMatKhauMoi` + `doiMatKhauNhanVien` trong `lib/nhan-vien/auth.ts` (đăng nhập lại để kiểm mật khẩu cũ rồi `updateUser`; chế độ thử giả lập thành công). Mật khẩu chỉ gửi Supabase Auth, không log, không lưu.
 
 ## Đang khóa
 - Không khóa (job #140 gộp PR #141, 23/11).
