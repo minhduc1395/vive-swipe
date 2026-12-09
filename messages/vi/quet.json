@@ -268,5 +268,36 @@
   "newArrival": {
     "moTaTrang": "Giới thiệu các dòng sản phẩm mới và chương trình ưu đãi K-Beauty tại VIVE Tầng LL2 Union Square.",
     "chuaCoChienDich": "Chưa có chiến dịch nào được cấu hình."
+  },
+  "qrSanPham": {
+    "tieuDeTaiQuay": "Thông tin sản phẩm tại VIVE",
+    "tamNgungTieuDe": "Sản phẩm tạm ngừng",
+    "tamNgungMoTa": "Sản phẩm này hiện tạm ngừng bán hoặc hết hàng tại booth. Bạn có thể xem thêm các lựa chọn cùng nhóm bên dưới.",
+    "diemNoiBat": "Điểm nổi bật",
+    "cachDung": "Cách dùng",
+    "thanhPhan": "Thành phần chính",
+    "nguonNoiDung": "Nguồn thông tin",
+    "goiYCungNhom": "Gợi ý cùng nhóm",
+    "xemTatCaDanhMuc": "Xem tất cả sản phẩm",
+    "khongCoAnh": "Chưa có ảnh sản phẩm",
+    "xemVideo": "Video",
+    "xemAnh": "Ảnh",
+    "cachDungMau": "Sử dụng theo hướng dẫn trên bao bì chính thức của sản phẩm.",
+    "nguonMau": "Nhãn chính thức",
+    "danhMuc": {
+      "sua-rua-mat": "Sữa rửa mặt",
+      "nuoc-can-bang": "Nước cân bằng",
+      "toner-pad": "Toner pad",
+      "tinh-chat": "Tinh chất",
+      "kem-duong": "Kem dưỡng",
+      "mat-na": "Mặt nạ",
+      "chong-nang": "Chống nắng",
+      "trang-diem": "Trang điểm",
+      "duong-the": "Dưỡng thể",
+      "duong-moi": "Dưỡng môi",
+      "mieng-dan": "Miếng dán",
+      "thiet-bi": "Thiết bị",
+      "dich-vu": "Dịch vụ"
+    }
   }
 }
