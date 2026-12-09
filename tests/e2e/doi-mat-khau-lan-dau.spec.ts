@@ -1,8 +1,11 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { CHO_TU_DOI_MAT_KHAU } from "../../lib/nhan-vien/auth";
 
 /** #208 · Bắt đổi mật khẩu lần đầu + Quên mật khẩu (chế độ thử: moi@vive.vn có cờ, link `#thu-recovery`). */
 
 test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => {
+  test.skip(!CHO_TU_DOI_MAT_KHAU, "#211 (BOD 09/12): tạm tắt công tắc CHO_TU_DOI_MAT_KHAU; bật lại thì các test này chạy");
+
   test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000);
     await datDaKhaoSat(page);

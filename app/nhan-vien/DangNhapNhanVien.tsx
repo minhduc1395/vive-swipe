@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   CAU_DA_GUI_LINK,
+  CHO_TU_DOI_MAT_KHAU,
   GIAY_CHO_GUI_LAI,
   cheDoThu,
   dangNhapNhanVien,
   guiLinkDatLaiMatKhau,
+  luuPhienNhanVienLocal,
   type PhienNhanVien,
 } from "@/lib/nhan-vien/auth";
 import { HopDoiMatKhau } from "./DoiMatKhau";
@@ -99,7 +101,11 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
 
     try {
       const res = await dangNhapNhanVien(email, matKhau);
-      if (res.ok && res.phien && res.phaiDoiMatKhau) {
+      if (res.ok && res.phien && res.phaiDoiMatKhau && !CHO_TU_DOI_MAT_KHAU) {
+        // #211: công tắc tắt thì bỏ qua cờ đổi mật khẩu lần đầu, vào app luôn
+        luuPhienNhanVienLocal(res.phien);
+        onDangNhapThanhCong(res.phien);
+      } else if (res.ok && res.phien && res.phaiDoiMatKhau) {
         setLanDau({ phien: res.phien, matKhauCu: matKhau });
         setMatKhau("");
       } else if (res.ok && res.phien) {
@@ -154,7 +160,7 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
         />
       )}
 
-      {quen ? (
+      {quen && CHO_TU_DOI_MAT_KHAU ? (
         <>
           <h2 className="m-0 mb-1 text-[17px] font-semibold text-den">Quên mật khẩu</h2>
           <p className="m-0 mb-4 text-[14px] text-xam text-center">
@@ -220,16 +226,18 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
           {dangXuLy ? "Đang xác thực..." : "Đăng nhập quầy"}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setLoi(null);
-            setQuen(true);
-          }}
-          className="self-center min-h-[44px] px-3 text-[14px] text-xam hover:text-den underline cursor-pointer"
-        >
-          Quên mật khẩu?
-        </button>
+        {CHO_TU_DOI_MAT_KHAU && (
+          <button
+            type="button"
+            onClick={() => {
+              setLoi(null);
+              setQuen(true);
+            }}
+            className="self-center min-h-[44px] px-3 text-[14px] text-xam hover:text-den underline cursor-pointer"
+          >
+            Quên mật khẩu?
+          </button>
+        )}
 
         {cheDoThu() && (
           <button

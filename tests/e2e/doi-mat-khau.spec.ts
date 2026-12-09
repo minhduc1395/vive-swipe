@@ -1,4 +1,5 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
+import { CHO_TU_DOI_MAT_KHAU } from "../../lib/nhan-vien/auth";
 import type { Page } from "@playwright/test";
 
 /** #198 · Nút Đổi mật khẩu ở /nhan-vien (tab Giữ hàng và tab Ca làm việc), chế độ thử. */
@@ -12,6 +13,8 @@ async function dangNhap(page: Page, duong: string) {
 }
 
 test.describe("#198 · Đổi mật khẩu nhân viên", () => {
+  test.skip(!CHO_TU_DOI_MAT_KHAU, "#211 (BOD 09/12): tạm tắt công tắc CHO_TU_DOI_MAT_KHAU; bật lại thì các test này chạy");
+
   test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000);
     await datDaKhaoSat(page);

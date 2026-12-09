@@ -2,6 +2,13 @@ import { laySupabase } from "@/lib/supabase/client";
 
 export const KHOA_NHAN_VIEN_SESSION = "vive_nhan_vien_session";
 
+/**
+ * Công tắc (#211, BOD 09/12): nhân viên có được tự đổi mật khẩu không. `false` = tạm ẩn nút
+ * "Đổi mật khẩu", "Quên mật khẩu?", không bắt đổi lần đầu, trang đặt lại trả 404; mật khẩu do
+ * WEB / quản trị đặt. Đổi thành `true` để bật lại #198 + #208.
+ */
+export const CHO_TU_DOI_MAT_KHAU: boolean = false;
+
 export type VaiTroNhanVien = "nhan_vien" | "kho" | "quan_tri";
 
 export interface PhienNhanVien {
