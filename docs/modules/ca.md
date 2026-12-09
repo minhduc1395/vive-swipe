@@ -90,3 +90,5 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Nhật ký: `actionNhatKyQuanTriSua` đọc `ca_nhat_ky` (bảng `ca_phieu`/`ca_tien`, `ban_ghi_id` = id phiếu), `lanQuanTriSua` lọc lần quản trị sửa (cũ → mới). `actionLayPhieuCa(token, id)` đọc phiếu mọi ngày (cho lịch sử / J4).
 - Chấm đỏ: `HomNayCa.binhLuanQuanTri` (giờ bình luận quản trị mới nhất của phiếu mình lập / nhận) so với `localStorage` `khoaDaXemBinhLuan(toi, phieu)` (`coBinhLuanChuaXem`). Khối Bình luận ghi mốc đã xem. Chưa gắn vào thẻ Hôm nay (`HomNay.tsx` ngoài phạm vi #212).
 - Lịch sử ngắn: 2026-12-10 #212 nút "Sửa (quản trị)", dòng "Quản trị sửa lúc hh:mm dd/MM" + nhật ký, khối Bình luận cuối phiếu.
+
+- 10/12: vá `private.ca_la_quan_tri_sua`: người dùng đăng nhập chỉ được ghi `quan_tri_sua_boi` là chính mình (chặn staff tự đánh dấu quản trị để vượt khoá). Server (service_role) không đổi. Migration 20261210050000.
