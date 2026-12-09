@@ -103,6 +103,8 @@ export interface KhoCa {
     sua: Partial<DongTheoBang[B]>,
   ): Promise<DongTheoBang[B]>;
   layDongTheoNgay<B extends BangDong>(bang: B, ngay: string): Promise<DongTheoBang[B][]>;
+  /** Mọi dòng của 1 bảng (mọi ngày, cả bản cũ), theo giờ ghi — cho Tồn hàng (#207). */
+  layDongTatCa<B extends BangDong>(bang: B): Promise<DongTheoBang[B][]>;
   /** Đã có dòng khác `thay_cho` dòng này chưa. */
   coDongThayCho(bang: BangDong, id: number): Promise<boolean>;
   /** Mọi nhân viên (id, tên, vai trò, cờ tài khoản thử). */
@@ -116,6 +118,10 @@ export interface KhoCa {
 }
 
 export const BUCKET_ANH = "ca-anh";
+
+const TRANG_DONG = 1000;
+/** Chặn trên khi đọc mọi dòng 1 bảng (đủ cho nhiều năm của 1 quầy). */
+const SO_DONG_TON_TOI_DA = 50_000;
 
 // ===================== Supabase =====================
 
@@ -285,6 +291,23 @@ export class KhoCaSupabase implements KhoCa {
       .limit(2000);
     nem(error);
     return (data ?? []) as DongTheoBang[B][];
+  }
+
+  async layDongTatCa<B extends BangDong>(bang: B) {
+    // PostgREST trả tối đa 1000 dòng/lần: đọc theo trang
+    const kq: DongTheoBang[B][] = [];
+    for (let tu = 0; tu < SO_DONG_TON_TOI_DA; tu += TRANG_DONG) {
+      const { data, error } = await this.db
+        .from(bang)
+        .select("*")
+        .order("id", { ascending: true })
+        .range(tu, tu + TRANG_DONG - 1);
+      nem(error);
+      const trang = (data ?? []) as DongTheoBang[B][];
+      kq.push(...trang);
+      if (trang.length < TRANG_DONG) break;
+    }
+    return kq;
   }
 
   async coDongThayCho(bang: BangDong, id: number) {
@@ -722,6 +745,10 @@ export class KhoCaTam implements KhoCa {
 
   async layDongTheoNgay<B extends BangDong>(bang: B, ngay: string) {
     return banSao((duLieuTam(this.khoang).dong[bang] as DongTheoBang[B][]).filter((d) => d.ngay === ngay));
+  }
+
+  async layDongTatCa<B extends BangDong>(bang: B) {
+    return banSao(duLieuTam(this.khoang).dong[bang] as DongTheoBang[B][]);
   }
 
   async coDongThayCho(bang: BangDong, id: number) {

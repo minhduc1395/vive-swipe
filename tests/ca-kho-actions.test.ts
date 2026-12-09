@@ -205,6 +205,7 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
   });
 
   it("dòng đếm: sửa trong 15 phút (đúng mốc 15:00 vẫn được), quá hạn bị từ chối, nhập lần mới có thay_cho", async () => {
+    await moCaXongTam(); // #207: chỉ người đang trong ca ghi tồn hàng
     const d = chacChan(
       await A.actionThemDong(NV_A, "ca_dem_hang", {
         phieu_id: null,
@@ -263,13 +264,14 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
   });
 
   it("kho tạm chặn đổi người / giờ / thay_cho như trigger DB", async () => {
+    await moCaXongTam();
     const kho = layKhoCa();
     const d = chacChan(
       await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", {
         chieu: "ra_ke",
         san_pham_id: SP,
         so_luong: 2,
-        ghi_chu: null,
+        ghi_chu: "Kho chưa kiểm kê", // #207: ra kệ > Kho phải có ghi chú
       }),
     );
     await expect(kho.suaDong("ca_xuat_nhap_kho", d.id, { nguoi: "khac" })).rejects.toThrow(
@@ -285,6 +287,7 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
   });
 
   it("xuất nhập kho, hàng lỗi: kiểm dữ liệu", async () => {
+    await moCaXongTam();
     expect(
       await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", {
         chieu: "ra_ke",

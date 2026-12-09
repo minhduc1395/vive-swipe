@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as A from "@/app/nhan-vien/ca/actions";
 import { datLaiKhoCaTam, datTaiKhoanThuTam, layKhoCa } from "@/lib/ca/kho-ca";
 import { chipCuaPhieu, nguoiDangTrongCa, phieuDaHuy, phieuHienHanh } from "@/lib/ca/hien-thi";
-import { CANH_BAO_CHUA_CO_LICH, quyenNhanCa, quyenTheoCa, type NguoiCa } from "@/lib/ca/quyen";
+import { quyenNhanCa, quyenSuaTonHang, quyenTheoCa, type NguoiCa } from "@/lib/ca/quyen";
 import {
   dongDeTinh,
   laPhieuThu,
@@ -10,17 +10,8 @@ import {
   locPhieuChoNguoiXem,
   phieuCungTheGioi,
 } from "@/lib/ca/tai-khoan-thu";
-import {
-  congNgay,
-  docBangLichDan,
-  docNgayDan,
-  khopTenNhanVien,
-  laNgayHopLe,
-  lichTuBangDan,
-  ngayTrongTuan,
-  oLich,
-  thuHaiCuaTuan,
-} from "@/lib/ca/lich-truc";
+import * as LichTruc from "@/lib/ca/lich-truc";
+import { congNgay, laNgayHopLe, ngayTrongTuan, oLich, thuHaiCuaTuan } from "@/lib/ca/lich-truc";
 import type { CaLichTruc, CaPhieu, LoaiPhieu, TrangThaiPhieu } from "@/lib/ca/types";
 import { moCaXongTam } from "./ca-tro-giup";
 
@@ -109,95 +100,75 @@ describe("#206 · người đang trong ca", () => {
   });
 });
 
-describe("#206 · quyenTheoCa", () => {
+describe("#207 · quyền chỉ theo người đang trong ca (lịch không cấp quyền)", () => {
   const ten = { a: "An", b: "Bình", c: "Chi" };
   const mo = () => phieu("mo_ca", "xong", { nguoi_lap: "a" });
 
-  it("mở ca có lịch: chỉ người trong lịch hoặc quản trị", () => {
-    const bc = { lich: [lich("mo_ca", "a"), lich("mo_ca", "c")], phieu: [], ten };
-    expect(quyenTheoCa("mo_ca", nguoi("a"), bc)).toMatchObject({ duoc: true, canhBao: null });
-    expect(quyenTheoCa("mo_ca", nguoi("c"), bc).duoc).toBe(true);
-    expect(quyenTheoCa("mo_ca", nguoi("b"), bc)).toMatchObject({
-      duoc: false,
-      lyDo: "Ca này do An, Chi phụ trách",
-      phuTrach: ["a", "c"],
-    });
+  it("mở ca: mọi nhân viên được bắt đầu (không còn lịch, không cảnh báo)", () => {
+    const bc = { phieu: [], ten };
+    for (const id of ["a", "b", "c"]) expect(quyenTheoCa("mo_ca", nguoi(id), bc)).toMatchObject({ duoc: true, lyDo: null });
+    expect(quyenTheoCa("mo_ca", nguoi("t", { laThu: true }), bc).duoc).toBe(true);
     expect(quyenTheoCa("mo_ca", nguoi("q", { laQuanTri: true }), bc).duoc).toBe(true);
-  });
-
-  it("mở ca không có lịch: mọi nhân viên thật, kèm cảnh báo vàng", () => {
-    const bc = { lich: [lich("ket_ca", "a")], phieu: [], ten };
-    expect(quyenTheoCa("mo_ca", nguoi("b"), bc)).toMatchObject({
-      duoc: true,
-      canhBao: CANH_BAO_CHUA_CO_LICH,
-    });
+    expect(quyenTheoCa("mo_ca", nguoi("b"), bc)).not.toHaveProperty("canhBao");
   });
 
   it("giao ca: chỉ người đang trong ca hoặc quản trị", () => {
-    const bc = { lich: [], phieu: [mo()], ten };
+    const bc = { phieu: [mo()], ten };
     expect(quyenTheoCa("giao_ca", nguoi("a"), bc).duoc).toBe(true);
     expect(quyenTheoCa("giao_ca", nguoi("b"), bc)).toMatchObject({
       duoc: false,
       lyDo: "Ca này do An phụ trách",
     });
     expect(quyenTheoCa("giao_ca", nguoi("q", { laQuanTri: true }), bc).duoc).toBe(true);
-    expect(quyenTheoCa("giao_ca", nguoi("a"), { lich: [], phieu: [], ten })).toMatchObject({
+    expect(quyenTheoCa("giao_ca", nguoi("a"), { phieu: [], ten })).toMatchObject({
       duoc: false,
       lyDo: "Chưa mở ca, chưa giao ca được",
     });
     const daKet = [mo(), phieu("ket_ca", "xong")];
-    expect(quyenTheoCa("giao_ca", nguoi("a"), { lich: [], phieu: daKet, ten }).lyDo).toBe(
+    expect(quyenTheoCa("giao_ca", nguoi("a"), { phieu: daKet, ten }).lyDo).toBe(
       "Đã kết ca, không giao ca nữa",
     );
   });
 
-  it("kết ca có lịch: người trong lịch hoặc quản trị (dù không đang trong ca)", () => {
-    const bc = { lich: [lich("ket_ca", "b")], phieu: [mo()], ten };
-    expect(quyenTheoCa("ket_ca", nguoi("b"), bc).duoc).toBe(true);
-    expect(quyenTheoCa("ket_ca", nguoi("a"), bc)).toMatchObject({
-      duoc: false,
-      lyDo: "Ca này do Bình phụ trách",
-    });
+  it("kết ca: người đang trong ca hoặc quản trị; ca đổi người sau khi nhận ca", () => {
+    const bc = { phieu: [mo()], ten };
+    expect(quyenTheoCa("ket_ca", nguoi("a"), bc)).toMatchObject({ duoc: true, phuTrach: ["a"] });
+    expect(quyenTheoCa("ket_ca", nguoi("b"), bc)).toMatchObject({ duoc: false, lyDo: "Ca này do An phụ trách" });
     expect(quyenTheoCa("ket_ca", nguoi("q", { laQuanTri: true }), bc).duoc).toBe(true);
+    expect(quyenTheoCa("ket_ca", nguoi("a"), { phieu: [], ten }).lyDo).toBe("Chưa mở ca, chưa kết ca được");
+    const nhan = phieu("giao_ca", "xong", { nguoi_lap: "a", nguoi_nhan: "b" });
+    expect(quyenTheoCa("ket_ca", nguoi("b"), { phieu: [mo(), nhan], ten }).duoc).toBe(true);
+    expect(quyenTheoCa("ket_ca", nguoi("a"), { phieu: [mo(), nhan], ten }).duoc).toBe(false);
   });
 
-  it("kết ca không có lịch: người đang trong ca hoặc quản trị", () => {
-    const bc = { lich: [], phieu: [mo()], ten };
-    expect(quyenTheoCa("ket_ca", nguoi("a"), bc)).toMatchObject({
-      duoc: true,
-      canhBao: CANH_BAO_CHUA_CO_LICH,
-    });
-    expect(quyenTheoCa("ket_ca", nguoi("b"), bc).duoc).toBe(false);
-    expect(quyenTheoCa("ket_ca", nguoi("q", { laQuanTri: true }), bc).duoc).toBe(true);
-    expect(quyenTheoCa("ket_ca", nguoi("a"), { lich: [], phieu: [], ten }).lyDo).toBe(
-      "Chưa mở ca, chưa kết ca được",
-    );
-  });
-
-  it("tài khoản thử: bỏ qua lịch, theo chuỗi ca của riêng nó, không cảnh báo", () => {
+  it("tài khoản thử: theo chuỗi ca của riêng nó", () => {
     const thu = nguoi("t", { laThu: true });
-    const bc = { lich: [lich("mo_ca", "a"), lich("ket_ca", "a")], phieu: [], ten };
-    expect(quyenTheoCa("mo_ca", thu, bc)).toMatchObject({ duoc: true, canhBao: null });
-    expect(quyenTheoCa("ket_ca", thu, bc).duoc).toBe(false);
-    const daMo = { ...bc, phieu: [phieu("mo_ca", "xong", { nguoi_lap: "t" })] };
+    expect(quyenTheoCa("ket_ca", thu, { phieu: [], ten }).duoc).toBe(false);
+    const daMo = { phieu: [phieu("mo_ca", "xong", { nguoi_lap: "t" })], ten };
     expect(quyenTheoCa("giao_ca", thu, daMo).duoc).toBe(true);
-    expect(quyenTheoCa("ket_ca", thu, daMo)).toMatchObject({ duoc: true, canhBao: null });
+    expect(quyenTheoCa("ket_ca", thu, daMo).duoc).toBe(true);
   });
 
-  it("nhận ca: khác người giao; có lịch kết ca thì phải trong lịch", () => {
+  it("nhận ca: bất kỳ nhân viên nào khác người giao", () => {
     const p = { nguoi_lap: "a" };
-    expect(quyenNhanCa(p, nguoi("a"), { lich: [], ten })).toMatchObject({
+    expect(quyenNhanCa(p, nguoi("a"))).toMatchObject({
       duoc: false,
       lyDo: "Người giao ca không tự nhận ca",
     });
-    expect(quyenNhanCa(p, nguoi("b"), { lich: [], ten }).duoc).toBe(true);
-    const coLich = { lich: [lich("ket_ca", "c")], ten };
-    expect(quyenNhanCa(p, nguoi("b"), coLich)).toMatchObject({
+    expect(quyenNhanCa(p, nguoi("b")).duoc).toBe(true);
+    expect(quyenNhanCa(p, nguoi("c")).duoc).toBe(true);
+    expect(quyenNhanCa(p, nguoi("q", { laQuanTri: true })).duoc).toBe(true);
+  });
+
+  it("sửa tồn hàng: người đang trong ca hoặc quản trị; người khác chỉ xem", () => {
+    const ds = [mo()];
+    expect(quyenSuaTonHang(nguoi("a"), ds).duoc).toBe(true);
+    expect(quyenSuaTonHang(nguoi("b"), ds)).toMatchObject({
       duoc: false,
-      lyDo: "Ca này do Chi phụ trách",
+      lyDo: "Chỉ người đang trong ca được sửa",
     });
-    expect(quyenNhanCa(p, nguoi("c"), coLich).duoc).toBe(true);
-    expect(quyenNhanCa(p, nguoi("q", { laQuanTri: true }), coLich).duoc).toBe(true);
+    expect(quyenSuaTonHang(nguoi("b"), []).duoc).toBe(false);
+    expect(quyenSuaTonHang(nguoi("q", { laQuanTri: true }), []).duoc).toBe(true);
   });
 });
 
@@ -232,13 +203,7 @@ describe("#206 · lọc tài khoản thử", () => {
   });
 });
 
-describe("#206 · lịch trực: ngày và bảng dán", () => {
-  const nv = [
-    { id: "1", ten: "Nguyễn Như Ý" },
-    { id: "2", ten: "Trần Lan" },
-    { id: "3", ten: "Lê Lan Anh" },
-  ];
-
+describe("#206 · lịch trực: ngày trong tuần", () => {
   it("tuần T2 → CN", () => {
     expect(thuHaiCuaTuan("2026-12-11")).toBe("2026-12-07"); // thứ Sáu
     expect(thuHaiCuaTuan("2026-12-13")).toBe("2026-12-07"); // Chủ nhật
@@ -250,47 +215,9 @@ describe("#206 · lịch trực: ngày và bảng dán", () => {
     expect(laNgayHopLe("2026-12-11")).toBe(true);
   });
 
-  it("đọc ô ngày nhiều kiểu", () => {
-    expect(docNgayDan("14/12", 2026)).toBe("2026-12-14");
-    expect(docNgayDan("T2 14/12/2026", 2025)).toBe("2026-12-14");
-    expect(docNgayDan("2026-12-14", 2025)).toBe("2026-12-14");
-    expect(docNgayDan("1/1/27", 2026)).toBe("2027-01-01");
-    expect(docNgayDan("31/02", 2026)).toBeNull();
-    expect(docNgayDan("Ngày", 2026)).toBeNull();
-  });
-
-  it("khớp tên không dấu; tên trùng nhiều người thì không khớp", () => {
-    expect(khopTenNhanVien("nhu y", nv)?.id).toBe("1");
-    expect(khopTenNhanVien("NGUYỄN NHƯ Ý", nv)?.id).toBe("1");
-    expect(khopTenNhanVien("Lan Anh", nv)?.id).toBe("3");
-    expect(khopTenNhanVien("Lan", nv)).toBeNull(); // Trần Lan và Lê Lan Anh
-    expect(khopTenNhanVien("Hoa", nv)).toBeNull();
-  });
-
-  it("bảng dán: bỏ tiêu đề, tên lạ đánh dấu và không lưu, ngày lặp lấy dòng sau", () => {
-    const vanBan = [
-      "Ngày\tMở ca\tKết ca",
-      "14/12\tNhư Ý\tTrần Lan, Hoa",
-      "15/12\tLan Anh; nhu y\t",
-      "dòng hỏng\tx\ty",
-      "14/12\tTrần Lan\tNhư Ý",
-    ].join("\n");
-    const kq = docBangLichDan(vanBan, nv, 2026);
-    expect(kq.dong.map((d) => d.ngay)).toEqual(["2026-12-14", "2026-12-15"]);
-    expect(kq.boQua).toHaveLength(1);
-    expect(kq.soTenLa).toBe(0);
-    expect(lichTuBangDan(kq.dong)).toEqual([
-      { ngay: "2026-12-14", vai: "mo_ca", nhan_vien_id: "2", ghi_chu: null },
-      { ngay: "2026-12-14", vai: "ket_ca", nhan_vien_id: "1", ghi_chu: null },
-      { ngay: "2026-12-15", vai: "mo_ca", nhan_vien_id: "3", ghi_chu: null },
-      { ngay: "2026-12-15", vai: "mo_ca", nhan_vien_id: "1", ghi_chu: null },
-    ]);
-    const la = docBangLichDan("16/12 | Hoa, Như Ý | Như Ý, nhu y", nv, 2026);
-    expect(la.soTenLa).toBe(1);
-    expect(lichTuBangDan(la.dong).map((l) => `${l.vai}:${l.nhan_vien_id}`)).toEqual([
-      "mo_ca:1",
-      "ket_ca:1",
-    ]);
+  it("#207: bỏ đọc bảng dán Google Sheet", () => {
+    for (const ten of ["docBangLichDan", "lichTuBangDan", "docNgayDan", "khopTenNhanVien"])
+      expect(LichTruc).not.toHaveProperty(ten);
   });
 
   it("ô lịch: id và ghi chú của ngày + vai", () => {
@@ -364,25 +291,48 @@ describe("#206 · Server Actions: quyền, tiếp nhận, huỷ, tài khoản th
     );
   });
 
-  it("mở ca theo lịch: người ngoài lịch bị từ chối ở server; Hôm nay báo đúng quyền", async () => {
+  it("#207: lịch chỉ để xem — người không có tên trong lịch vẫn mở ca, nhận giao ca được", async () => {
     await datLich("mo_ca", "dev-kho");
-    expect(await A.actionTaoPhieu(NV_A, { loai: "mo_ca" })).toMatchObject({
-      ok: false,
-      ma: "khong_quyen",
-      loi: "Ca này do Kho VIVE (thử) phụ trách",
-    });
+    await datLich("ket_ca", "dev-kho");
+    chacChan(
+      await A.actionLuuLichTruc(QT, [NGAY], [
+        { ...lich("mo_ca", "dev-kho"), ghi_chu: "đến 8h30" },
+        lich("ket_ca", "dev-kho"),
+      ]),
+    );
     const hnA = chacChan(await A.actionHomNayCa(NV_A));
-    expect(hnA.quyen.mo_ca.duoc).toBe(false);
-    expect(hnA.lichTruc).toEqual({ mo_ca: ["dev-kho"], ket_ca: [] });
+    expect(hnA.quyen.mo_ca).toMatchObject({ duoc: true, lyDo: null });
+    expect(hnA.quyen.mo_ca).not.toHaveProperty("canhBao");
+    expect(hnA.lichTruc).toEqual({ mo_ca: ["dev-kho"], ket_ca: ["dev-kho"] });
+    expect(hnA.lichGhiChu).toEqual({ mo_ca: "đến 8h30", ket_ca: "" });
     expect(hnA.tenNguoi["dev-kho"]).toBe("Kho VIVE (thử)");
     expect(hnA.dangTrongCa).toEqual({ id: null, daKetCa: false });
+    expect(chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca" })).nguoi_lap).toBe("dev-nv");
 
-    expect(chacChan(await A.actionTaoPhieu(NV_B, { loai: "mo_ca" })).nguoi_lap).toBe("dev-kho");
+    // A (ngoài lịch) đang trong ca, giao ca; B nhận; rồi A (ngoài lịch kết ca) nhận lại từ B
+    datLaiKhoCaTam();
+    await datLich("ket_ca", "dev-kho");
+    await moCaXongTam("dev-nv");
+    const muc = chacChan(await A.actionMucChecklist(NV_A, "giao_ca"));
+    const checklist = Object.fromEntries(
+      muc
+        .filter((m) => m.bat_buoc)
+        .map((m) => [String(m.id), m.kieu === "ghi_chu" ? "ok" : m.kieu === "so" ? 1 : true]),
+    );
+    const g1 = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca", checklist }));
+    chacChan(await A.actionGiaoCa(NV_A, g1.id));
+    expect(chacChan(await A.actionNhanCa(NV_B, g1.id)).nguoi_nhan).toBe("dev-kho");
+    const g2 = chacChan(await A.actionTaoPhieu(NV_B, { loai: "giao_ca", checklist }));
+    chacChan(await A.actionGiaoCa(NV_B, g2.id));
+    // dev-nv không có trong lịch kết ca nhưng vẫn nhận được
+    expect(chacChan(await A.actionNhanCa(NV_A, g2.id)).nguoi_nhan).toBe("dev-nv");
+    expect(chacChan(await A.actionHomNayCa(NV_B)).dangTrongCa.id).toBe("dev-nv");
+    // Kết ca: người đang trong ca (dev-nv), không phải người có tên trong lịch (dev-kho)
+    expect(await A.actionTaoPhieu(NV_B, { loai: "ket_ca" })).toMatchObject({ ok: false, ma: "khong_quyen" });
+    chacChan(await A.actionTaoPhieu(NV_A, { loai: "ket_ca" }));
   });
 
-  it("không có lịch: ai cũng mở ca được, kèm cảnh báo; giao ca / kết ca theo người đang trong ca", async () => {
-    const hn = chacChan(await A.actionHomNayCa(NV_A));
-    expect(hn.quyen.mo_ca).toMatchObject({ duoc: true, canhBao: CANH_BAO_CHUA_CO_LICH });
+  it("giao ca / kết ca theo người đang trong ca; quản trị luôn được", async () => {
     expect(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" })).toMatchObject({
       ok: false,
       ma: "khong_quyen",
@@ -402,7 +352,7 @@ describe("#206 · Server Actions: quyền, tiếp nhận, huỷ, tài khoản th
     chacChan(await A.actionTaoPhieu(QT, { loai: "ket_ca" })); // quản trị luôn được
   });
 
-  it("nhận ca: có lịch kết ca thì người ngoài lịch bị từ chối", async () => {
+  it("nhận ca: người giao không tự nhận", async () => {
     await moCaXongTam("dev-nv");
     const muc = chacChan(await A.actionMucChecklist(NV_A, "giao_ca"));
     const checklist = Object.fromEntries(
@@ -412,13 +362,7 @@ describe("#206 · Server Actions: quyền, tiếp nhận, huỷ, tài khoản th
     );
     const p = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca", checklist }));
     chacChan(await A.actionGiaoCa(NV_A, p.id));
-    await datLich("ket_ca", "dev-nv");
-    expect(await A.actionNhanCa(NV_B, p.id)).toMatchObject({ ok: false, ma: "khong_quyen" });
-    expect(await A.actionBaoLech(NV_B, p.id, "thiếu tiền")).toMatchObject({
-      ok: false,
-      ma: "khong_quyen",
-    });
-    await datLich("ket_ca", "dev-kho");
+    expect(await A.actionNhanCa(NV_A, p.id)).toMatchObject({ ok: false, ma: "khong_quyen" });
     expect(chacChan(await A.actionNhanCa(NV_B, p.id)).nguoi_nhan).toBe("dev-kho");
     expect(chacChan(await A.actionHomNayCa(NV_A)).dangTrongCa.id).toBe("dev-kho");
   });
@@ -436,14 +380,11 @@ describe("#206 · Server Actions: quyền, tiếp nhận, huỷ, tài khoản th
     });
   });
 
-  it("tiếp nhận: không có quyền theo lịch thì bị từ chối; phiếu đã xong không tiếp nhận được", async () => {
+  it("tiếp nhận: lịch không chặn; phiếu đã xong không tiếp nhận được", async () => {
     const p = chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca" }));
     await datLich("mo_ca", "dev-nv");
-    expect(await A.actionTiepNhanPhieu(NV_B, p.id)).toMatchObject({
-      ok: false,
-      ma: "khong_quyen",
-      loi: "Ca này do Quầy VIVE (thử) phụ trách",
-    });
+    expect(chacChan(await A.actionTiepNhanPhieu(NV_B, p.id)).nguoi_lap).toBe("dev-kho");
+    datLaiKhoCaTam();
     const xong = await moCaXongTam("dev-nv");
     expect(await A.actionTiepNhanPhieu(QT, xong.id)).toMatchObject({
       ok: false,
@@ -507,6 +448,9 @@ describe("#206 · Server Actions: quyền, tiếp nhận, huỷ, tài khoản th
 
   it("tài khoản thử nhập hàng: dòng chỉ quản trị và tài khoản thử thấy", async () => {
     datTaiKhoanThuTam(["dev-kho"]);
+    // #207: mỗi thế giới có người đang trong ca riêng
+    await moCaXongTam("dev-kho");
+    await moCaXongTam("dev-nv");
     const dong = { phieu_id: null, che_do: "kho" as const, san_pham_id: "LOPOE-CF", so_luong: 3 };
     chacChan(await A.actionThemDong(NV_B, "ca_dem_hang", dong));
     chacChan(await A.actionThemDong(NV_A, "ca_dem_hang", { ...dong, so_luong: 5 }));

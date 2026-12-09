@@ -68,7 +68,7 @@ const LOP_NUT_PHU =
   "min-h-[48px] px-6 rounded-full bg-trang border border-vien text-den text-[15px] font-semibold cursor-pointer";
 
 const LOI_TAT: Array<{ m: string; ten: string }> = [
-  { m: "dem", ten: "Đếm hàng" },
+  { m: "ton", ten: "Tồn hàng" },
   { m: "ra-ke", ten: "Lấy ra kệ" },
   { m: "nhan", ten: "Nhận hàng" },
   { m: "loi", ten: "Hàng lỗi" },
@@ -87,7 +87,7 @@ interface Props {
   dangTao: boolean;
   onBatDau: (loai: LoaiPhieu) => void;
   onMo: (id: string) => void;
-  /** Mở màn nhập (`dem`, `ra-ke`, `nhan`, `loi`). */
+  /** Mở màn Tồn hàng (`ton`) hoặc mở thẳng 1 việc (`ra-ke`, `nhan`, `loi`). */
   onMoMan: (m: string) => void;
 }
 
@@ -113,7 +113,8 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
 
   const ten = (id: string | null) => (id ? (hn.tenNguoi[id] ?? "Nhân viên") : "");
   const laQuanTri = hn.toi.vaiTro === "quan_tri";
-  const tenLich = (ids: string[]) => (ids.length > 0 ? ids.map(ten).join(", ") : "Không có");
+  const tenLich = (ids: string[], ghiChu?: string) =>
+    ids.length > 0 ? `${ids.map(ten).join(", ")}${ghiChu ? ` (${ghiChu})` : ""}` : "Không có";
 
   const dongPhieu = (p: CaPhieu) => {
     const chip = chipCuaPhieu(p);
@@ -215,17 +216,12 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
             {q.lyDo}
           </p>
         )}
-        {duocBatDau && q.canhBao && (
-          <p className="m-0 mt-auto rounded-[12px] bg-vang-nhat border border-soi px-3 py-2 text-[13px] font-medium">
-            {q.canhBao}
-          </p>
-        )}
         {duocBatDau && (
           <button
             type="button"
             disabled={dangTao}
             onClick={() => onBatDau(loai)}
-            className={`${LOP_NUT_CHINH} self-start ${q.canhBao ? "" : "mt-auto"}`}
+            className={`${LOP_NUT_CHINH} self-start mt-auto`}
           >
             {nhieuLan && ds.length > 0 ? "Giao ca lần nữa" : `Bắt đầu ${TEN_PHIEU[loai].toLowerCase()}`}
           </button>
@@ -247,8 +243,8 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
       >
         <p className="m-0" data-lich-truc>
           <span className="font-semibold">Lịch trực hôm nay</span> — Mở ca:{" "}
-          <span className="font-medium">{tenLich(hn.lichTruc.mo_ca)}</span> · Kết ca:{" "}
-          <span className="font-medium">{tenLich(hn.lichTruc.ket_ca)}</span>
+          <span className="font-medium">{tenLich(hn.lichTruc.mo_ca, hn.lichGhiChu?.mo_ca)}</span> · Kết ca:{" "}
+          <span className="font-medium">{tenLich(hn.lichTruc.ket_ca, hn.lichGhiChu?.ket_ca)}</span>
         </p>
         <p className="m-0" data-dang-trong-ca>
           <span className="font-semibold">Đang trong ca:</span>{" "}

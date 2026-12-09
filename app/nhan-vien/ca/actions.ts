@@ -34,7 +34,15 @@ import {
   loiVatTu,
   nguoiDangTrongCa,
 } from "@/lib/ca/hien-thi";
-import { quyenNhanCa, quyenTheoCa, type NguoiCa, type QuyenCa } from "@/lib/ca/quyen";
+import {
+  CAU_CHI_NGUOI_TRONG_CA,
+  quyenNhanCa,
+  quyenSuaTonHang,
+  quyenTheoCa,
+  type NguoiCa,
+  type QuyenCa,
+} from "@/lib/ca/quyen";
+import { raKeVuotKho, tonCua, tonHang, type TonHangSp } from "@/lib/ca/ton-hang";
 import {
   laPhieuThu,
   locDongChoNguoiXem,
@@ -266,13 +274,15 @@ export interface HomNayCa {
   vatTu: CaVatTu[];
   /** Id tài khoản thử (chỉ quản trị và tài khoản thử nhận được; nhân viên thật nhận mảng rỗng). */
   idThu: string[];
-  /** Lịch trực hôm nay: id nhân viên theo vai. */
+  /** Lịch trực hôm nay: id nhân viên theo vai (chỉ để xem, không cấp quyền — #207). */
   lichTruc: Record<"mo_ca" | "ket_ca", string[]>;
+  /** Ghi chú lịch trực hôm nay theo vai ("" khi không có). */
+  lichGhiChu: Record<"mo_ca" | "ket_ca", string>;
   /** Người đang trong ca theo chuỗi phiếu (thế giới của người xem). */
   dangTrongCa: { id: string | null; daKetCa: boolean };
   /** Quyền bắt đầu / tiếp nhận từng loại phiếu của người xem. */
   quyen: Record<LoaiPhieu, QuyenCa>;
-  /** Quyền nhận ca theo lịch (chưa xét "khác người giao"). */
+  /** Quyền nhận ca (chưa xét "khác người giao"): mọi nhân viên. */
   quyenNhan: QuyenCa;
 }
 
@@ -311,28 +321,26 @@ function cungTheGioi(bc: BoiCanhNguoi, p: CaPhieu): boolean {
   return bc.nguoi.laQuanTri || laPhieuThu(p, bc.idThu) === bc.nguoi.laThu;
 }
 
-/** Quyền theo ca của người gọi trong ngày `ngay` (đọc lịch + phiếu đúng thế giới). */
+/** Quyền theo ca của người gọi trong ngày `ngay` (phiếu đúng thế giới; lịch không cấp quyền). */
 async function quyenHomNay(kho: KhoCa, bc: BoiCanhNguoi, ngay: string, phieuNgay?: CaPhieu[]) {
-  const [lich, phieu] = await Promise.all([
-    kho.layLichTruc(ngay, ngay),
-    phieuNgay ? Promise.resolve(phieuNgay) : kho.layPhieuTheoNgay(ngay),
-  ]);
+  const phieu = phieuNgay ?? (await kho.layPhieuTheoNgay(ngay));
   const theGioi = phieuCungTheGioi(phieu, bc.nguoi.laThu, bc.idThu);
-  const boiCanh = { lich, phieu: theGioi, ten: bc.ten };
-  return { lich, theGioi, boiCanh };
+  const boiCanh = { phieu: theGioi, ten: bc.ten };
+  return { theGioi, boiCanh };
 }
 
 export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<HomNayCa>> {
   return chay(token, "nhan_vien", async (nv, kho) => {
     const ngay = ngayVN();
-    const [tatCaPhieu, ngayCa, vatTu, bc] = await Promise.all([
+    const [tatCaPhieu, ngayCa, vatTu, bc, lich] = await Promise.all([
       kho.layPhieuTheoNgay(ngay),
       kho.layNgay(ngay),
       kho.layVatTu(),
       boiCanhNguoi(kho, nv),
+      kho.layLichTruc(ngay, ngay),
     ]);
     const phieu = locPhieuChoNguoiXem(tatCaPhieu, bc.nguoi, bc.idThu);
-    const { lich, theGioi, boiCanh } = await quyenHomNay(kho, bc, ngay, tatCaPhieu);
+    const { theGioi, boiCanh } = await quyenHomNay(kho, bc, ngay, tatCaPhieu);
     const dsTien = await kho.layTienNhieuPhieu(phieu.map((p) => p.id));
     const tien: Record<string, CaTien> = {};
     for (const t of dsTien) tien[t.phieu_id] = t;
@@ -344,8 +352,10 @@ export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<Hom
       if (p.huy_boi) idNguoi.add(p.huy_boi);
     }
     const lichTruc: HomNayCa["lichTruc"] = { mo_ca: [], ket_ca: [] };
+    const lichGhiChu: HomNayCa["lichGhiChu"] = { mo_ca: "", ket_ca: "" };
     for (const l of lich) {
       if (!lichTruc[l.vai].includes(l.nhan_vien_id)) lichTruc[l.vai].push(l.nhan_vien_id);
+      if (l.ghi_chu && !lichGhiChu[l.vai]) lichGhiChu[l.vai] = l.ghi_chu;
       idNguoi.add(l.nhan_vien_id);
     }
     const tenNguoi: Record<string, string> = {};
@@ -367,13 +377,14 @@ export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<Hom
       vatTu,
       idThu: thayDuLieuThu(bc.nguoi) ? [...bc.idThu] : [],
       lichTruc,
+      lichGhiChu,
       dangTrongCa: nguoiDangTrongCa(theGioi),
       quyen: {
         mo_ca: quyenTheoCa("mo_ca", bc.nguoi, boiCanh),
         giao_ca: quyenTheoCa("giao_ca", bc.nguoi, boiCanh),
         ket_ca: quyenTheoCa("ket_ca", bc.nguoi, boiCanh),
       },
-      quyenNhan: quyenNhanCa({ nguoi_lap: "" }, bc.nguoi, boiCanh),
+      quyenNhan: quyenNhanCa({ nguoi_lap: "" }, bc.nguoi),
     });
   });
 }
@@ -443,7 +454,7 @@ export async function actionTaoPhieu(
       if (cu.nguoi_lap !== nv.id && nv.vaiTro !== "quan_tri")
         return loi("khong_quyen", "Chỉ người lập phiếu cũ được lập phiếu thay");
     } else {
-      // #206: quyền theo ca (lịch trực, người đang trong ca). Phiếu thay phiếu cũ có luật riêng ở trên.
+      // #206/#207: quyền theo người đang trong ca (lịch không cấp quyền). Phiếu thay phiếu cũ có luật riêng ở trên.
       const bc = await boiCanhNguoi(kho, nv);
       const q = quyenTheoCa(loai, bc.nguoi, (await quyenHomNay(kho, bc, ngayVN())).boiCanh);
       if (!q.duoc) return loi("khong_quyen", q.lyDo ?? "Bạn không phụ trách ca này");
@@ -612,8 +623,8 @@ async function nhanPhieu(
     if (p.loai !== "giao_ca" || p.trang_thai !== "cho_nhan")
       throw new LoiNhap("Phiếu không ở trạng thái chờ nhận");
     if (!cungTheGioi(bc, p)) return loi("khong_quyen", "Tài khoản thử không nhận ca thật");
-    // #206: khác người giao; có lịch kết ca thì phải trong lịch (hoặc quản trị)
-    const q = quyenNhanCa(p, bc.nguoi, { lich: await kho.layLichTruc(p.ngay, p.ngay), ten: bc.ten });
+    // #207: nhận ca = bất kỳ nhân viên nào khác người giao (lịch không cấp quyền)
+    const q = quyenNhanCa(p, bc.nguoi);
     if (!q.duoc) return loi("khong_quyen", q.lyDo ?? "Bạn không phụ trách ca này");
     const moi = await kho.capNhatPhieu(
       p.id,
@@ -810,6 +821,12 @@ function noiDungCua<B extends BangDong>(dong: DongTheoBang[B]): NoiDungDong<B> {
   return o as NoiDungDong<B>;
 }
 
+/** Phiếu gắn với dòng đếm (chỉ bảng đếm hàng có `phieu_id`). */
+function phieuCuaNoiDung(nd: unknown): string | null {
+  const id = (nd as { phieu_id?: unknown }).phieu_id;
+  return typeof id === "string" && id ? id : null;
+}
+
 function kiemBang(bang: unknown): BangDong {
   return trongDs(bang, BANG_DONG, "Bảng");
 }
@@ -820,6 +837,130 @@ function kiemId(id: unknown): number {
   return id;
 }
 
+// ===================== Tồn hàng (#207) =====================
+
+/** Dòng dùng để tính tồn theo thế giới người gọi: tài khoản thử → dòng thử; còn lại → dòng thật
+ * (quản trị bật "Tính cả dữ liệu thử" thì lấy hết). */
+function dongTinhTon<T extends { nguoi: string }>(ds: readonly T[], bc: BoiCanhNguoi, kemThu = false): T[] {
+  if (bc.nguoi.laThu) return ds.filter((d) => bc.idThu.has(d.nguoi));
+  if (kemThu && bc.nguoi.laQuanTri) return [...ds];
+  return ds.filter((d) => !bc.idThu.has(d.nguoi));
+}
+
+async function tinhTon(kho: KhoCa, bc: BoiCanhNguoi, kemThu = false, boDongId?: { bang: BangDong; id: number }) {
+  const [dem, xuatNhap, loiHang] = await Promise.all([
+    kho.layDongTatCa("ca_dem_hang"),
+    kho.layDongTatCa("ca_xuat_nhap_kho"),
+    kho.layDongTatCa("ca_hang_loi"),
+  ]);
+  const bo = <T extends { id: number }>(b: BangDong, ds: T[]) =>
+    boDongId && boDongId.bang === b ? ds.filter((d) => d.id !== boDongId.id) : ds;
+  return tonHang({
+    dem: dongTinhTon(bo("ca_dem_hang", dem), bc, kemThu),
+    xuatNhap: dongTinhTon(bo("ca_xuat_nhap_kho", xuatNhap), bc, kemThu),
+    loi: dongTinhTon(bo("ca_hang_loi", loiHang), bc, kemThu),
+  });
+}
+
+/**
+ * #207: chỉ người đang trong ca (hoặc quản trị) được ghi vào tồn hàng. Ngoại lệ: dòng đếm gắn
+ * phiếu do chính người gọi lập và phiếu còn sửa được (vd bước 02 Mở ca, lúc ca chưa bắt đầu).
+ */
+async function kiemQuyenTon(
+  kho: KhoCa,
+  nv: NhanVienDaXacThuc,
+  bc: BoiCanhNguoi,
+  phieuId: string | null | undefined,
+): Promise<{ ok: false; ma: MaLoiCa; loi: string } | null> {
+  if (bc.nguoi.laQuanTri) return null;
+  if (phieuId) {
+    const p = await kho.layPhieu(phieuId);
+    if (p && p.nguoi_lap === nv.id && phieuConSuaNoiDung(p) && cungTheGioi(bc, p)) return null;
+  }
+  const { theGioi } = await quyenHomNay(kho, bc, ngayVN());
+  const q = quyenSuaTonHang(bc.nguoi, theGioi);
+  return q.duoc ? null : loi("khong_quyen", q.lyDo ?? CAU_CHI_NGUOI_TRONG_CA);
+}
+
+const CAU_RA_KE_VUOT_KHO = "Lấy ra kệ nhiều hơn số trong Kho: hãy ghi chú lý do";
+
+/** Lấy ra kệ > Kho thì bắt ghi chú (mục 4). `boDong`: dòng cũ đang được thay. */
+async function kiemRaKe<B extends BangDong>(
+  kho: KhoCa,
+  bc: BoiCanhNguoi,
+  bang: B,
+  nd: NoiDungDong<B>,
+  boDong?: number,
+): Promise<void> {
+  if (bang !== "ca_xuat_nhap_kho") return;
+  const x = nd as NoiDungDong<"ca_xuat_nhap_kho">;
+  if (x.chieu !== "ra_ke" || x.ghi_chu) return;
+  const ton = await tinhTon(kho, bc, false, boDong ? { bang, id: boDong } : undefined);
+  if (raKeVuotKho(x.so_luong, tonCua(ton, x.san_pham_id).kho)) throw new LoiNhap(CAU_RA_KE_VUOT_KHO);
+}
+
+export interface TonHangCa {
+  ngay: string;
+  /** Tồn mọi sản phẩm có dòng, theo thế giới người xem. */
+  ton: TonHangSp[];
+  dangTrongCa: { id: string | null; daKetCa: boolean };
+  /** Quyền sửa (đếm, ra kệ, nhận hàng, hàng lỗi) của người xem. */
+  quyen: QuyenCa;
+  /** Tên người đang trong ca + người ghi gần nhất, khóa = id. */
+  tenNguoi: Record<string, string>;
+  /** Quản trị: có dòng của tài khoản thử để bật "Tính cả dữ liệu thử". */
+  coDuLieuThu: boolean;
+  kemThu: boolean;
+}
+
+/** Màn Tồn hàng: mọi nhân viên xem; chỉ người đang trong ca / quản trị sửa (#207). */
+export async function actionTonHang(
+  token: string | null,
+  kemThu = false,
+): Promise<KetQuaCa<TonHangCa>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const ngay = ngayVN();
+    const bc = await boiCanhNguoi(kho, nv);
+    const kem = kemThu === true && bc.nguoi.laQuanTri;
+    const [ton, { theGioi }, demTatCa] = await Promise.all([
+      tinhTon(kho, bc, kem),
+      quyenHomNay(kho, bc, ngay),
+      bc.nguoi.laQuanTri ? kho.layDongTatCa("ca_dem_hang") : Promise.resolve([]),
+    ]);
+    const dangTrongCa = nguoiDangTrongCa(theGioi);
+    const ds = [...ton.values()];
+    const tenNguoi: Record<string, string> = {};
+    const them = (id: string | null | undefined) => {
+      if (id) tenNguoi[id] = bc.ten[id] ?? "Nhân viên";
+    };
+    them(dangTrongCa.id);
+    for (const t of ds) {
+      them(t.capNhat?.nguoi);
+      them(t.demQuay?.nguoi);
+      them(t.demKho?.nguoi);
+    }
+    let coDuLieuThu = false;
+    if (bc.nguoi.laQuanTri && bc.idThu.size > 0) {
+      const [xn, lh] = await Promise.all([
+        kho.layDongTatCa("ca_xuat_nhap_kho"),
+        kho.layDongTatCa("ca_hang_loi"),
+      ]);
+      coDuLieuThu = [...demTatCa, ...xn, ...lh].some((d) => bc.idThu.has(d.nguoi));
+    }
+    return xong({
+      ngay,
+      ton: ds,
+      dangTrongCa,
+      quyen: quyenSuaTonHang(bc.nguoi, theGioi),
+      tenNguoi,
+      coDuLieuThu,
+      kemThu: kem,
+    });
+  });
+}
+
+// ===================== Ghi dòng =====================
+
 /** Thêm 1 dòng (đếm hàng / xuất nhập kho / hàng lỗi). Người và giờ lấy ở server. */
 export async function actionThemDong<B extends BangDong>(
   token: string | null,
@@ -829,6 +970,10 @@ export async function actionThemDong<B extends BangDong>(
   return chay(token, "nhan_vien", async (nv, kho) => {
     const b = kiemBang(bang) as B;
     const nd = await docNoiDung(kho, nv, b, vao);
+    const bc = await boiCanhNguoi(kho, nv);
+    const cam = await kiemQuyenTon(kho, nv, bc, phieuCuaNoiDung(nd));
+    if (cam) return cam;
+    await kiemRaKe(kho, bc, b, nd);
     const dong = await kho.themDong(b, {
       ...nd,
       ngay: ngayVN(),
@@ -852,6 +997,10 @@ export async function actionSuaDong<B extends BangDong>(
     if (!cu) return loi("khong_tim_thay", "Không tìm thấy dòng");
     if (cu.nguoi !== nv.id) return loi("khong_quyen", "Chỉ người nhập được sửa dòng này");
     const nd = await docNoiDung(kho, nv, b, sua, noiDungCua<B>(cu));
+    const bc = await boiCanhNguoi(kho, nv);
+    const cam = await kiemQuyenTon(kho, nv, bc, phieuCuaNoiDung(nd));
+    if (cam) return cam;
+    await kiemRaKe(kho, bc, b, nd, cu.id);
     return xong(await kho.suaDong(b, cu.id, nd as Partial<DongTheoBang[B]>));
   });
 }
@@ -872,6 +1021,10 @@ export async function actionNhapLanMoi<B extends BangDong>(
       return loi("khong_quyen", "Chỉ người nhập dòng cũ được nhập lần mới");
     if (await kho.coDongThayCho(b, cu.id)) throw new LoiNhap("Dòng này đã có bản mới hơn");
     const nd = await docNoiDung(kho, nv, b, vao);
+    const bc = await boiCanhNguoi(kho, nv);
+    const cam = await kiemQuyenTon(kho, nv, bc, phieuCuaNoiDung(nd));
+    if (cam) return cam;
+    await kiemRaKe(kho, bc, b, nd, cu.id);
     const dong = await kho.themDong(b, {
       ...nd,
       ngay: ngayVN(),
