@@ -11,8 +11,11 @@ import { layAdmin, choPhepKhoTam } from "@/lib/supabase/admin";
 import { layDanhSachDonGiuHangHomNay } from "@/lib/giu-hang/kho-giu-hang";
 import { SAN_PHAM } from "@/lib/data";
 import { MS_DUOC_SUA, chenhLechKet } from "./tinh";
+import { laQuanTriSua } from "./quan-tri-sua";
 import type {
   BangDong,
+  CaBinhLuan,
+  CaNhatKy,
   CaLichTruc,
   CaMucChecklist,
   CaNgay,
@@ -69,6 +72,9 @@ export type SuaPhieu = Partial<
     | "nguoi_lap"
     | "huy_boi"
     | "ly_do_huy"
+    /** #212: server đặt sau khi kiểm vai trò quản trị (bỏ khoá 15 phút). */
+    | "quan_tri_sua_boi"
+    | "quan_tri_sua_luc"
   >
 >;
 
@@ -115,6 +121,12 @@ export interface KhoCa {
   luuLichTruc(ngay: string[], lich: CaLichTruc[], nguoi: string): Promise<void>;
   /** URL ký hạn để xem ảnh CŨ trong bucket `ca-anh` (ảnh mới lưu Drive, #205); không có thì null. */
   urlAnh(duongDan: string, giay: number): Promise<string | null>;
+  /** Bình luận của các phiếu (#212), theo giờ. */
+  layBinhLuan(phieuIds: string[]): Promise<CaBinhLuan[]>;
+  /** Thêm bình luận (không có sửa / xoá). */
+  themBinhLuan(b: Pick<CaBinhLuan, "phieu_id" | "nguoi" | "noi_dung">): Promise<CaBinhLuan>;
+  /** Nhật ký thay đổi phiếu + tiền của 1 phiếu (`ca_nhat_ky`), theo giờ. */
+  layNhatKyPhieu(phieuId: string): Promise<CaNhatKy[]>;
 }
 
 export const BUCKET_ANH = "ca-anh";
@@ -361,6 +373,36 @@ export class KhoCaSupabase implements KhoCa {
     if (error) return null;
     return data?.signedUrl ?? null;
   }
+
+  async layBinhLuan(phieuIds: string[]) {
+    if (phieuIds.length === 0) return [];
+    const { data, error } = await this.db
+      .from("ca_binh_luan")
+      .select("*")
+      .in("phieu_id", phieuIds)
+      .order("luc", { ascending: true })
+      .limit(2000);
+    nem(error);
+    return (data ?? []) as CaBinhLuan[];
+  }
+
+  async themBinhLuan(b: Pick<CaBinhLuan, "phieu_id" | "nguoi" | "noi_dung">) {
+    const { data, error } = await this.db.from("ca_binh_luan").insert(b).select("*").single();
+    nem(error);
+    return data as CaBinhLuan;
+  }
+
+  async layNhatKyPhieu(phieuId: string) {
+    const { data, error } = await this.db
+      .from("ca_nhat_ky")
+      .select("*")
+      .in("bang", ["ca_phieu", "ca_tien"])
+      .eq("ban_ghi_id", phieuId)
+      .order("luc", { ascending: true })
+      .limit(500);
+    nem(error);
+    return (data ?? []) as CaNhatKy[];
+  }
 }
 
 // ===================== Kho tạm (dev/e2e) =====================
@@ -434,6 +476,9 @@ interface KhoTamDuLieu {
   lich: CaLichTruc[];
   /** Id tài khoản dev đang đóng vai "tài khoản thử" (`la_tai_khoan_thu`). */
   taiKhoanThu: Set<string>;
+  binhLuan: CaBinhLuan[];
+  /** Nhật ký (chỉ phiếu, tiền, bình luận) như trigger private.ca_ghi_nhat_ky. */
+  nhatKy: CaNhatKy[];
 }
 
 declare global {
@@ -463,6 +508,8 @@ function taoDuLieuTam(): KhoTamDuLieu {
     anh: new Map(),
     lich: [],
     taiKhoanThu: new Set(),
+    binhLuan: [],
+    nhatKy: [],
   };
 }
 
@@ -496,6 +543,30 @@ export function datTaiKhoanThuTam(ids: string[], khoang?: string): void {
 }
 
 const banSao = <T>(x: T): T => structuredClone(x);
+
+/** Quản trị trong kho tạm (giống `nhan_vien.vai_tro = 'quan_tri'`). */
+const laQuanTriTam = (id: string) => NHAN_VIEN_DEV.some((nv) => nv.id === id && nv.vai_tro === "quan_tri");
+
+/** Ghi nhật ký như private.ca_ghi_nhat_ky (người: người sửa quản trị / người lập / người dòng). */
+function ghiNhatKy(
+  kho: KhoTamDuLieu,
+  bang: string,
+  banGhiId: string,
+  cu: object | null,
+  moi: object,
+  nguoi: string | null,
+): void {
+  kho.nhatKy.push({
+    id: kho.soTiep++,
+    bang,
+    ban_ghi_id: banGhiId,
+    hanh_dong: cu ? "UPDATE" : "INSERT",
+    nguoi,
+    luc: new Date().toISOString(),
+    cu: cu ? (banSao(cu) as Record<string, unknown>) : null,
+    moi: banSao(moi) as Record<string, unknown>,
+  });
+}
 
 function quaMoc(moc: string | null): boolean {
   return moc !== null && new Date(moc).getTime() < Date.now() - MS_DUOC_SUA;
@@ -593,6 +664,8 @@ export class KhoCaTam implements KhoCa {
       tao_luc: bay,
       huy_boi: null,
       ly_do_huy: null,
+      quan_tri_sua_boi: null,
+      quan_tri_sua_luc: null,
     };
     kho.phieu.push(moi);
     return banSao(moi);
@@ -605,24 +678,26 @@ export class KhoCaTam implements KhoCa {
     const cu = kho.phieu[i];
     if (khiTrangThai && cu.trang_thai !== khiTrangThai) return null;
     const moi: CaPhieu = { ...cu, ...banSao(sua) };
+    const luu = () => {
+      kiemRangBuocPhieu(moi);
+      kho.phieu[i] = moi;
+      ghiNhatKy(kho, "ca_phieu", id, cu, moi, moi.quan_tri_sua_boi ?? moi.nguoi_lap);
+      return banSao(moi);
+    };
     // private.ca_khoa_phieu (bản 20261209130000)
+    if (laQuanTriSua(moi.quan_tri_sua_boi, moi.quan_tri_sua_luc, cu.quan_tri_sua_luc, laQuanTriTam))
+      return luu();
     if (moi.nguoi_lap !== cu.nguoi_lap && cu.trang_thai !== "nhap")
       throw new LoiKhoCa("CA_KHONG_DOI_DUOC: chỉ chuyển người lập khi phiếu còn nháp", "P0001");
     if (cu.trang_thai === "huy") throw new LoiKhoCa("CA_KHONG_DOI_DUOC: phiếu đã huỷ", "P0001");
-    if (cu.trang_thai === "nhap" && moi.trang_thai === "huy") {
-      kiemRangBuocPhieu(moi);
-      kho.phieu[i] = moi;
-      return banSao(moi);
-    }
+    if (cu.trang_thai === "nhap" && moi.trang_thai === "huy") return luu();
     const laNhanCa =
       cu.trang_thai === "cho_nhan" &&
       (moi.trang_thai === "xong" || moi.trang_thai === "bao_lech") &&
       boCot(moi, COT_NHAN_CA) === boCot(cu, COT_NHAN_CA);
     if (!laNhanCa && quaMoc(mocKhoaPhieu(cu)))
       throw new LoiKhoCa(`CA_QUA_15_PHUT: phiếu ${id} đã khóa, hãy lập phiếu mới (thay_cho)`, "P0001");
-    kiemRangBuocPhieu(moi);
-    kho.phieu[i] = moi;
-    return banSao(moi);
+    return luu();
   }
 
   async layTien(phieuId: string) {
@@ -634,19 +709,25 @@ export class KhoCaTam implements KhoCa {
     const kho = duLieuTam(this.khoang);
     const p = kho.phieu.find((x) => x.id === tien.phieu_id);
     if (!p) throw new LoiKhoCa("Phiếu không tồn tại", "23503");
-    // private.ca_khoa_tien
-    if (quaMoc(mocKhoaPhieu(p)))
+    // private.ca_khoa_tien (bản 20261209130000: quản trị sửa thì bỏ khoá)
+    const cu = kho.tien.get(tien.phieu_id) ?? null;
+    const quanTri = laQuanTriSua(tien.quan_tri_sua_boi, tien.quan_tri_sua_luc, cu?.quan_tri_sua_luc, laQuanTriTam);
+    if (!quanTri && quaMoc(mocKhoaPhieu(p)))
       throw new LoiKhoCa(`CA_QUA_15_PHUT: tiền của phiếu ${p.id} đã khóa`, "P0001");
     if (tien.bill_huy > 0 && !(tien.ly_do_bill_huy ?? "").trim())
       throw new LoiKhoCa("ca_tien_check: hủy bill cần lý do", "23514");
     const ghi = tienDeGhi(tien);
+    // Upsert không gửi cột dấu quản trị thì giữ giá trị cũ (như PostgREST)
     const moi: CaTien = {
+      quan_tri_sua_boi: cu?.quan_tri_sua_boi ?? null,
+      quan_tri_sua_luc: cu?.quan_tri_sua_luc ?? null,
       ...ghi,
       menh_gia: banSao(ghi.menh_gia ?? {}),
       chenh_lech: chenhLechKet(ghi),
       cap_nhat_luc: new Date().toISOString(),
     };
     kho.tien.set(tien.phieu_id, moi);
+    ghiNhatKy(kho, "ca_tien", tien.phieu_id, cu, moi, moi.quan_tri_sua_boi ?? p.nguoi_lap);
     return banSao(moi);
   }
 
@@ -781,6 +862,28 @@ export class KhoCaTam implements KhoCa {
 
   async urlAnh(duongDan: string) {
     return duLieuTam(this.khoang).anh.get(duongDan) ?? null;
+  }
+
+  async layBinhLuan(phieuIds: string[]) {
+    return banSao(duLieuTam(this.khoang).binhLuan.filter((b) => phieuIds.includes(b.phieu_id)));
+  }
+
+  async themBinhLuan(b: Pick<CaBinhLuan, "phieu_id" | "nguoi" | "noi_dung">) {
+    const kho = duLieuTam(this.khoang);
+    if (!kho.phieu.some((p) => p.id === b.phieu_id)) throw new LoiKhoCa("Phiếu không tồn tại", "23503");
+    if (!b.noi_dung.trim()) throw new LoiKhoCa("ca_binh_luan_noi_dung_check", "23514");
+    const moi: CaBinhLuan = { ...b, id: kho.soTiep++, luc: new Date().toISOString() };
+    kho.binhLuan.push(moi);
+    ghiNhatKy(kho, "ca_binh_luan", String(moi.id), null, moi, moi.nguoi);
+    return banSao(moi);
+  }
+
+  async layNhatKyPhieu(phieuId: string) {
+    return banSao(
+      duLieuTam(this.khoang).nhatKy.filter(
+        (nk) => (nk.bang === "ca_phieu" || nk.bang === "ca_tien") && nk.ban_ghi_id === phieuId,
+      ),
+    );
   }
 }
 

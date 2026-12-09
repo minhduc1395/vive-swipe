@@ -17,6 +17,13 @@ import {
   phieuConSua,
   phutGiay,
 } from "@/lib/ca/hien-thi";
+import {
+  coBinhLuanChuaXem,
+  giaTriNgan,
+  gioNgayVN,
+  khoaDaXemBinhLuan,
+  quanTriSuaDuoc,
+} from "@/lib/ca/quan-tri-sua";
 import type {
   CaMucChecklist,
   CaPhieu,
@@ -28,6 +35,7 @@ import type {
 } from "@/lib/ca/types";
 import {
   actionBaoLech,
+  actionBinhLuanPhieu,
   actionGiaoCa,
   actionHoanTatPhieu,
   actionHuyPhieuNhap,
@@ -35,10 +43,15 @@ import {
   actionLuuTien,
   actionMucChecklist,
   actionNhanCa,
+  actionNhatKyQuanTriSua,
+  actionQuanTriSuaPhieu,
   actionTaiAnhCa,
+  actionThemBinhLuan,
   actionTiepNhanPhieu,
+  type BinhLuanPhieu,
   type HomNayCa,
   type KetQuaCa,
+  type NhatKyQuanTriSua,
 } from "./actions";
 import { Chip, ChipThu } from "./HomNay";
 import { DongTong, Khoi, OChu, OSo } from "./ONhap";
@@ -96,6 +109,170 @@ const LOP_NUT_CHINH =
   "min-h-[52px] px-7 rounded-full bg-den text-trang text-[16px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
 const LOP_NUT_PHU =
   "min-h-[48px] px-6 rounded-full bg-trang border border-vien text-den text-[15px] font-semibold cursor-pointer disabled:opacity-50";
+
+/** Nhật ký các lần quản trị sửa (cũ → mới), tải khi bấm. */
+function NhatKyQuanTri({ phieuId }: { phieuId: string }) {
+  const [nk, setNk] = useState<NhatKyQuanTriSua | null>(null);
+  const [loi, setLoi] = useState<string | null>(null);
+  useEffect(() => {
+    let huy = false;
+    (async () => {
+      const kq = await actionNhatKyQuanTriSua(await layTokenNhanVien(), phieuId);
+      if (huy) return;
+      if (kq.ok) setNk(kq.data);
+      else setLoi(kq.loi);
+    })();
+    return () => {
+      huy = true;
+    };
+  }, [phieuId]);
+  if (loi) return <p className="m-0 text-[14px] text-loi">{loi}</p>;
+  if (!nk) return <p className="m-0 text-[14px] text-xam">Đang tải…</p>;
+  if (nk.lan.length === 0) return <p className="m-0 text-[14px] text-xam">Chưa có thay đổi.</p>;
+  return (
+    <ol aria-label="Nhật ký quản trị sửa" className="m-0 p-0 list-none flex flex-col gap-2">
+      {nk.lan.map((l, i) => (
+        <li key={`${l.luc}-${l.bang}-${i}`} className="rounded-[12px] bg-trang px-3 py-2 text-[14px]">
+          <div className="font-medium">
+            {gioNgayVN(l.luc)} · {l.boi ? (nk.tenNguoi[l.boi] ?? "Quản trị") : "Quản trị"}
+          </div>
+          <ul className="m-0 pl-4">
+            {l.thayDoi.map((d) => (
+              <li key={d.cot} className="break-words">
+                {d.ten}: <span className="text-xam line-through">{giaTriNgan(d.cu)}</span> →{" "}
+                <span className="font-semibold">{giaTriNgan(d.moi)}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Khối "Bình luận" cuối phiếu (#212): theo thời gian, tên + giờ. Quản trị viết; người lập / nhận
+ * trả lời khi đã có bình luận quản trị; người khác chỉ xem. Không sửa / xoá.
+ * Người lập / nhận xem khối này thì ghi mốc "đã xem" ở máy (chấm đỏ).
+ */
+function KhoiBinhLuan({ phieu, toiId }: { phieu: CaPhieu; toiId: string }) {
+  const [bl, setBl] = useState<BinhLuanPhieu | null>(null);
+  const [moi, setMoi] = useState(false);
+  const [noiDung, setNoiDung] = useState("");
+  const [dangGui, setDangGui] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  const cuaToi = phieu.nguoi_lap === toiId || phieu.nguoi_nhan === toiId;
+
+  const nhan = (data: BinhLuanPhieu, danhDauMoi: boolean) => {
+    setBl(data);
+    if (!cuaToi) return;
+    let moc: string | null = null;
+    for (const b of data.binhLuan)
+      if (data.nguoi[b.nguoi]?.quanTri && (!moc || Date.parse(b.luc) > Date.parse(moc))) moc = b.luc;
+    if (!moc) return;
+    try {
+      const khoa = khoaDaXemBinhLuan(toiId, phieu.id);
+      if (danhDauMoi) setMoi(coBinhLuanChuaXem(moc, window.localStorage.getItem(khoa)));
+      window.localStorage.setItem(khoa, moc);
+    } catch {
+      /* máy chặn localStorage: bỏ qua */
+    }
+  };
+
+  useEffect(() => {
+    let huy = false;
+    (async () => {
+      const kq = await actionBinhLuanPhieu(await layTokenNhanVien(), phieu.id);
+      if (huy) return;
+      if (kq.ok) nhan(kq.data, true);
+      else setLoi(kq.loi);
+    })();
+    return () => {
+      huy = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phieu.id]);
+
+  const gui = async () => {
+    if (dangGui || !noiDung.trim()) return;
+    setDangGui(true);
+    setLoi(null);
+    try {
+      const kq = await actionThemBinhLuan(await layTokenNhanVien(), phieu.id, noiDung);
+      if (!kq.ok) return setLoi(kq.loi);
+      setNoiDung("");
+      setMoi(false);
+      nhan(kq.data, false);
+    } finally {
+      setDangGui(false);
+    }
+  };
+
+  return (
+    <section aria-label="Bình luận" data-binh-luan className="rounded-[20px] bg-kem p-4 md:p-5 flex flex-col gap-3">
+      <h2 className="m-0 flex items-center gap-2 text-[17px] font-semibold">
+        Bình luận
+        {moi && (
+          <span data-binh-luan-moi className="inline-flex items-center gap-1 text-[13px] font-semibold text-loi">
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-loi" />
+            Mới
+          </span>
+        )}
+      </h2>
+      {!bl ? (
+        loi ? null : <p className="m-0 text-[14px] text-xam">Đang tải…</p>
+      ) : bl.binhLuan.length === 0 ? (
+        <p className="m-0 text-[14px] text-xam">Chưa có bình luận.</p>
+      ) : (
+        <ol className="m-0 p-0 list-none flex flex-col gap-2">
+          {bl.binhLuan.map((b) => {
+            const ng = bl.nguoi[b.nguoi];
+            return (
+              <li
+                key={b.id}
+                data-quan-tri={ng?.quanTri ? "" : undefined}
+                className={`rounded-[14px] px-3 py-2 ${ng?.quanTri ? "bg-trang border border-soi" : "bg-trang"}`}
+              >
+                <div className="text-[13px] text-xam">
+                  <span className="font-semibold text-den">{ng?.ten ?? "Nhân viên"}</span>
+                  {ng?.quanTri && " · Quản trị"} · {gioNgayVN(b.luc)}
+                </div>
+                <p className="m-0 text-[15px] whitespace-pre-wrap break-words">{b.noi_dung}</p>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {bl?.duocViet && (
+        <div className="flex flex-col gap-2">
+          <OChu
+            id={`binh-luan-${phieu.id.slice(0, 8)}`}
+            nhan={bl.binhLuan.length > 0 && cuaToi ? "Trả lời" : "Viết bình luận"}
+            nhieuDong
+            giaTri={noiDung}
+            onDoi={setNoiDung}
+          />
+          <button
+            type="button"
+            onClick={gui}
+            disabled={dangGui || !noiDung.trim()}
+            className={`${LOP_NUT_PHU} self-start`}
+          >
+            {dangGui ? "Đang gửi…" : "Gửi bình luận"}
+          </button>
+        </div>
+      )}
+      {bl && !bl.duocViet && bl.binhLuan.length > 0 && (
+        <p className="m-0 text-[13px] text-xam">{bl.lyDo ?? "Bạn chỉ xem bình luận."}</p>
+      )}
+      {loi && (
+        <p role="alert" className="m-0 text-[14px] text-loi">
+          {loi}
+        </p>
+      )}
+    </section>
+  );
+}
 
 interface Props {
   phieu: CaPhieu;
@@ -163,7 +340,14 @@ export function PhieuCa({
   const [, setNhip] = useState(0);
   const [moHuy, setMoHuy] = useState(false);
   const [lyDoHuy, setLyDoHuy] = useState("");
+  // #212: quản trị mở chế độ sửa cho mọi phiếu (trừ huỷ), kể cả đã khoá
+  const [cheDoQT, setCheDoQT] = useState(false);
+  const [xacNhanQT, setXacNhanQT] = useState(false);
+  const [moNhatKy, setMoNhatKy] = useState(false);
+  const [ttQT, setTtQT] = useState<"xong" | "bao_lech">(phieu.trang_thai === "bao_lech" ? "bao_lech" : "xong");
+  const [lyDoQT, setLyDoQT] = useState(phieu.ly_do_lech ?? "");
   const conSua = phieuConSua(phieu, hn.toi.id);
+  const duocSua = conSua || cheDoQT;
   const moc = cuaToi ? mocDongHo(phieu) : null;
 
   const [muc, setMuc] = useState<CaMucChecklist[] | null>(null);
@@ -439,6 +623,59 @@ export function PhieuCa({
       setDangGui(false);
     }
   };
+  const nhanDaXong = phieu.loai === "giao_ca" && (phieu.trang_thai === "xong" || phieu.trang_thai === "bao_lech");
+  const duocMoQT = laQuanTri && !conSua && quanTriSuaDuoc(phieu);
+
+  const thoiQT = () => {
+    setCheDoQT(false);
+    setXacNhanQT(false);
+    setChecklist(phieu.checklist);
+    setVatTu(chuanHoaVatTu(phieu.vat_tu));
+    setGhiChu(phieu.ghi_chu ?? "");
+    setTien(tienTuKho(hn.tien[phieu.id]));
+    setTtQT(phieu.trang_thai === "bao_lech" ? "bao_lech" : "xong");
+    setLyDoQT(phieu.ly_do_lech ?? "");
+    setLoi(null);
+  };
+
+  const luuQT = async () => {
+    if (dangGui) return;
+    setLoi(null);
+    setBaoXong(null);
+    if (nhanDaXong && ttQT === "bao_lech" && !lyDoQT.trim()) {
+      setXacNhanQT(false);
+      return setLoi("Có sai sót cần ghi chú");
+    }
+    setDangGui(true);
+    try {
+      const kq = await actionQuanTriSuaPhieu(await layTokenNhanVien(), phieu.id, {
+        checklist,
+        vat_tu: vatTu,
+        ghi_chu: ghiChu,
+        ...(nhanDaXong && { trang_thai: ttQT, ly_do_lech: lyDoQT }),
+        tien: coTien
+          ? {
+              tien_mat_pos: tien.tien_mat_pos,
+              the_pos: tien.the_pos,
+              chuyen_khoan_pos: tien.chuyen_khoan_pos,
+              vi_khac_pos: tien.vi_khac_pos,
+              hoan_tien_pos: tien.hoan_tien_pos,
+              hoan_tien_mat: tien.hoan_tien_mat,
+              tien_mat_thuc: tien.tien_mat_thuc,
+              hoa_don_do: tien.hoa_don_do,
+            }
+          : { quy_dau: tien.quy_dau },
+      });
+      setXacNhanQT(false);
+      if (!kq.ok) return setLoi(kq.loi);
+      setCheDoQT(false);
+      await onDoi();
+      setBaoXong("Đã lưu sửa của quản trị.");
+    } finally {
+      setDangGui(false);
+    }
+  };
+
   const p = phieu.id.slice(0, 8);
   // #207: đếm quầy không bắt buộc đủ để hoàn tất, nhưng cảnh báo khi chưa xác nhận hết
   const demDu = tienDoDem !== undefined && tienDoDem.xong > 0 && tienDoDem.xong >= tienDoDem.tong;
@@ -530,7 +767,7 @@ export function PhieuCa({
                   </span>
                   <label
                     htmlFor={id}
-                    className={`${LOP_NUT_PHU} inline-flex items-center ${!conSua || dangTaiAnh !== null ? "opacity-50" : ""}`}
+                    className={`${LOP_NUT_PHU} inline-flex items-center ${!duocSua || dangTaiAnh !== null ? "opacity-50" : ""}`}
                   >
                     {dangTaiAnh === m.id ? "Đang tải…" : daCo ? "Chụp lại" : "Chụp ảnh"}
                   </label>
@@ -725,8 +962,38 @@ export function PhieuCa({
             {!ghiDuoc ? "Phiếu chỉ xem." : (hn.quyenNhan.lyDo ?? "Phiếu chỉ xem.")}
           </p>
         )}
+        {phieu.quan_tri_sua_luc && (
+          <div className="flex flex-col gap-2" data-quan-tri-sua>
+            <button
+              type="button"
+              onClick={() => setMoNhatKy((m) => !m)}
+              aria-expanded={moNhatKy}
+              className="self-start min-h-[44px] text-left text-[14px] text-den underline cursor-pointer"
+            >
+              Quản trị sửa lúc {gioNgayVN(phieu.quan_tri_sua_luc)}
+            </button>
+            {moNhatKy && <NhatKyQuanTri key={phieu.quan_tri_sua_luc} phieuId={phieu.id} />}
+          </div>
+        )}
+        {duocMoQT && !cheDoQT && (
+          <button
+            type="button"
+            onClick={() => {
+              setCheDoQT(true);
+              setBaoXong(null);
+            }}
+            className={`${LOP_NUT_PHU} self-start`}
+          >
+            Sửa (quản trị)
+          </button>
+        )}
+        {cheDoQT && (
+          <p className="m-0 rounded-[12px] bg-vang-nhat border border-soi px-3 py-2 text-[14px] font-medium" data-che-do-quan-tri>
+            Đang sửa phiếu của {ten(phieu.nguoi_lap)} (quản trị). Các ô đã mở khoá.
+          </p>
+        )}
         {moc && conSua && <DongHoSua moc={moc} onHet={() => setNhip((n) => n + 1)} />}
-        {!laNhap && cuaToi && !conSua && (
+        {!laNhap && cuaToi && !conSua && !cheDoQT && (
           <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam">
             {phieu.loai === "giao_ca" && phieu.trang_thai !== "cho_nhan"
               ? "Phiếu đã có người nhận, chỉ xem."
@@ -735,7 +1002,7 @@ export function PhieuCa({
         )}
       </header>
 
-      <fieldset disabled={!conSua || dangGui} className="m-0 p-0 border-none min-w-0 flex flex-col gap-4">
+      <fieldset disabled={!duocSua || dangGui} className="m-0 p-0 border-none min-w-0 flex flex-col gap-4">
         {phieu.loai === "mo_ca" ? (
           <>
             <KhoiBuoc so="01" tieuDe="Checklist" xong={duMuc && !loiVT}>
@@ -807,6 +1074,35 @@ export function PhieuCa({
           </div>
         )}
 
+        {cheDoQT && nhanDaXong && (
+          <Khoi tieuDe="Trạng thái nhận ca">
+            <div role="radiogroup" aria-label="Trạng thái nhận ca" className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["xong", "Đã nhận"],
+                  ["bao_lech", "Có sai sót"],
+                ] as const
+              ).map(([gt, nhan]) => (
+                <button
+                  key={gt}
+                  type="button"
+                  role="radio"
+                  aria-checked={ttQT === gt}
+                  onClick={() => setTtQT(gt)}
+                  className={`min-h-[44px] px-4 rounded-full border text-[15px] font-medium cursor-pointer ${
+                    ttQT === gt ? "bg-den border-den text-trang" : "bg-trang border-vien text-den"
+                  }`}
+                >
+                  {nhan}
+                </button>
+              ))}
+            </div>
+            {ttQT === "bao_lech" && (
+              <OChu id={`qt-lech-${p}`} nhan="Ghi chú sai sót" batBuoc nhieuDong giaTri={lyDoQT} onDoi={setLyDoQT} />
+            )}
+          </Khoi>
+        )}
+
         <Khoi tieuDe={phieu.loai === "ket_ca" ? "Ghi chú cho sáng mai" : "Ghi chú"}>
           {phieu.loai === "giao_ca" && hn.soDonGiuHangCho !== null && (
             <p className="m-0 text-[14px]">
@@ -862,6 +1158,37 @@ export function PhieuCa({
                   : `Hoàn tất ${tenPhieu.toLowerCase()}`}
           </button>
         </div>
+      )}
+
+      {cheDoQT && (
+        <section aria-label="Lưu sửa quản trị" className="flex flex-col gap-2">
+          {xacNhanQT ? (
+            <div
+              role="dialog"
+              aria-label="Xác nhận sửa phiếu"
+              className="rounded-[20px] border border-vien bg-trang p-4 flex flex-col gap-3"
+            >
+              <p className="m-0 text-[16px] font-semibold">Sửa phiếu của {ten(phieu.nguoi_lap)}?</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={luuQT} disabled={dangGui} className={LOP_NUT_CHINH}>
+                  {dangGui ? "Đang lưu…" : "Xác nhận sửa"}
+                </button>
+                <button type="button" onClick={() => setXacNhanQT(false)} disabled={dangGui} className={LOP_NUT_PHU}>
+                  Thôi
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setXacNhanQT(true)} disabled={dangGui} className={LOP_NUT_CHINH}>
+                Lưu (quản trị)
+              </button>
+              <button type="button" onClick={thoiQT} disabled={dangGui} className={LOP_NUT_PHU}>
+                Bỏ sửa
+              </button>
+            </div>
+          )}
+        </section>
       )}
 
       {duocHuy && (
@@ -1009,6 +1336,8 @@ export function PhieuCa({
           Lập phiếu mới thay phiếu này
         </button>
       )}
+
+      <KhoiBinhLuan phieu={phieu} toiId={hn.toi.id} />
     </div>
   );
 }
