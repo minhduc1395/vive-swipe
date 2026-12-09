@@ -18,7 +18,8 @@ test.describe("#146 · ảnh lỗi hiện chữ thương hiệu", () => {
 
     const the = page.locator("article", { hasText: "#21 Light Beige" }).first();
     await expect(the).toBeVisible();
-    await expect(the.locator("[data-anh-loi='1']")).toHaveText("Aprilskin");
+    // #216: /danh-muc không còn gọi ảnh /products/ không có file (không 404), hiện thẳng chữ thương hiệu
+    await expect(the.locator("span.uppercase", { hasText: "Aprilskin" }).first()).toBeVisible();
     await expect(the.locator("img")).toHaveCount(0);
   });
 
