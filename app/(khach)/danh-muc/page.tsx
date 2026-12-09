@@ -10,7 +10,8 @@ import { lopChip } from "@/components/ui/Nhan";
 import { ChonXep } from "./ChonXep";
 import { BangChiTiet } from "@/components/deck/BangChiTiet";
 import { AnhSanPhamO } from "@/components/deck/AnhSanPhamO";
-import { laySanPhamHienThi, duongDanAnh } from "@/lib/data";
+import { laySanPhamHienThi } from "@/lib/data";
+import { duongDanAnhCoThat } from "@/lib/anh";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import type { SanPham } from "@/lib/data/types";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
@@ -521,7 +522,7 @@ function DanhMucNoiDung() {
                         : "bg-oliu-nhat";
                     const ghiChuDeal = ghiChuDealTheoNgonNgu(tGhiChu, ngonNgu, sp, deals);
                     const tenSp = tenSanPham(sp, ngonNgu);
-                    const anhSrc = duongDanAnh(sp.anh, "the");
+                    const anhSrc = duongDanAnhCoThat(sp.anh, "the");
 
                     return (
                       <article

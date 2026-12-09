@@ -10,7 +10,9 @@ import { useDuLieu } from "@/lib/du-lieu-context";
 import { dinhDangGiaLanding } from "@/lib/trang-chu/dinh-dang";
 import { chuTheoNgonNgu } from "@/lib/trang-chu/ngon-ngu";
 import { duongDanAnh } from "@/lib/anh";
-import { dichDeal } from "@/lib/chien-dich/dich-den";
+import { nutChoDeal, type NutDealKetQua } from "@/lib/trang-chu/nut-deal";
+import { chuanHoaNgay } from "@/lib/deals/hien-thi";
+import { layHomNay } from "@/lib/deals/hom-nay";
 
 interface KhoiChuongTrinhProps {
   khoi: KhoiChuongTrinh;
@@ -23,6 +25,22 @@ export function maAnhCuaDeal(d: Deal): string[] {
   if (d.anh_san_pham?.length) return d.anh_san_pham;
   if (d.thanh_phan?.length) return d.thanh_phan.map((t) => t.id);
   return d.ap_dung_cho ?? [];
+}
+
+/**
+ * #216: liên kết của một deal trên landing. Deal còn chạy hôm nay → /deal?id=…;
+ * hết hạn → "Xem sản phẩm" về trang nhãn (nhãn lấy từ sản phẩm đầu tiên của deal). Cùng luật #202.
+ */
+export function nutCuaDeal(
+  d: Deal,
+  timSp: (id: string) => { thuong_hieu?: string | null } | null | undefined,
+  ngonNgu: string,
+  homNay: string = chuanHoaNgay(layHomNay())
+): NutDealKetQua {
+  const thuongHieu = maAnhCuaDeal(d)
+    .map((id) => timSp(id)?.thuong_hieu)
+    .find((n): n is string => Boolean(n?.trim()));
+  return nutChoDeal({ dealId: d.id, deal: d, thuongHieu, homNay, ngonNgu });
 }
 
 function AnhSanPham({ src, alt, className, style }: { src: string; alt: string; className?: string; style?: React.CSSProperties }) {
@@ -84,11 +102,15 @@ export function KhoiChuongTrinh({ khoi, anhRieng = {} }: KhoiChuongTrinhProps) {
               .filter((a): a is { id: string; src: string; ten: string } => a !== null)
               .slice(0, isBig ? 3 : 4);
 
+            const nut = nutCuaDeal(d, timSanPham, ngonNgu);
+
             return (
               <Link
                 key={d.id}
-                href={dichDeal(d.id)}
+                href={nut.den}
+                aria-label={`${chuTheoNgonNgu(d, "ten", ngonNgu) ?? d.ten} · ${nut.chu}`}
                 data-deal={d.id}
+                data-nut={nut.loai}
                 className={`@container relative overflow-hidden rounded-[30px] no-underline text-den shadow-[0_12px_32px_rgba(43,43,42,0.06)] hover:shadow-lg transition-all duration-300 hover:scale-[1.01] ${bgClass} ${
                   isBig ? "md:col-span-2 md:row-span-2 min-h-[340px]" : "min-h-[220px]"
                 }`}

@@ -93,3 +93,26 @@ export function anhKhoMediaTheoMa(ma: string): string | null {
   if (!goc) return null;
   return `${goc.replace(/\/$/, "")}/storage/v1/object/public/media/san-pham/${id}/the.webp${query ? `?${query}` : ""}`;
 }
+
+/**
+ * #216: ảnh tĩnh cũ `/products/<mã>.<đuôi>` thật sự có trong `public/products/`.
+ * Dữ liệu tĩnh (products.json) vẫn ghi `/products/<mã>.webp` cho mọi mã, nhưng gần như không còn file:
+ * gọi thẳng sẽ ra 404 trước khi dữ liệu kho media (Supabase) về. Thêm file vào `public/products/` thì thêm mã vào đây.
+ */
+export const ANH_PRODUCTS_CO_THAT: ReadonlySet<string> = new Set([
+  "/products/8809369850248.webp",
+  "/products/8809369850262.webp",
+  "/products/8809369850354.webp",
+  "/products/8809369850521.webp",
+]);
+
+/** Như `duongDanAnh`, nhưng trả null khi là đường dẫn tĩnh cũ `/products/...` không có file (tránh request 404). */
+export function duongDanAnhCoThat(
+  nguon: string | null | undefined,
+  co: CoAnh = "the"
+): string | null {
+  const src = duongDanAnh(nguon, co);
+  if (!src) return null;
+  if (src.startsWith("/products/") && !ANH_PRODUCTS_CO_THAT.has(src.split(/[?#]/)[0])) return null;
+  return src;
+}
