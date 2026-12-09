@@ -104,6 +104,9 @@ export interface CaPhieu {
   /** Phiếu nháp bị huỷ (#206): người huỷ + lý do ngắn (không bắt buộc). */
   huy_boi: string | null;
   ly_do_huy: string | null;
+  /** #212: quản trị sửa phiếu (server đặt sau khi kiểm vai trò; bỏ khoá 15 phút ở trigger). */
+  quan_tri_sua_boi?: string | null;
+  quan_tri_sua_luc?: string | null;
 }
 
 /** Vai trong lịch trực (ca_lich_truc.vai). */
@@ -152,6 +155,9 @@ export interface CaTien {
   hoa_don_do: string | null;
   tien_nop: number;
   quy_ban_giao: number | null;
+  /** #212: dấu quản trị sửa (như `ca_phieu`). */
+  quan_tri_sua_boi?: string | null;
+  quan_tri_sua_luc?: string | null;
   cap_nhat_luc: string;
 }
 
@@ -234,3 +240,24 @@ export type NoiDungDong<B extends BangDong> = Omit<DongTheoBang[B], CotHeThong>;
 export type SuaDong<B extends BangDong> = Partial<NoiDungDong<B>>;
 
 export type DongBatKy = CaDemHang | CaXuatNhapKho | CaHangLoi;
+
+/** ca_binh_luan (#212): bình luận phiếu, không sửa / xoá. */
+export interface CaBinhLuan {
+  id: number;
+  phieu_id: string;
+  nguoi: string;
+  noi_dung: string;
+  luc: string;
+}
+
+/** ca_nhat_ky: nhật ký thay đổi do trigger DB ghi. */
+export interface CaNhatKy {
+  id: number;
+  bang: string;
+  ban_ghi_id: string | null;
+  hanh_dong: "INSERT" | "UPDATE" | "DELETE";
+  nguoi: string | null;
+  luc: string;
+  cu: Record<string, unknown> | null;
+  moi: Record<string, unknown> | null;
+}

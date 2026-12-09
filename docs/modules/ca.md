@@ -83,3 +83,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Màn `?m=ton` (`TonHang.tsx`; `?m=dem|ra-ke|nhan|loi` mở sẵn việc): mọi staff xem; chỉ người đang trong ca / quản trị có nút Đếm quầy, Kiểm kê kho, Lấy ra kệ, Nhận hàng, Hàng lỗi. Server kiểm ở `actionThemDong/SuaDong/NhapLanMoi` (`kiemQuyenTon`); ngoại lệ: dòng đếm gắn phiếu còn sửa được do chính người gọi lập (bước 02 Mở ca).
 - Đếm quầy / Kiểm kê kho (`DemTon.tsx`): ô số điền sẵn số hiện tại, mỗi dòng Nhập → hộp xác nhận; "Đã xác nhận X/Y" (`tienDoDem`). Trong phiếu: Đếm quầy gắn `phieu_id`, thiếu thì cảnh báo vàng, không chặn. Lấy ra kệ > Kho: cảnh báo + bắt ghi chú (máy và server).
 - Lịch sử ngắn: 2026-12-09 #207 thay màn Đếm hàng bằng Tồn hàng; bỏ chip Quầy/Kho/Kiểm kê.
+
+## #212 · Quản trị sửa phiếu + bình luận (09/12)
+- `actionQuanTriSuaPhieu(token, id, { checklist?, vat_tu?, ghi_chu?, trang_thai?, ly_do_lech?, tien? })`: chỉ `quan_tri` (kiểm ở `chay`), mọi phiếu trừ `huy`; server đặt `quan_tri_sua_boi` + `quan_tri_sua_luc = now()` cùng bản cập nhật phiếu và tiền (trigger bỏ khoá 15 phút). Client không bao giờ gửi được 2 cột này (`ganTien` chỉ chép cột tiền; `TienNhap` bỏ 2 cột). Kho tạm chép luật trigger (`laQuanTriSua`, cửa sổ 2 phút).
+- Bình luận `ca_binh_luan`: `actionBinhLuanPhieu`, `actionThemBinhLuan`; quyền `quyenBinhLuan` (`lib/ca/quan-tri-sua.ts`): quản trị viết; người lập / nhận trả lời khi đã có bình luận quản trị; người khác chỉ xem. Không sửa / xoá.
+- Nhật ký: `actionNhatKyQuanTriSua` đọc `ca_nhat_ky` (bảng `ca_phieu`/`ca_tien`, `ban_ghi_id` = id phiếu), `lanQuanTriSua` lọc lần quản trị sửa (cũ → mới). `actionLayPhieuCa(token, id)` đọc phiếu mọi ngày (cho lịch sử / J4).
+- Chấm đỏ: `HomNayCa.binhLuanQuanTri` (giờ bình luận quản trị mới nhất của phiếu mình lập / nhận) so với `localStorage` `khoaDaXemBinhLuan(toi, phieu)` (`coBinhLuanChuaXem`). Khối Bình luận ghi mốc đã xem. Chưa gắn vào thẻ Hôm nay (`HomNay.tsx` ngoài phạm vi #212).
+- Lịch sử ngắn: 2026-12-10 #212 nút "Sửa (quản trị)", dòng "Quản trị sửa lúc hh:mm dd/MM" + nhật ký, khối Bình luận cuối phiếu.
