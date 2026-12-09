@@ -92,3 +92,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Lịch sử ngắn: 2026-12-10 #212 nút "Sửa (quản trị)", dòng "Quản trị sửa lúc hh:mm dd/MM" + nhật ký, khối Bình luận cuối phiếu.
 
 - 10/12: vá `private.ca_la_quan_tri_sua`: người dùng đăng nhập chỉ được ghi `quan_tri_sua_boi` là chính mình (chặn staff tự đánh dấu quản trị để vượt khoá). Server (service_role) không đổi. Migration 20261210050000.
+
+## #195 J4 · Quản lý + Lịch sử (10/12)
+- Route riêng: `/nhan-vien/ca/quan-ly` (`?tab=doanh-thu|cai-dat|ca-tre`, chỉ quản trị; staff bị chuyển về Hôm nay) và `/nhan-vien/ca/lich-su` (staff 7 ngày chỉ xem; quản trị lọc ngày/người/loại, nhật ký sửa, bình luận). `CaClient` có 2 liên kết "Lịch sử", "Quản lý".
+- Server Actions: `app/nhan-vien/ca/quan-ly/actions.ts`, `app/nhan-vien/ca/lich-su/actions.ts` (khung `chayQuanLy` ở `lib/ca/quan-ly/chay.ts`, cùng quy ước `{ ok, data }`).
+- Hàm thuần `lib/ca/quan-ly/tinh.ts`: `phieuDoanhThu` (Giao ca/Kết ca đã hoàn tất, bỏ nháp + huỷ trước rồi lấy bản mới nhất theo `thay_cho`, mặc định bỏ tài khoản thử), `congDoanhThu`, `caTre` (14 ngày, từ ngày đầu có phiếu), `gopLichSu`, `khacBiet`, `doiThuTu`, `goiYQuyDoiPos`. Excel `lib/ca/quan-ly/excel.ts` (sheet "Chi tiết" + "Theo ngày", `#,##0`).
+- Kho riêng `lib/ca/quan-ly/kho.ts` (đọc theo khoảng ngày, ghi checklist/vật tư/cấu hình SP, đọc `ca_nhat_ky`, `ca_binh_luan`). Kho tạm: checklist ghi thẳng vào kho tạm của `KhoCaTam` (phiếu mới dùng ngay); bình luận, nhật ký đọc từ kho tạm `KhoCaTam` (#212); vật tư, cấu hình SP là kho tạm riêng (vật tư sửa ở dev không hiện trong phiếu vì `KhoCaTam.layVatTu` dùng danh sách mẫu).
+- Lịch sử ngắn: 2026-12-10 #195 thêm màn Quản lý + Lịch sử.
