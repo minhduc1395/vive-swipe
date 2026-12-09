@@ -9,6 +9,8 @@ import { giayConSua } from "@/lib/ca/tinh";
 import { linkAnhDrive } from "@/lib/ca/anh";
 import { nenAnh } from "@/lib/ca/nen-anh";
 import { gioPhutVN, phutGiay } from "@/lib/ca/hien-thi";
+import { dongDeTinh } from "@/lib/ca/tai-khoan-thu";
+import { ChipThu } from "./HomNay";
 import {
   TEN_CHE_DO_DEM,
   TEN_LOAI_LOI,
@@ -108,6 +110,8 @@ interface Props {
   cheDo: CheDoNhap;
   /** Người đang đăng nhập. */
   toi: { id: string; vaiTro: string };
+  /** Id tài khoản thử (#206): dòng của họ gắn chip "THỬ"; quản trị mặc định không tính vào số tổng. */
+  idThu?: string[];
   /** Mở từ phiếu ca: dòng đếm gắn phiếu này. */
   phieuId?: string;
   /** Chỉ hiện tóm tắt "Đã nhập" (phiếu chưa bấm Bắt đầu đếm). */
@@ -120,7 +124,7 @@ interface Props {
  * Màn nhập 1 sản phẩm (BOD 08/12, dùng chung cho Đếm hàng, Lấy ra kệ, Nhận hàng, Hàng lỗi):
  * gõ nhãn → chọn sản phẩm → tự đếm, nhập số (để trống) → hộp xác nhận → mới lưu 1 dòng.
  */
-export function NhapHang({ cheDo, toi, phieuId, thuGon, onSoDaDem }: Props) {
+export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Props) {
   const bang: BangDong = cheDo.bang;
   const [noi, setNoi] = useState<CheDoNhap["noi"]>(cheDo.noi);
   const che = useMemo(() => ({ bang, noi }) as CheDoNhap, [bang, noi]);
@@ -151,12 +155,26 @@ export function NhapHang({ cheDo, toi, phieuId, thuGon, onSoDaDem }: Props) {
     void tai();
   }, [tai]);
 
+  // #206: quản trị thấy dòng thử trong danh sách; số tổng mặc định bỏ dòng thử ("Ẩn dữ liệu thử").
+  // Tài khoản thử: số tổng tính trên dòng của chính nó.
+  const [anThu, setAnThu] = useState(true);
+  const tapThu = useMemo(() => new Set(idThu ?? []), [idThu]);
+  const toiLaThu = tapThu.has(toi.id);
+  const coDongThu = toi.vaiTro === "quan_tri" && ds.some((d) => tapThu.has(d.nguoi));
+  const dsTinh = useMemo(
+    () => (toiLaThu ? ds.filter((d) => tapThu.has(d.nguoi)) : dongDeTinh(ds, tapThu, false)),
+    [ds, tapThu, toiLaThu],
+  );
   const cuaMan = useMemo(() => dongCuaMan(ds, che, phieuId), [ds, che, phieuId]);
+  const cuaManTinh = useMemo(
+    () => dongCuaMan(anThu || toiLaThu ? dsTinh : ds, che, phieuId),
+    [ds, dsTinh, anThu, toiLaThu, che, phieuId],
+  );
   const daNhap = useMemo(() => danhSachDaNhap(cuaMan), [cuaMan]);
   const cuoi = useMemo(() => lanNhapCuoi(cuaMan), [cuaMan]);
   const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [q]);
 
-  const soDaDem = useMemo(() => soSanPhamDaDem(cuaMan), [cuaMan]);
+  const soDaDem = useMemo(() => soSanPhamDaDem(cuaManTinh), [cuaManTinh]);
   useEffect(() => {
     onSoDaDem?.(soDaDem);
   }, [soDaDem, onSoDaDem]);
@@ -286,6 +304,17 @@ export function NhapHang({ cheDo, toi, phieuId, thuGon, onSoDaDem }: Props) {
       <h3 className="m-0 text-[15px] font-semibold">
         Đã nhập {daNhap.length > 0 && <span className="text-xam font-normal">· {soDaDem} sản phẩm</span>}
       </h3>
+      {coDongThu && (
+        <label className="flex items-center gap-2 min-h-[44px] text-[14px] cursor-pointer self-start">
+          <input
+            type="checkbox"
+            checked={anThu}
+            onChange={(e) => setAnThu(e.target.checked)}
+            className="w-5 h-5 accent-den"
+          />
+          Ẩn dữ liệu thử
+        </label>
+      )}
       {daNhap.length === 0 ? (
         <p className="m-0 text-[14px] text-xam">Chưa nhập sản phẩm nào.</p>
       ) : (
@@ -310,6 +339,7 @@ export function NhapHang({ cheDo, toi, phieuId, thuGon, onSoDaDem }: Props) {
                     {d.loai && ` · ${TEN_LOAI_LOI[d.loai]}`}
                   </div>
                 </div>
+                {tapThu.has(d.nguoi) && <ChipThu />}
                 {thayBoi && <span className="text-[13px] text-xam">Đã thay lúc {gioPhutVN(thayBoi.luc)}</span>}
                 {conSua && (
                   <span className="rounded-full bg-vang-nhat px-2 py-1 text-[13px] font-medium">

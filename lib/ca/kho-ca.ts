@@ -13,6 +13,7 @@ import { SAN_PHAM } from "@/lib/data";
 import { MS_DUOC_SUA, chenhLechKet } from "./tinh";
 import type {
   BangDong,
+  CaLichTruc,
   CaMucChecklist,
   CaNgay,
   CaPhieu,
@@ -21,6 +22,7 @@ import type {
   CaVatTu,
   DongTheoBang,
   LoaiPhieu,
+  NhanVienCa,
   TrangThaiPhieu,
 } from "./types";
 
@@ -63,6 +65,10 @@ export type SuaPhieu = Partial<
     | "ghi_chu"
     | "ly_do_lech"
     | "anh"
+    /** #206: chuyển người lập khi phiếu còn nháp; huỷ phiếu nháp. */
+    | "nguoi_lap"
+    | "huy_boi"
+    | "ly_do_huy"
   >
 >;
 
@@ -99,6 +105,12 @@ export interface KhoCa {
   layDongTheoNgay<B extends BangDong>(bang: B, ngay: string): Promise<DongTheoBang[B][]>;
   /** Đã có dòng khác `thay_cho` dòng này chưa. */
   coDongThayCho(bang: BangDong, id: number): Promise<boolean>;
+  /** Mọi nhân viên (id, tên, vai trò, cờ tài khoản thử). */
+  layNhanVien(): Promise<NhanVienCa[]>;
+  /** Lịch trực từ ngày tới ngày (gồm 2 đầu). */
+  layLichTruc(tuNgay: string, denNgay: string): Promise<CaLichTruc[]>;
+  /** Thay lịch của các ngày trong `ngay` bằng `lich` (ngày không có dòng nào thì thành trống). */
+  luuLichTruc(ngay: string[], lich: CaLichTruc[], nguoi: string): Promise<void>;
   /** URL ký hạn để xem ảnh CŨ trong bucket `ca-anh` (ảnh mới lưu Drive, #205); không có thì null. */
   urlAnh(duongDan: string, giay: number): Promise<string | null>;
 }
@@ -284,6 +296,43 @@ export class KhoCaSupabase implements KhoCa {
     return (count ?? 0) > 0;
   }
 
+  async layNhanVien() {
+    const { data, error } = await this.db
+      .from("nhan_vien")
+      .select("id, ten, vai_tro, la_tai_khoan_thu")
+      .order("ten", { ascending: true });
+    nem(error);
+    return ((data ?? []) as Array<Partial<NhanVienCa> & { id: string }>).map((nv) => ({
+      id: nv.id,
+      ten: nv.ten || "Nhân viên",
+      vai_tro: nv.vai_tro ?? "nhan_vien",
+      la_tai_khoan_thu: nv.la_tai_khoan_thu === true,
+    }));
+  }
+
+  async layLichTruc(tuNgay: string, denNgay: string) {
+    const { data, error } = await this.db
+      .from("ca_lich_truc")
+      .select("ngay, vai, nhan_vien_id, ghi_chu")
+      .gte("ngay", tuNgay)
+      .lte("ngay", denNgay)
+      .order("ngay", { ascending: true });
+    nem(error);
+    return (data ?? []) as CaLichTruc[];
+  }
+
+  async luuLichTruc(ngay: string[], lich: CaLichTruc[], nguoi: string) {
+    if (ngay.length === 0) return;
+    // Lịch là bảng cấu hình: thay cả ngày (nhật ký DB vẫn ghi từng dòng xoá / thêm)
+    const { error } = await this.db.from("ca_lich_truc").delete().in("ngay", ngay);
+    nem(error);
+    if (lich.length === 0) return;
+    const { error: loiThem } = await this.db
+      .from("ca_lich_truc")
+      .insert(lich.map((l) => ({ ...l, cap_nhat_boi: nguoi })));
+    nem(loiThem);
+  }
+
   async urlAnh(duongDan: string, giay: number) {
     const { data, error } = await this.db.storage.from(BUCKET_ANH).createSignedUrl(duongDan, giay);
     if (error) return null;
@@ -340,12 +389,15 @@ const VAT_TU_MAU: CaVatTu[] = (
   kieu: ten === "Khác" ? ("khac" as const) : ("muc" as const),
 }));
 
-/** Tài khoản thử của `xacThucNhanVien` (máy dev/e2e). */
-const TEN_NHAN_VIEN_THU: Record<string, string> = {
-  "dev-nv": "Quầy VIVE (thử)",
-  "dev-kho": "Kho VIVE (thử)",
-  dev: "Quản trị VIVE (thử)",
-};
+/** Tài khoản của `xacThucNhanVien` trên máy dev/e2e. */
+const NHAN_VIEN_DEV: Array<Omit<NhanVienCa, "la_tai_khoan_thu">> = [
+  { id: "dev-nv", ten: "Quầy VIVE (thử)", vai_tro: "nhan_vien" },
+  { id: "dev-kho", ten: "Kho VIVE (thử)", vai_tro: "kho" },
+  { id: "dev", ten: "Quản trị VIVE (thử)", vai_tro: "quan_tri" },
+];
+const TEN_NHAN_VIEN_THU: Record<string, string> = Object.fromEntries(
+  NHAN_VIEN_DEV.map((nv) => [nv.id, nv.ten]),
+);
 
 interface KhoTamDuLieu {
   phieu: CaPhieu[];
@@ -356,10 +408,15 @@ interface KhoTamDuLieu {
   soTiep: number;
   /** Ảnh tải lên ở dev/e2e: đường dẫn → data URL. */
   anh: Map<string, string>;
+  lich: CaLichTruc[];
+  /** Id tài khoản dev đang đóng vai "tài khoản thử" (`la_tai_khoan_thu`). */
+  taiKhoanThu: Set<string>;
 }
 
 declare global {
   var __VIVE_CA_DEV__: KhoTamDuLieu | undefined;
+  /** Kho tạm tách theo khoang (mỗi test e2e 1 khoang, xem `KhoCaTam`). */
+  var __VIVE_CA_DEV_KHOANG__: Map<string, KhoTamDuLieu> | undefined;
 }
 
 function taoDuLieuTam(): KhoTamDuLieu {
@@ -381,17 +438,38 @@ function taoDuLieuTam(): KhoTamDuLieu {
     dong: { ca_dem_hang: [], ca_xuat_nhap_kho: [], ca_hang_loi: [] },
     soTiep: 1,
     anh: new Map(),
+    lich: [],
+    taiKhoanThu: new Set(),
   };
 }
 
-function duLieuTam(): KhoTamDuLieu {
-  if (!globalThis.__VIVE_CA_DEV__) globalThis.__VIVE_CA_DEV__ = taoDuLieuTam();
-  return globalThis.__VIVE_CA_DEV__;
+const SO_KHOANG_TOI_DA = 200;
+
+function duLieuTam(khoang?: string): KhoTamDuLieu {
+  if (!khoang) {
+    if (!globalThis.__VIVE_CA_DEV__) globalThis.__VIVE_CA_DEV__ = taoDuLieuTam();
+    return globalThis.__VIVE_CA_DEV__;
+  }
+  const tatCa = (globalThis.__VIVE_CA_DEV_KHOANG__ ??= new Map());
+  let d = tatCa.get(khoang);
+  if (!d) {
+    // Server dev chạy lâu: bỏ khoang cũ nhất để không phình bộ nhớ
+    if (tatCa.size >= SO_KHOANG_TOI_DA) tatCa.delete(tatCa.keys().next().value as string);
+    d = taoDuLieuTam();
+    tatCa.set(khoang, d);
+  }
+  return d;
 }
 
 /** Xóa sạch kho tạm (chỉ cho test). */
 export function datLaiKhoCaTam(): void {
   globalThis.__VIVE_CA_DEV__ = taoDuLieuTam();
+  globalThis.__VIVE_CA_DEV_KHOANG__ = new Map();
+}
+
+/** Đặt tài khoản dev nào là "tài khoản thử" trong kho tạm (chỉ cho test). */
+export function datTaiKhoanThuTam(ids: string[], khoang?: string): void {
+  duLieuTam(khoang).taiKhoanThu = new Set(ids);
 }
 
 const banSao = <T>(x: T): T => structuredClone(x);
@@ -409,7 +487,7 @@ function mocKhoaPhieu(p: CaPhieu): string | null {
 
 /** Ràng buộc check của bảng ca_phieu. */
 function kiemRangBuocPhieu(p: CaPhieu): void {
-  if (p.loai !== "giao_ca" && !["nhap", "xong"].includes(p.trang_thai))
+  if (p.loai !== "giao_ca" && !["nhap", "xong", "huy"].includes(p.trang_thai))
     throw new LoiKhoCa("ca_phieu_check: chỉ giao ca có bước nhận", "23514");
   if (p.trang_thai !== "nhap" && !p.hoan_tat_luc)
     throw new LoiKhoCa("ca_phieu_check: thiếu hoan_tat_luc", "23514");
@@ -448,20 +526,28 @@ function kiemSanPham(id: string): void {
     throw new LoiKhoCa(`Không có sản phẩm ${id}`, "23503");
 }
 
+/**
+ * Kho tạm. `khoang`: tên khoang dữ liệu riêng (e2e đặt qua cookie để mỗi test 1 kho sạch);
+ * bỏ trống là kho chung. `thuThem`: id tài khoản dev đóng vai tài khoản thử trong lần gọi này.
+ */
 export class KhoCaTam implements KhoCa {
   readonly loai = "tam" as const;
+  constructor(
+    private khoang?: string,
+    private thuThem: readonly string[] = [],
+  ) {}
 
   async layPhieuTheoNgay(ngay: string) {
-    return banSao(duLieuTam().phieu.filter((p) => p.ngay === ngay));
+    return banSao(duLieuTam(this.khoang).phieu.filter((p) => p.ngay === ngay));
   }
 
   async layPhieu(id: string) {
-    const p = duLieuTam().phieu.find((x) => x.id === id);
+    const p = duLieuTam(this.khoang).phieu.find((x) => x.id === id);
     return p ? banSao(p) : null;
   }
 
   async taoPhieu(p: PhieuMoi) {
-    const kho = duLieuTam();
+    const kho = duLieuTam(this.khoang);
     if (p.thay_cho && !kho.phieu.some((x) => x.id === p.thay_cho))
       throw new LoiKhoCa("Phiếu thay_cho không tồn tại", "23503");
     const bay = new Date().toISOString();
@@ -482,19 +568,29 @@ export class KhoCaTam implements KhoCa {
       anh: [],
       thay_cho: p.thay_cho,
       tao_luc: bay,
+      huy_boi: null,
+      ly_do_huy: null,
     };
     kho.phieu.push(moi);
     return banSao(moi);
   }
 
   async capNhatPhieu(id: string, sua: SuaPhieu, khiTrangThai?: TrangThaiPhieu) {
-    const kho = duLieuTam();
+    const kho = duLieuTam(this.khoang);
     const i = kho.phieu.findIndex((x) => x.id === id);
     if (i < 0) return null;
     const cu = kho.phieu[i];
     if (khiTrangThai && cu.trang_thai !== khiTrangThai) return null;
     const moi: CaPhieu = { ...cu, ...banSao(sua) };
-    // private.ca_khoa_phieu
+    // private.ca_khoa_phieu (bản 20261209130000)
+    if (moi.nguoi_lap !== cu.nguoi_lap && cu.trang_thai !== "nhap")
+      throw new LoiKhoCa("CA_KHONG_DOI_DUOC: chỉ chuyển người lập khi phiếu còn nháp", "P0001");
+    if (cu.trang_thai === "huy") throw new LoiKhoCa("CA_KHONG_DOI_DUOC: phiếu đã huỷ", "P0001");
+    if (cu.trang_thai === "nhap" && moi.trang_thai === "huy") {
+      kiemRangBuocPhieu(moi);
+      kho.phieu[i] = moi;
+      return banSao(moi);
+    }
     const laNhanCa =
       cu.trang_thai === "cho_nhan" &&
       (moi.trang_thai === "xong" || moi.trang_thai === "bao_lech") &&
@@ -507,12 +603,12 @@ export class KhoCaTam implements KhoCa {
   }
 
   async layTien(phieuId: string) {
-    const t = duLieuTam().tien.get(phieuId);
+    const t = duLieuTam(this.khoang).tien.get(phieuId);
     return t ? banSao(t) : null;
   }
 
   async luuTien(tien: CaTienGhi) {
-    const kho = duLieuTam();
+    const kho = duLieuTam(this.khoang);
     const p = kho.phieu.find((x) => x.id === tien.phieu_id);
     if (!p) throw new LoiKhoCa("Phiếu không tồn tại", "23503");
     // private.ca_khoa_tien
@@ -533,14 +629,14 @@ export class KhoCaTam implements KhoCa {
 
   async layMucChecklist(loai: LoaiPhieu) {
     return banSao(
-      duLieuTam()
+      duLieuTam(this.khoang)
         .checklist.filter((m) => m.loai_phieu === loai && m.dang_dung)
         .sort((a, b) => a.thu_tu - b.thu_tu),
     );
   }
 
   async layTienNhieuPhieu(phieuIds: string[]) {
-    const kho = duLieuTam();
+    const kho = duLieuTam(this.khoang);
     return banSao(phieuIds.flatMap((id) => kho.tien.get(id) ?? []));
   }
 
@@ -555,7 +651,7 @@ export class KhoCaTam implements KhoCa {
   }
 
   async layNgay(ngay: string) {
-    const n = duLieuTam().ngay.get(ngay);
+    const n = duLieuTam(this.khoang).ngay.get(ngay);
     return n ? banSao(n) : null;
   }
 
@@ -566,7 +662,7 @@ export class KhoCaTam implements KhoCa {
       cap_nhat_boi: nguoi,
       cap_nhat_luc: new Date().toISOString(),
     };
-    duLieuTam().ngay.set(ngay, moi);
+    duLieuTam(this.khoang).ngay.set(ngay, moi);
     return banSao(moi);
   }
 
@@ -576,7 +672,7 @@ export class KhoCaTam implements KhoCa {
   }
 
   async themDong<B extends BangDong>(bang: B, dong: DongMoi<B>) {
-    const kho = duLieuTam();
+    const kho = duLieuTam(this.khoang);
     kiemSanPham(dong.san_pham_id);
     const ds = kho.dong[bang] as DongTheoBang[B][];
     if (dong.thay_cho !== null && !ds.some((d) => d.id === dong.thay_cho))
@@ -593,12 +689,12 @@ export class KhoCaTam implements KhoCa {
   }
 
   async layDong<B extends BangDong>(bang: B, id: number) {
-    const d = (duLieuTam().dong[bang] as DongTheoBang[B][]).find((x) => x.id === id);
+    const d = (duLieuTam(this.khoang).dong[bang] as DongTheoBang[B][]).find((x) => x.id === id);
     return d ? banSao(d) : null;
   }
 
   async suaDong<B extends BangDong>(bang: B, id: number, sua: Partial<DongTheoBang[B]>) {
-    const ds = duLieuTam().dong[bang] as DongTheoBang[B][];
+    const ds = duLieuTam(this.khoang).dong[bang] as DongTheoBang[B][];
     const i = ds.findIndex((x) => x.id === id);
     if (i < 0) throw new LoiKhoCa("Không tìm thấy dòng", "PGRST116");
     const cu = ds[i];
@@ -625,26 +721,52 @@ export class KhoCaTam implements KhoCa {
   }
 
   async layDongTheoNgay<B extends BangDong>(bang: B, ngay: string) {
-    return banSao((duLieuTam().dong[bang] as DongTheoBang[B][]).filter((d) => d.ngay === ngay));
+    return banSao((duLieuTam(this.khoang).dong[bang] as DongTheoBang[B][]).filter((d) => d.ngay === ngay));
   }
 
   async coDongThayCho(bang: BangDong, id: number) {
-    return (duLieuTam().dong[bang] as Array<{ thay_cho: number | null }>).some(
+    return (duLieuTam(this.khoang).dong[bang] as Array<{ thay_cho: number | null }>).some(
       (d) => d.thay_cho === id,
     );
   }
 
+  async layNhanVien() {
+    const thu = new Set([...duLieuTam(this.khoang).taiKhoanThu, ...this.thuThem]);
+    return NHAN_VIEN_DEV.map((nv) => ({ ...nv, la_tai_khoan_thu: thu.has(nv.id) }));
+  }
+
+  async layLichTruc(tuNgay: string, denNgay: string) {
+    return banSao(
+      duLieuTam(this.khoang)
+        .lich.filter((l) => l.ngay >= tuNgay && l.ngay <= denNgay)
+        .sort((a, b) => a.ngay.localeCompare(b.ngay)),
+    );
+  }
+
+  async luuLichTruc(ngay: string[], lich: CaLichTruc[]) {
+    const kho = duLieuTam(this.khoang);
+    for (const l of lich) {
+      if (!NHAN_VIEN_DEV.some((nv) => nv.id === l.nhan_vien_id))
+        throw new LoiKhoCa("ca_lich_truc: không có nhân viên", "23503");
+    }
+    kho.lich = [...kho.lich.filter((l) => !ngay.includes(l.ngay)), ...banSao(lich)];
+  }
+
   async urlAnh(duongDan: string) {
-    return duLieuTam().anh.get(duongDan) ?? null;
+    return duLieuTam(this.khoang).anh.get(duongDan) ?? null;
   }
 }
 
 const khoTam = new KhoCaTam();
 
-/** Kho đang dùng: Supabase khi có khóa service role, kho tạm khi được phép, còn lại báo lỗi. */
-export function layKhoCa(): KhoCa {
+/**
+ * Kho đang dùng: Supabase khi có khóa service role, kho tạm khi được phép, còn lại báo lỗi.
+ * `dev` chỉ có tác dụng với kho tạm (máy dev/e2e): khoang dữ liệu riêng + tài khoản đóng vai thử.
+ */
+export function layKhoCa(dev?: { khoang?: string; thu?: readonly string[] }): KhoCa {
   const admin = layAdmin();
   if (admin) return new KhoCaSupabase(admin);
-  if (choPhepKhoTam()) return khoTam;
+  if (choPhepKhoTam())
+    return dev?.khoang || dev?.thu?.length ? new KhoCaTam(dev.khoang, dev.thu ?? []) : khoTam;
   throw new LoiKhoCa("Chưa cấu hình SUPABASE_SERVICE_ROLE_KEY trên server");
 }

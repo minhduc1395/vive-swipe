@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { dinhDangTien } from "@/lib/dinh-dang";
 import { tongDoanhThuCa } from "@/lib/ca/tinh";
 import {
@@ -8,11 +8,12 @@ import {
   TEN_PHIEU,
   chipCuaPhieu,
   gioPhutVN,
-  nguoiDangTruc,
   nhacNho,
+  phieuDaHuy,
   phieuHienHanh,
   type ChipThe,
 } from "@/lib/ca/hien-thi";
+import { laPhieuThu, phieuCungTheGioi } from "@/lib/ca/tai-khoan-thu";
 import type { CaPhieu, LoaiPhieu } from "@/lib/ca/types";
 import type { HomNayCa } from "./actions";
 
@@ -22,6 +23,7 @@ const MAU_CHIP: Record<ChipThe, string> = {
   cho_nhan: "bg-vang-nhat text-den border border-soi",
   xong: "bg-be text-den",
   lech: "bg-loi-nen text-loi border border-loi-vien",
+  huy: "bg-trang text-xam border border-vien line-through",
 };
 
 /** Nền + viền thẻ theo trạng thái (BOD 09/12). Chữ luôn `den` trên nền nhạt: đạt WCAG AA. */
@@ -31,7 +33,17 @@ const MAU_THE: Record<ChipThe, string> = {
   cho_nhan: "bg-vang-nhat border-soi",
   xong: "bg-oliu-nhat border-oliu",
   lech: "bg-trang border-loi",
+  huy: "bg-kem border-vien",
 };
+
+/** Chip "THỬ": dữ liệu của tài khoản thử (chỉ quản trị và tài khoản thử thấy). */
+export function ChipThu() {
+  return (
+    <span className="inline-flex items-center h-[24px] px-2 rounded-full border border-den text-den text-[12px] font-bold tracking-wide">
+      THỬ
+    </span>
+  );
+}
 
 /** Trạng thái cả thẻ từ các phiếu còn hiệu lực: Lệch > Đang làm > Chờ nhận > Xong > Chưa làm. */
 function chipCuaThe(ds: CaPhieu[]): ChipThe {
@@ -80,22 +92,34 @@ interface Props {
 }
 
 export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
+  // #206: thẻ, câu nhắc, quyền chỉ tính trên "thế giới" của người xem (thật / thử)
+  const idThu = useMemo(() => new Set(hn.idThu), [hn.idThu]);
+  const theGioi = useMemo(
+    () => phieuCungTheGioi(hn.phieu, hn.toi.laThu, idThu),
+    [hn.phieu, hn.toi.laThu, idThu],
+  );
+  const laThu = (p: CaPhieu) => laPhieuThu(p, idThu);
+  /** Phiếu người xem được ghi: cùng thế giới, hoặc người xem là quản trị. */
+  const ghiDuoc = (p: CaPhieu) => hn.toi.vaiTro === "quan_tri" || laThu(p) === hn.toi.laThu;
+
   // Câu nhắc theo giờ: tính sau khi lên màn (tránh lệch giờ server / máy), cập nhật mỗi phút
   const [nhac, setNhac] = useState<string[]>([]);
   useEffect(() => {
-    const tinh = () => setNhac(nhacNho(hn.phieu));
+    const tinh = () => setNhac(nhacNho(theGioi));
     tinh();
     const t = window.setInterval(tinh, 60_000);
     return () => window.clearInterval(t);
-  }, [hn.phieu]);
+  }, [theGioi]);
 
   const ten = (id: string | null) => (id ? (hn.tenNguoi[id] ?? "Nhân viên") : "");
-  const dangTruc = nguoiDangTruc(hn.phieu);
+  const laQuanTri = hn.toi.vaiTro === "quan_tri";
+  const tenLich = (ids: string[]) => (ids.length > 0 ? ids.map(ten).join(", ") : "Không có");
 
   const dongPhieu = (p: CaPhieu) => {
     const chip = chipCuaPhieu(p);
     const cuaToi = p.nguoi_lap === hn.toi.id;
-    const choToiNhan = p.trang_thai === "cho_nhan" && !cuaToi;
+    const choToiNhan =
+      p.trang_thai === "cho_nhan" && !cuaToi && ghiDuoc(p) && hn.quyenNhan.duoc;
     const t = hn.tien[p.id];
     const nhanNut = choToiNhan ? "Nhận ca" : p.trang_thai === "nhap" && cuaToi ? "Làm tiếp" : "Xem";
     return (
@@ -104,6 +128,7 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
         className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] bg-trang p-3"
       >
         <Chip chip={chip} />
+        {laThu(p) && <ChipThu />}
         <div className="flex-1 min-w-[150px] text-[14px] leading-snug">
           <div className="font-medium">
             {gioPhutVN(p.hoan_tat_luc ?? p.bat_dau_luc)} · {ten(p.nguoi_lap)}
@@ -132,17 +157,23 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
   };
 
   // Thẻ tới lượt: thẻ đầu tiên (Mở ca → Giao ca → Kết ca) chưa xong trong ngày
-  const chipThe = (loai: LoaiPhieu): ChipThe => chipCuaThe(phieuHienHanh(hn.phieu, loai));
+  const chipThe = (loai: LoaiPhieu): ChipThe => chipCuaThe(phieuHienHanh(theGioi, loai));
   const toiLuot = (["mo_ca", "giao_ca", "ket_ca"] as LoaiPhieu[]).find((l) => chipThe(l) !== "xong");
 
   const the = (loai: LoaiPhieu) => {
-    const ds = phieuHienHanh(hn.phieu, loai);
+    const ds = phieuHienHanh(theGioi, loai);
+    // Phiếu ngoài thế giới của người xem (quản trị thấy phiếu thử, tài khoản thử thấy phiếu thật): chỉ xem
+    const dsKhac = phieuHienHanh(
+      hn.phieu.filter((p) => !theGioi.includes(p)),
+      loai,
+    );
+    const dsHuy = phieuDaHuy(hn.phieu, loai);
     const chip = chipThe(loai);
     const nhieuLan = loai === "giao_ca";
+    const q = hn.quyen[loai];
     // Mở ca, kết ca: 1 phiếu mỗi ngày. Giao ca: nhiều lần, nhưng xong phiếu đang làm đã.
-    const duocBatDau = nhieuLan
-      ? !ds.some((p) => p.trang_thai === "nhap" && p.nguoi_lap === hn.toi.id)
-      : ds.length === 0;
+    const conCho = nhieuLan ? !ds.some((p) => p.trang_thai === "nhap") : ds.length === 0;
+    const duocBatDau = conCho && q.duoc;
     return (
       <section
         aria-label={TEN_PHIEU[loai]}
@@ -159,13 +190,42 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
           </h2>
           {ds.length === 0 && <Chip chip="chua_lam" />}
         </div>
-        {ds.length > 0 && <ul className="m-0 p-0 list-none flex flex-col gap-2">{ds.map(dongPhieu)}</ul>}
+        {ds.length + dsKhac.length > 0 && (
+          <ul className="m-0 p-0 list-none flex flex-col gap-2">{[...ds, ...dsKhac].map(dongPhieu)}</ul>
+        )}
+        {dsHuy.length > 0 && (
+          <ul aria-label="Phiếu đã huỷ" className="m-0 p-0 list-none flex flex-col gap-1">
+            {dsHuy.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-2 text-[13px] text-xam">
+                <button
+                  type="button"
+                  onClick={() => onMo(p.id)}
+                  className="min-h-[44px] text-left line-through cursor-pointer"
+                  aria-label={`Xem phiếu đã huỷ lúc ${gioPhutVN(p.bat_dau_luc)}`}
+                >
+                  Đã huỷ · {gioPhutVN(p.bat_dau_luc)} · {ten(p.nguoi_lap)}
+                </button>
+                {laThu(p) && <ChipThu />}
+              </li>
+            ))}
+          </ul>
+        )}
+        {conCho && !q.duoc && q.lyDo && (
+          <p className="m-0 mt-auto text-[14px] text-xam" data-ly-do-quyen={loai}>
+            {q.lyDo}
+          </p>
+        )}
+        {duocBatDau && q.canhBao && (
+          <p className="m-0 mt-auto rounded-[12px] bg-vang-nhat border border-soi px-3 py-2 text-[13px] font-medium">
+            {q.canhBao}
+          </p>
+        )}
         {duocBatDau && (
           <button
             type="button"
             disabled={dangTao}
             onClick={() => onBatDau(loai)}
-            className={`${LOP_NUT_CHINH} self-start mt-auto`}
+            className={`${LOP_NUT_CHINH} self-start ${q.canhBao ? "" : "mt-auto"}`}
           >
             {nhieuLan && ds.length > 0 ? "Giao ca lần nữa" : `Bắt đầu ${TEN_PHIEU[loai].toLowerCase()}`}
           </button>
@@ -178,11 +238,34 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1 px-1">
         <h1 className="m-0 text-[24px] font-bold">Hôm nay</h1>
-        <p className="m-0 text-[15px] text-xam">
-          {ngayDayDu(hn.ngay)} · Đang trực:{" "}
-          <span className="text-den font-medium">{dangTruc ? ten(dangTruc) : "chưa có"}</span>
-        </p>
+        <p className="m-0 text-[15px] text-xam">{ngayDayDu(hn.ngay)}</p>
       </header>
+
+      <section
+        aria-label="Lịch trực hôm nay"
+        className="rounded-[20px] bg-kem border border-vien p-4 flex flex-col gap-1 text-[15px]"
+      >
+        <p className="m-0" data-lich-truc>
+          <span className="font-semibold">Lịch trực hôm nay</span> — Mở ca:{" "}
+          <span className="font-medium">{tenLich(hn.lichTruc.mo_ca)}</span> · Kết ca:{" "}
+          <span className="font-medium">{tenLich(hn.lichTruc.ket_ca)}</span>
+        </p>
+        <p className="m-0" data-dang-trong-ca>
+          <span className="font-semibold">Đang trong ca:</span>{" "}
+          <span className="font-medium">
+            {hn.dangTrongCa.id
+              ? ten(hn.dangTrongCa.id)
+              : hn.dangTrongCa.daKetCa
+                ? "Không có (đã kết ca)"
+                : "Không có"}
+          </span>
+          {hn.toi.laThu && (
+            <span className="ml-2 align-middle">
+              <ChipThu />
+            </span>
+          )}
+        </p>
+      </section>
 
       {nhac.map((c) => (
         <p
@@ -225,6 +308,15 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
               {n.ten}
             </button>
           ))}
+          {laQuanTri && (
+            <button
+              type="button"
+              onClick={() => onMoMan("lich")}
+              className="min-h-[44px] px-4 rounded-full border border-den bg-trang text-den text-[14px] font-semibold cursor-pointer"
+            >
+              Lịch trực
+            </button>
+          )}
           <span
             aria-disabled="true"
             className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-xam text-[14px] flex items-center gap-2"

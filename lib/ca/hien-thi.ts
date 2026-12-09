@@ -13,7 +13,7 @@ import type {
   VatTuPhieu,
 } from "./types";
 
-export type ChipThe = "chua_lam" | "dang_lam" | "cho_nhan" | "xong" | "lech";
+export type ChipThe = "chua_lam" | "dang_lam" | "cho_nhan" | "xong" | "lech" | "huy";
 
 export const NHAN_CHIP: Record<ChipThe, string> = {
   chua_lam: "Chưa làm",
@@ -21,6 +21,7 @@ export const NHAN_CHIP: Record<ChipThe, string> = {
   cho_nhan: "Chờ nhận",
   xong: "Xong",
   lech: "Lệch",
+  huy: "Đã huỷ",
 };
 
 export const TEN_PHIEU: Record<LoaiPhieu, string> = {
@@ -114,15 +115,27 @@ export function chipCuaPhieu(p: CaPhieu | null | undefined): ChipThe {
       return "cho_nhan";
     case "bao_lech":
       return "lech";
+    case "huy":
+      return "huy";
     default:
       return "xong";
   }
 }
 
-/** Phiếu còn hiệu lực của 1 loại (bỏ phiếu đã bị phiếu khác thay), cũ trước mới sau. */
+/**
+ * Phiếu còn hiệu lực của 1 loại (bỏ phiếu huỷ và phiếu đã bị phiếu khác thay), cũ trước mới sau.
+ * Bỏ phiếu huỷ trước: phiếu thay bị huỷ thì phiếu cũ vẫn còn hiệu lực.
+ */
 export function phieuHienHanh(ds: readonly CaPhieu[], loai: LoaiPhieu): CaPhieu[] {
-  return dongMoiNhat(ds)
+  return dongMoiNhat(ds.filter((p) => p.trang_thai !== "huy"))
     .filter((p) => p.loai === loai)
+    .sort((a, b) => a.tao_luc.localeCompare(b.tao_luc));
+}
+
+/** Phiếu nháp đã huỷ của 1 loại (hiện gạch ngang), cũ trước mới sau. */
+export function phieuDaHuy(ds: readonly CaPhieu[], loai: LoaiPhieu): CaPhieu[] {
+  return ds
+    .filter((p) => p.loai === loai && p.trang_thai === "huy")
     .sort((a, b) => a.tao_luc.localeCompare(b.tao_luc));
 }
 
@@ -182,18 +195,32 @@ export function quyDauGoiY(
   return 0;
 }
 
-/** Id người đang trực: người nhận ca gần nhất, chưa giao ca thì người mở ca; đã kết ca thì null. */
+/**
+ * Người đang trong ca (#206), tính từ chuỗi phiếu hôm nay (phiếu huỷ, phiếu bị thay không tính):
+ * chưa mở ca xong → không có; Mở ca xong → người lập Mở ca; mỗi Giao ca được nhận
+ * (`xong` / `bao_lech`) → người nhận; Kết ca xong → không có (đã kết ca).
+ * Truyền vào phiếu của đúng "thế giới" người xem (xem `phieuCungTheGioi`).
+ */
+export function nguoiDangTrongCa(ds: readonly CaPhieu[]): { id: string | null; daKetCa: boolean } {
+  if (phieuHienHanh(ds, "ket_ca").some((p) => p.trang_thai === "xong"))
+    return { id: null, daKetCa: true };
+  const mo = phieuHienHanh(ds, "mo_ca").filter((p) => p.trang_thai === "xong");
+  if (mo.length === 0) return { id: null, daKetCa: false };
+  const nhan = phieuHienHanh(ds, "giao_ca")
+    .filter((p) => (p.trang_thai === "xong" || p.trang_thai === "bao_lech") && p.nguoi_nhan)
+    .sort((a, b) => (a.nhan_luc ?? "").localeCompare(b.nhan_luc ?? ""));
+  if (nhan.length > 0) return { id: nhan[nhan.length - 1].nguoi_nhan, daKetCa: false };
+  return { id: mo[mo.length - 1].nguoi_lap, daKetCa: false };
+}
+
+/** Id người đang trực (tên cũ, J2). Giữ cho code cũ; dùng `nguoiDangTrongCa`. */
 export function nguoiDangTruc(ds: readonly CaPhieu[]): string | null {
-  if (phieuHienHanh(ds, "ket_ca").some((p) => p.trang_thai === "xong")) return null;
-  const giao = phieuHienHanh(ds, "giao_ca").filter((p) => p.nguoi_nhan);
-  if (giao.length > 0) return giao[giao.length - 1].nguoi_nhan;
-  const mo = phieuHienHanh(ds, "mo_ca");
-  return mo.length > 0 ? mo[mo.length - 1].nguoi_lap : null;
+  return nguoiDangTrongCa(ds).id;
 }
 
 /** Mốc bắt đầu 15 phút được sửa (lúc hoàn tất / giao ca); phiếu nháp hoặc đã nhận thì null. */
 export function mocDongHo(p: CaPhieu): string | null {
-  if (p.trang_thai === "nhap") return null;
+  if (p.trang_thai === "nhap" || p.trang_thai === "huy") return null;
   if (p.loai === "giao_ca" && p.trang_thai !== "cho_nhan") return null;
   return p.hoan_tat_luc;
 }

@@ -30,15 +30,17 @@ import {
   actionBaoLech,
   actionGiaoCa,
   actionHoanTatPhieu,
+  actionHuyPhieuNhap,
   actionLuuNhapPhieu,
   actionLuuTien,
   actionMucChecklist,
   actionNhanCa,
   actionTaiAnhCa,
+  actionTiepNhanPhieu,
   type HomNayCa,
   type KetQuaCa,
 } from "./actions";
-import { Chip } from "./HomNay";
+import { Chip, ChipThu } from "./HomNay";
 import { DongTong, Khoi, OChu, OSo } from "./ONhap";
 
 /** Tiền trên phiếu (BOD 09/12): POS + tổng tiền mặt + hoá đơn đỏ; Mở ca chỉ dùng quỹ đầu. */
@@ -159,6 +161,8 @@ export function PhieuCa({
   const laNhap = phieu.trang_thai === "nhap";
 
   const [, setNhip] = useState(0);
+  const [moHuy, setMoHuy] = useState(false);
+  const [lyDoHuy, setLyDoHuy] = useState("");
   const conSua = phieuConSua(phieu, hn.toi.id);
   const moc = cuaToi ? mocDongHo(phieu) : null;
 
@@ -388,8 +392,53 @@ export function PhieuCa({
     }
   };
 
-  const choToiNhan = phieu.trang_thai === "cho_nhan" && !cuaToi;
+  // #206: tài khoản thử tách riêng, quyền theo ca, tiếp nhận / huỷ phiếu nháp
+  const laQuanTri = hn.toi.vaiTro === "quan_tri";
+  const laThu =
+    hn.idThu.includes(phieu.nguoi_lap) ||
+    (phieu.nguoi_nhan !== null && hn.idThu.includes(phieu.nguoi_nhan));
+  const ghiDuoc = laQuanTri || laThu === hn.toi.laThu;
+  const quyen = hn.quyen[phieu.loai];
+  const nhapNguoiKhac = laNhap && !cuaToi;
+  const duocTiepNhan = nhapNguoiKhac && ghiDuoc && quyen.duoc;
+  const duocHuy = laNhap && (cuaToi || laQuanTri);
+  const choNhan = phieu.trang_thai === "cho_nhan" && !cuaToi;
+  const choToiNhan = choNhan && ghiDuoc && hn.quyenNhan.duoc;
   const ten = (id: string | null) => (id ? (hn.tenNguoi[id] ?? "Nhân viên") : "");
+
+  const tiepNhan = async () => {
+    if (dangGui) return;
+    setLoi(null);
+    setDangGui(true);
+    try {
+      const kq = await actionTiepNhanPhieu(await layTokenNhanVien(), phieu.id);
+      if (!kq.ok) return setLoi(kq.loi);
+      await onDoi();
+      setBaoXong("Đã tiếp nhận phiếu. Bạn làm tiếp nhé.");
+    } finally {
+      setDangGui(false);
+    }
+  };
+
+  const huyNhap = async () => {
+    if (dangGui) return;
+    setLoi(null);
+    setDangGui(true);
+    try {
+      const kq = await actionHuyPhieuNhap(await layTokenNhanVien(), phieu.id, lyDoHuy.trim() || null);
+      if (!kq.ok) return setLoi(kq.loi);
+      try {
+        window.localStorage.removeItem(khoaNhap(phieu.id));
+      } catch {
+        /* máy chặn localStorage: bỏ qua */
+      }
+      setMoHuy(false);
+      await onDoi();
+      setBaoXong("Đã huỷ phiếu nháp.");
+    } finally {
+      setDangGui(false);
+    }
+  };
   const p = phieu.id.slice(0, 8);
 
   /** Bước 02 (mở ca) / khối Đếm hàng (giao ca, kết ca): nút mở màn đếm + tóm tắt. */
@@ -602,6 +651,7 @@ export function PhieuCa({
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="m-0 text-[24px] font-bold">{tenPhieu}</h1>
           <Chip chip={chipCuaPhieu(phieu)} />
+          {laThu && <ChipThu />}
         </div>
         <p className="m-0 text-[14px] text-xam">
           {ten(phieu.nguoi_lap)} · bắt đầu {gioPhutVN(phieu.bat_dau_luc)}
@@ -638,6 +688,37 @@ export function PhieuCa({
               );
             })}
           </ul>
+        )}
+        {phieu.trang_thai === "huy" && (
+          <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam" data-phieu-huy>
+            Phiếu đã huỷ{phieu.huy_boi && ` bởi ${ten(phieu.huy_boi)}`}
+            {phieu.hoan_tat_luc && ` lúc ${gioPhutVN(phieu.hoan_tat_luc)}`}
+            {phieu.ly_do_huy && `. Lý do: ${phieu.ly_do_huy}`}
+          </p>
+        )}
+        {nhapNguoiKhac && (
+          <div
+            data-tiep-nhan
+            className="rounded-[14px] bg-vang-nhat border border-soi p-3 flex flex-col items-start gap-2"
+          >
+            <p className="m-0 text-[15px] font-medium">
+              Bắt đầu bởi {ten(phieu.nguoi_lap)} lúc {gioPhutVN(phieu.bat_dau_luc)}
+            </p>
+            {duocTiepNhan ? (
+              <button type="button" onClick={tiepNhan} disabled={dangGui} className={LOP_NUT_CHINH}>
+                Tiếp nhận phiếu này
+              </button>
+            ) : (
+              <p className="m-0 text-[14px] text-xam">
+                {!ghiDuoc ? "Phiếu chỉ xem." : (quyen.lyDo ?? "Phiếu chỉ xem.")}
+              </p>
+            )}
+          </div>
+        )}
+        {choNhan && !choToiNhan && (
+          <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam">
+            {!ghiDuoc ? "Phiếu chỉ xem." : (hn.quyenNhan.lyDo ?? "Phiếu chỉ xem.")}
+          </p>
         )}
         {moc && conSua && <DongHoSua moc={moc} onHet={() => setNhip((n) => n + 1)} />}
         {!laNhap && cuaToi && !conSua && (
@@ -768,6 +849,33 @@ export function PhieuCa({
                   : `Hoàn tất ${tenPhieu.toLowerCase()}`}
           </button>
         </div>
+      )}
+
+      {duocHuy && (
+        <section aria-label="Huỷ phiếu nháp" className="flex flex-col items-start gap-2">
+          {moHuy ? (
+            <div className="w-full rounded-[20px] border border-vien p-4 flex flex-col gap-3">
+              <OChu
+                id={`ly-do-huy-${p}`}
+                nhan="Lý do huỷ (không bắt buộc)"
+                giaTri={lyDoHuy}
+                onDoi={setLyDoHuy}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={huyNhap} disabled={dangGui} className={LOP_NUT_CHINH}>
+                  Xác nhận huỷ
+                </button>
+                <button type="button" onClick={() => setMoHuy(false)} className={LOP_NUT_PHU}>
+                  Không huỷ
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setMoHuy(true)} className={LOP_NUT_PHU}>
+              Huỷ phiếu nháp
+            </button>
+          )}
+        </section>
       )}
 
       {choToiNhan && (

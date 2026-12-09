@@ -32,6 +32,8 @@ function phieu(sua: Partial<CaPhieu>): CaPhieu {
     ly_do_lech: null,
     anh: [],
     thay_cho: null,
+    huy_boi: null,
+    ly_do_huy: null,
     tao_luc: `2026-12-11T03:00:${String(dem).padStart(2, "0")}.000Z`,
     ...sua,
   };
@@ -93,8 +95,9 @@ describe("ca · hiển thị (J2)", () => {
   });
 
   it("người đang trực: người mở ca, sau đó người nhận ca; kết ca xong thì hết", () => {
-    const mo = phieu({ nguoi_lap: "a" });
+    const mo = phieu({ nguoi_lap: "a", trang_thai: "xong", hoan_tat_luc: "x" });
     expect(nguoiDangTruc([])).toBeNull();
+    expect(nguoiDangTruc([phieu({ nguoi_lap: "a" })])).toBeNull(); // mở ca còn nháp: chưa ai trong ca
     expect(nguoiDangTruc([mo])).toBe("a");
     const giao = phieu({ loai: "giao_ca", trang_thai: "xong", hoan_tat_luc: "x", nguoi_nhan: "b", nhan_luc: "x" });
     expect(nguoiDangTruc([mo, giao])).toBe("b");

@@ -16,6 +16,7 @@ import type { LoaiPhieu } from "@/lib/ca/types";
 import { HomNay } from "./HomNay";
 import { PhieuCa } from "./PhieuCa";
 import { NhapHang } from "./NhapHang";
+import { LichTruc } from "./LichTruc";
 import type { CheDoNhap } from "@/lib/ca/nhap-hang";
 
 /** Màn nhập mở từ lối tắt Hôm nay (`?m=`). */
@@ -40,6 +41,7 @@ function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "soDaDem" 
         <NhapHang
           cheDo={{ bang: "ca_dem_hang", noi: "ke" }}
           toi={props.hn.toi}
+          idThu={props.hn.idThu}
           phieuId={props.phieu.id}
           thuGon={!moDem}
           onSoDaDem={setSoDaDem}
@@ -83,6 +85,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
   const thamSo = useSearchParams();
   const phieuId = thamSo.get("p");
   const man = MAN_NHAP[thamSo.get("m") ?? ""] ?? null;
+  const manLich = thamSo.get("m") === "lich";
   const [hn, setHn] = useState<HomNayCa | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangTao, setDangTao] = useState(false);
@@ -101,7 +104,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void tai();
-  }, [tai, phieuId]);
+  }, [tai, phieuId, manLich]);
 
   // Máy quầy để mở cả ngày: quay lại tab thì tải lại để thấy phiếu người khác vừa giao
   useEffect(() => {
@@ -177,6 +180,18 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
               </button>
             </div>
           )
+        ) : manLich && hn.toi.vaiTro === "quan_tri" ? (
+          <div className="flex flex-col gap-4">
+            <button
+              type="button"
+              onClick={() => moPhieu(null)}
+              className="self-start min-h-[44px] pr-3 text-[15px] text-xam hover:text-den cursor-pointer"
+            >
+              ← Hôm nay
+            </button>
+            <h1 className="m-0 text-[24px] font-bold">Lịch trực</h1>
+            <LichTruc homNay={hn.ngay} />
+          </div>
         ) : man ? (
           <div className="flex flex-col gap-4">
             <button
@@ -187,7 +202,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
               ← Hôm nay
             </button>
             <h1 className="m-0 text-[24px] font-bold">{man.ten}</h1>
-            <NhapHang key={man.ten} cheDo={man.cheDo} toi={hn.toi} />
+            <NhapHang key={man.ten} cheDo={man.cheDo} toi={hn.toi} idThu={hn.idThu} />
           </div>
         ) : (
           <HomNay hn={hn} dangTao={dangTao} onBatDau={batDau} onMo={moPhieu} onMoMan={moMan} />
