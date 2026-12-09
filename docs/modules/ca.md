@@ -76,3 +76,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Hôm nay: khối "Lịch trực hôm nay" + "Đang trong ca" (`nguoiDangTrongCa` trong `lib/ca/hien-thi.ts`, dùng lại ở #207).
 - Quyền: `quyenTheoCa`, `quyenNhanCa` (`lib/ca/quyen.ts`), kiểm ở server trong `actionTaoPhieu`, `actionTiepNhanPhieu`, nhận ca / báo lệch.
 - Lịch trực (`?m=lich`, chỉ quản trị): `LichTruc.tsx`, `actionLichTuan`, `actionLuuLichTruc` (thay lịch cả ngày: bảng `ca_lich_truc` là bảng duy nhất app có xoá dòng). Kho tạm e2e: cookie `vive_ca_dev_khoang`, `vive_ca_dev_thu`.
+
+## #207 · Kho chung "Tồn hàng" (09/12)
+- Lịch trực chỉ để xem: bỏ ô dán bảng; `quyen.ts` không đọc lịch. Mở ca: ai cũng bắt đầu; giao ca / kết ca: người đang trong ca (hoặc quản trị); nhận ca: ai khác người giao. Hôm nay hiện lịch kèm ghi chú (`lichGhiChu`).
+- Hàm thuần `lib/ca/ton-hang.ts` (`tonHang`, dùng lại ở J4 #195): Quầy = đếm `ke` gần nhất + ra kệ − lỗi (hỏng tại quầy, tester) sau đó; Kho = đếm `kho`/`kiem_ke` gần nhất + nhận − ra kệ − trả nhãn − lỗi NSX sau đó. Dòng `thay_cho` giữ mốc giờ của lần đếm gốc. Kho thêm `layDongTatCa` (đọc theo trang 1000).
+- Màn `?m=ton` (`TonHang.tsx`; `?m=dem|ra-ke|nhan|loi` mở sẵn việc): mọi staff xem; chỉ người đang trong ca / quản trị có nút Đếm quầy, Kiểm kê kho, Lấy ra kệ, Nhận hàng, Hàng lỗi. Server kiểm ở `actionThemDong/SuaDong/NhapLanMoi` (`kiemQuyenTon`); ngoại lệ: dòng đếm gắn phiếu còn sửa được do chính người gọi lập (bước 02 Mở ca).
+- Đếm quầy / Kiểm kê kho (`DemTon.tsx`): ô số điền sẵn số hiện tại, mỗi dòng Nhập → hộp xác nhận; "Đã xác nhận X/Y" (`tienDoDem`). Trong phiếu: Đếm quầy gắn `phieu_id`, thiếu thì cảnh báo vàng, không chặn. Lấy ra kệ > Kho: cảnh báo + bắt ghi chú (máy và server).
+- Lịch sử ngắn: 2026-12-09 #207 thay màn Đếm hàng bằng Tồn hàng; bỏ chip Quầy/Kho/Kiểm kê.

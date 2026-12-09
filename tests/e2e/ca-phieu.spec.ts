@@ -104,21 +104,28 @@ test.describe("Ca làm việc · J2", () => {
     await expect(buoc.nth(2)).toHaveAccessibleName("03 · Nhập quỹ đầu ca");
     await expect(buoc.nth(0).getByRole("heading", { name: "Vật tư" })).toBeVisible();
     await expect(buoc.nth(0).getByText("Xong")).toBeVisible();
-    // #194: bước 02 mở màn đếm (gõ nhãn → chọn → nhập số → xác nhận)
-    await expect(buoc.nth(1).getByRole("button", { name: "Bắt đầu đếm" })).toBeEnabled();
-    await buoc.nth(1).getByRole("button", { name: "Bắt đầu đếm" }).click();
-    await buoc.nth(1).getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("lopoe");
-    await buoc.nth(1).getByRole("button", { name: /Cleansing Foam/ }).click();
-    await expect(buoc.nth(1).getByLabel("Số lượng đếm được")).toHaveValue("");
-    await buoc.nth(1).getByLabel("Số lượng đếm được").fill("5");
-    await buoc.nth(1).getByRole("button", { name: "Nhập", exact: true }).click();
+    // #207: bước 02 = Đếm quầy điền sẵn (Thêm sản phẩm → ô số điền sẵn → Nhập → xác nhận)
+    await expect(buoc.nth(1).getByRole("button", { name: "Đếm quầy" })).toBeEnabled();
+    await buoc.nth(1).getByRole("button", { name: "Đếm quầy" }).click();
+    const demQuay = buoc.nth(1).locator('[data-dem-ton="quay"]');
+    await expect(demQuay.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/0");
+    await demQuay.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+    await demQuay.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("lopoe");
+    await demQuay.getByRole("button", { name: /Cleansing Foam/ }).click();
+    const dongDem = demQuay.locator("[data-dem-sp]").filter({ hasText: /Cleansing Foam/ });
+    await expect(dongDem.getByRole("textbox")).toHaveValue("0"); // mã mới: điền sẵn 0
+    await dongDem.getByRole("textbox").fill("5");
+    await dongDem.getByRole("button", { name: /^Nhập / }).click();
     const hopDem = page.getByRole("dialog", { name: "Xác nhận nhập" });
+    await expect(hopDem).toContainText("Nơi: Đếm quầy");
     await hopDem.getByRole("button", { name: "Sửa lại" }).click();
-    await expect(buoc.nth(1)).toContainText("Đã đếm 0 sản phẩm");
-    await buoc.nth(1).getByRole("button", { name: "Nhập", exact: true }).click();
+    await expect(demQuay.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/1");
+    await dongDem.getByRole("button", { name: /^Nhập / }).click();
     await hopDem.getByRole("button", { name: "Xác nhận lưu" }).click();
-    await expect(buoc.nth(1)).toContainText("Đã đếm 1 sản phẩm");
-    await expect(buoc.nth(1).getByRole("region", { name: "Đã nhập" })).toContainText("5 sp");
+    await expect(demQuay.locator("[data-tien-do]")).toHaveText("Đã xác nhận 1/1");
+    await expect(dongDem).toContainText("✓ Đã xác nhận");
+    await expect(dongDem.getByRole("textbox")).toHaveValue("5");
+    await expect(buoc.nth(1).locator("[data-tien-do-phieu]")).toHaveText("Đã xác nhận 1/1");
     await buoc.nth(1).getByRole("button", { name: "Thu gọn" }).click();
     await expect(buoc.nth(1).getByText("Xong")).toBeVisible();
     await expect(buoc.nth(2).getByText("Chưa làm")).toBeVisible();

@@ -15,37 +15,35 @@ import { actionHomNayCa, actionTaoPhieu, type HomNayCa } from "./actions";
 import type { LoaiPhieu } from "@/lib/ca/types";
 import { HomNay } from "./HomNay";
 import { PhieuCa } from "./PhieuCa";
-import { NhapHang } from "./NhapHang";
 import { LichTruc } from "./LichTruc";
-import type { CheDoNhap } from "@/lib/ca/nhap-hang";
+import { DemTon } from "./DemTon";
+import { TonHang, useTonHang, type ViecTon } from "./TonHang";
+import { tienDoDem } from "@/lib/ca/ton-hang";
 
-/** Màn nhập mở từ lối tắt Hôm nay (`?m=`). */
-const MAN_NHAP: Record<string, { ten: string; cheDo: CheDoNhap }> = {
-  dem: { ten: "Đếm hàng", cheDo: { bang: "ca_dem_hang", noi: "ke" } },
-  "ra-ke": { ten: "Lấy ra kệ", cheDo: { bang: "ca_xuat_nhap_kho", noi: "ra_ke" } },
-  nhan: { ten: "Nhận hàng", cheDo: { bang: "ca_xuat_nhap_kho", noi: "nhap_kho" } },
-  loi: { ten: "Hàng lỗi", cheDo: { bang: "ca_hang_loi", noi: "hong_tai_quay" } },
+/** Màn Tồn hàng mở từ lối tắt Hôm nay (`?m=`), kèm việc mở sẵn (#207; `dem` là link cũ). */
+const MAN_TON: Record<string, ViecTon | null> = {
+  ton: null,
+  dem: "dem-quay",
+  "ra-ke": "ra-ke",
+  nhan: "nhan",
+  loi: "loi",
 };
 
-/** Phiếu ca + màn đếm hàng gắn vào phiếu (dòng đếm có `phieu_id`). */
-function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "soDaDem" | "onBatDauDem" | "khoiDem" | "dangDem">) {
+/** Phiếu ca + Đếm quầy điền sẵn gắn vào phiếu (dòng đếm có `phieu_id`, #207). */
+function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem" | "onBatDauDem" | "khoiDem" | "dangDem">) {
   const [moDem, setMoDem] = useState(false);
-  const [soDaDem, setSoDaDem] = useState(0);
+  const { data, ton, tai } = useTonHang();
+  const tienDo = data ? tienDoDem(ton, "quay", { phieuId: props.phieu.id }) : undefined;
   return (
     <PhieuCa
       {...props}
-      soDaDem={soDaDem}
+      tienDoDem={tienDo ? { xong: tienDo.xong, tong: tienDo.tong } : undefined}
       dangDem={moDem}
       onBatDauDem={() => setMoDem((m) => !m)}
       khoiDem={
-        <NhapHang
-          cheDo={{ bang: "ca_dem_hang", noi: "ke" }}
-          toi={props.hn.toi}
-          idThu={props.hn.idThu}
-          phieuId={props.phieu.id}
-          thuGon={!moDem}
-          onSoDaDem={setSoDaDem}
-        />
+        moDem && data ? (
+          <DemTon noi="quay" ton={ton} tenNguoi={data.tenNguoi} phieuId={props.phieu.id} onDaLuu={tai} />
+        ) : null
       }
     />
   );
@@ -84,7 +82,8 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
   const pathname = usePathname();
   const thamSo = useSearchParams();
   const phieuId = thamSo.get("p");
-  const man = MAN_NHAP[thamSo.get("m") ?? ""] ?? null;
+  const mTon = thamSo.get("m") ?? "";
+  const manTon = Object.hasOwn(MAN_TON, mTon);
   const manLich = thamSo.get("m") === "lich";
   const [hn, setHn] = useState<HomNayCa | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
@@ -192,7 +191,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
             <h1 className="m-0 text-[24px] font-bold">Lịch trực</h1>
             <LichTruc homNay={hn.ngay} />
           </div>
-        ) : man ? (
+        ) : manTon ? (
           <div className="flex flex-col gap-4">
             <button
               type="button"
@@ -201,8 +200,8 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
             >
               ← Hôm nay
             </button>
-            <h1 className="m-0 text-[24px] font-bold">{man.ten}</h1>
-            <NhapHang key={man.ten} cheDo={man.cheDo} toi={hn.toi} idThu={hn.idThu} />
+            <h1 className="m-0 text-[24px] font-bold">Tồn hàng</h1>
+            <TonHang key={mTon} toi={hn.toi} idThu={hn.idThu} viecDau={MAN_TON[mTon]} />
           </div>
         ) : (
           <HomNay hn={hn} dangTao={dangTao} onBatDau={batDau} onMo={moPhieu} onMoMan={moMan} />

@@ -204,6 +204,7 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
   });
 
   it("actionNhapLanMoi: người khác bị từ chối, chính chủ và quản trị được", async () => {
+    await moCaXongTam(); // #207: chỉ người đang trong ca ghi tồn hàng
     const cu = chacChan(
       await A.actionThemDong(NV_A, "ca_dem_hang", { phieu_id: null, che_do: "ke", san_pham_id: SP, so_luong: 3 }),
     );
@@ -215,14 +216,14 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
     expect(qt.thay_cho).toBe(cu.id);
 
     const cu2 = chacChan(
-      await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", { chieu: "ra_ke", san_pham_id: SP, so_luong: 1, ghi_chu: null }),
+      await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", { chieu: "ra_ke", san_pham_id: SP, so_luong: 1, ghi_chu: "chưa kiểm kê" }),
     );
     const moi = chacChan(
       await A.actionNhapLanMoi(NV_A, "ca_xuat_nhap_kho", cu2.id, {
         chieu: "ra_ke",
         san_pham_id: SP,
         so_luong: 2,
-        ghi_chu: null,
+        ghi_chu: "chưa kiểm kê",
       }),
     );
     expect(moi.thay_cho).toBe(cu2.id);
@@ -258,6 +259,7 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
   });
 
   it("ảnh hàng lỗi: chỉ JPEG ≤ 300 KB; dòng cần ảnh nhận ảnh Drive do server tạo; xem bằng link Drive", async () => {
+    await moCaXongTam();
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
     expect(await A.actionTaiAnhCa(NV_A, png.toString("base64"))).toMatchObject({ ok: false });

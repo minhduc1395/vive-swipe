@@ -1,9 +1,11 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 /**
- * WEB-023 J3 (#194) · Màn nhập hàng của app Ca (kho tạm):
- * gõ nhãn → chọn sản phẩm → tự nhập số (ô trống) → hộp xác nhận → mới lưu.
+ * WEB-023 J3 (#194) + #207 · Nhập hàng trong màn Tồn hàng (kho tạm):
+ * Đếm quầy điền sẵn; Lấy ra kệ / Nhận hàng / Hàng lỗi: gõ nhãn → chọn → nhập số → hộp xác nhận.
+ * Mỗi test 1 khoang kho tạm riêng (cookie `vive_ca_dev_khoang`) nên chạy được ở cả 2 máy thử.
+ * Quản trị luôn được sửa tồn hàng (không cần đang trong ca).
  */
 
 // Ảnh PNG 2×2 hợp lệ: máy nén bằng canvas thành JPEG trước khi tải lên.
@@ -12,7 +14,13 @@ const PNG_NHO = Buffer.from(
   "base64",
 );
 
+async function datKhoang(context: BrowserContext, baseURL: string | undefined, ten: string) {
+  const khoang = `${ten}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await context.addCookies([{ name: "vive_ca_dev_khoang", value: khoang, url: baseURL ?? "http://localhost:3000" }]);
+}
+
 async function dangNhap(page: Page, email: string) {
+  await page.goto("/nhan-vien/ca");
   await page.locator("input#staff-email").fill(email);
   await page.locator("input#staff-password").fill("1234");
   await page.getByRole("button", { name: "Đăng nhập quầy" }).click();
@@ -27,95 +35,116 @@ async function chonVaNhapSo(page: Page, go: string, ten: RegExp, so: string) {
   const khoi = page.getByRole("region", { name: "Khối nhập" });
   await expect(khoi).toBeVisible();
   const oSo = khoi.getByLabel("Số lượng đếm được");
-  // Ô số để trống, chưa nhập thì không bấm Nhập được
   await expect(oSo).toHaveValue("");
   await expect(khoi.getByRole("button", { name: "Nhập", exact: true })).toBeDisabled();
   await oSo.fill(so);
   return khoi;
 }
 
-test.describe("Ca làm việc · J3 nhập hàng", () => {
+const dongTon = (page: Page, ten: RegExp) =>
+  page.getByRole("list", { name: "Tồn từng mã" }).getByRole("listitem").filter({ hasText: ten });
+
+test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
   test.beforeEach(async ({ page }) => {
     test.setTimeout(120_000);
     await datDaKhaoSat(page);
   });
 
-  test("Đếm hàng: gợi ý có ảnh + barcode; mặt nạ đếm theo cái; Sửa lại không lưu; xác nhận thì vào Đã nhập", async ({
+  test("Đếm quầy: gợi ý có ảnh + barcode; mặt nạ đếm theo cái; Sửa lại không lưu; xác nhận thì cập nhật Quầy", async ({
     page,
-  }, testInfo) => {
-    // Kho tạm dùng chung server ở máy dev: chạy ở 1 máy thử (CI mỗi máy 1 server, chạy cả 2)
-    test.skip(
-      !process.env.CI && testInfo.project.name !== "iphone-13",
-      "Kho tạm dùng chung server: chạy luồng ở 1 máy thử",
-    );
-    await page.goto("/nhan-vien/ca");
-    await dangNhap(page, "booth@vive.vn");
-    await page.getByRole("button", { name: "Đếm hàng", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Đếm hàng" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Quầy" })).toHaveAttribute("aria-pressed", "true");
-    // Nhân viên không thấy Kiểm kê (chỉ quản trị)
-    await expect(page.getByRole("button", { name: "Kiểm kê" })).toHaveCount(0);
+    context,
+    baseURL,
+  }) => {
+    await datKhoang(context, baseURL, "dem");
+    await dangNhap(page, "admin@vive.vn");
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
+    // #207: bỏ chip Quầy / Kho / Kiểm kê cũ
+    await expect(page.getByRole("button", { name: "Kiểm kê", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Quầy", exact: true })).toHaveCount(0);
 
-    await page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("dermal");
-    const goiY = page.getByRole("list", { name: "Gợi ý sản phẩm" });
+    await page.getByRole("button", { name: "Đếm quầy" }).click();
+    const dem = page.locator('[data-dem-ton="quay"]');
+    await dem.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+    await dem.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("dermal");
+    const goiY = dem.getByRole("list", { name: "Gợi ý sản phẩm" });
     await expect(goiY.getByRole("button")).toHaveCount(12);
-    await expect(goiY.getByText("8809647110514")).toBeVisible(); // barcode Avocado
+    await expect(goiY.getByText(/8809647110514/)).toBeVisible(); // barcode Avocado
+    await dem.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("dermal avo");
+    await goiY.getByRole("button", { name: /Avocado/ }).click();
 
-    const khoi = await chonVaNhapSo(page, "dermal avo", /Avocado/, "0");
-    await expect(khoi.getByText("cái", { exact: true })).toBeVisible();
-    await expect(khoi.getByText("Đếm từng miếng, hộp 4 miếng = 4 cái")).toBeVisible();
-    await expect(khoi.getByLabel("Barcode")).toHaveText("8809647110514");
-    // 0 hợp lệ (hết hàng)
-    await khoi.getByLabel("Số lượng đếm được").fill("7");
-    await khoi.getByRole("button", { name: "Nhập", exact: true }).click();
-
+    const dong = dem.locator("[data-dem-sp]").filter({ hasText: /Avocado/ });
+    await expect(dong).toContainText("Chưa đếm");
+    await expect(dong.getByText("cái", { exact: true })).toBeVisible();
+    await expect(dong).toContainText("Đếm từng miếng, hộp 4 miếng = 4 cái");
+    await dong.getByRole("textbox").fill("7");
+    await dong.getByRole("button", { name: /^Nhập / }).click();
     const hop = page.getByRole("dialog", { name: "Xác nhận nhập" });
     await expect(hop).toContainText("7 cái");
-    await expect(hop).toContainText("Đếm hàng · Quầy");
+    await expect(hop).toContainText("8809647110514");
+    await expect(hop).toContainText("Nơi: Đếm quầy");
     await hop.getByRole("button", { name: "Sửa lại" }).click();
     await expect(hop).toHaveCount(0);
-    const daNhap = page.getByRole("region", { name: "Đã nhập" });
-    await expect(daNhap).not.toContainText("Avocado");
+    await expect(page.getByRole("list", { name: "Tồn từng mã" })).toHaveCount(0);
 
-    await khoi.getByRole("button", { name: "Nhập", exact: true }).click();
+    await dong.getByRole("button", { name: /^Nhập / }).click();
     await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
-    await expect(hop).toHaveCount(0);
-    await expect(daNhap.getByText(/Avocado/).first()).toBeVisible();
-    await expect(daNhap).toContainText("7 cái");
-    await expect(daNhap).toContainText("Còn sửa được");
-    // Ô tìm được xóa và focus lại
-    await expect(page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm")).toHaveValue("");
-    await expect(page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm")).toBeFocused();
-    // Gợi ý có chip "Đã đếm hh:mm · 7"
-    await page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("dermal avo");
-    await expect(goiY).toContainText(/Đã đếm \d{2}:\d{2} · 7/);
+    await expect(dong).toContainText("✓ Đã xác nhận");
+    await expect(dem.locator("[data-tien-do]")).toHaveText("Đã xác nhận 1/1");
+    await expect(dong).toContainText(/Lần trước: 7 · \d{2}:\d{2} \d{2}\/\d{2} · Quản trị VIVE \(thử\)/);
+    const hang = dongTon(page, /Avocado/);
+    await expect(hang.locator('[data-o="quay"]')).toHaveText("7");
+    await expect(hang.locator('[data-o="tong"]')).toHaveText("7");
+    await expect(hang).toContainText(/Cập nhật \d{2}:\d{2} \d{2}\/\d{2} · Quản trị VIVE \(thử\)/);
 
-    // Sửa trong 15 phút: cập nhật đúng dòng đó (không thêm dòng)
-    await page.getByRole("button", { name: /^Sửa .*Avocado/ }).first().click();
-    await expect(page.getByLabel("Số lượng đếm được")).toHaveValue("7");
-    await page.getByLabel("Số lượng đếm được").fill("8");
-    await page.getByRole("button", { name: "Nhập", exact: true }).click();
+    // Kiểm kê kho: mã chưa có số ở kho → Thêm sản phẩm; Tổng = Quầy + Kho
+    await page.getByRole("button", { name: "Kiểm kê kho" }).click();
+    const kho = page.locator('[data-dem-ton="kho"]');
+    await expect(kho.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/0");
+    await kho.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+    await kho.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("dermal avo");
+    await kho.getByRole("list", { name: "Gợi ý sản phẩm" }).getByRole("button", { name: /Avocado/ }).click();
+    await kho.locator("[data-dem-sp]").getByRole("textbox").fill("20");
+    await kho.getByRole("button", { name: /^Nhập / }).click();
+    await expect(hop).toContainText("Nơi: Kiểm kê kho");
     await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
-    await expect(daNhap).toContainText("8 cái");
+    await expect(hang.locator('[data-o="kho"]')).toHaveText("20");
+    await expect(hang.locator('[data-o="tong"]')).toHaveText("27");
+
+    // Lọc "Chỉ mã chưa đếm hôm nay": Avocado vừa đếm nên ẩn
+    await page.getByLabel("Chỉ mã chưa đếm hôm nay").check();
+    await expect(hang).toHaveCount(0);
   });
 
-  test("Lấy ra kệ 1 mã; Hàng lỗi loại hỏng bắt buộc ảnh", async ({ page }) => {
-    await page.goto("/nhan-vien/ca");
-    await dangNhap(page, "booth@vive.vn");
+  test("Lấy ra kệ: vượt Kho thì cảnh báo + bắt ghi chú, số cập nhật ngay; Hàng lỗi loại hỏng bắt buộc ảnh", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await datKhoang(context, baseURL, "ra-ke");
+    await dangNhap(page, "admin@vive.vn");
 
     await page.getByRole("button", { name: "Lấy ra kệ" }).click();
-    await expect(page.getByRole("heading", { name: "Lấy ra kệ" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Lấy ra kệ" })).toHaveAttribute("aria-pressed", "true");
     let khoi = await chonVaNhapSo(page, "lopoe amp", /Ampoule/, "2");
+    await expect(khoi.locator("[data-ton-hien-tai]")).toHaveText("Quầy: 0 · Kho: 0");
     await expect(khoi.getByText("sp", { exact: true })).toBeVisible();
+    // 2 > Kho 0: cảnh báo vàng, chưa ghi chú thì chưa nhập được
+    await expect(khoi.locator("[data-canh-bao-ra-ke]")).toBeVisible();
+    await expect(khoi.getByRole("button", { name: "Nhập", exact: true })).toBeDisabled();
+    await khoi.getByLabel(/^Ghi chú/).fill("Kho chưa kiểm kê");
     await khoi.getByRole("button", { name: "Nhập", exact: true }).click();
     const hop = page.getByRole("dialog", { name: "Xác nhận nhập" });
     await expect(hop).toContainText("Lấy ra kệ");
     await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
     await expect(page.getByRole("region", { name: "Đã nhập" })).toContainText(/Ampoule/);
+    const hang = dongTon(page, /Ampoule/);
+    await expect(hang.locator('[data-o="quay"]')).toHaveText("2");
+    await expect(hang.locator('[data-o="kho"]')).toHaveText("-2");
+    await expect(hang).toContainText("Chưa đếm");
 
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
     await page.getByRole("button", { name: "Hàng lỗi" }).click();
-    await expect(page.getByRole("heading", { name: "Hàng lỗi" })).toBeVisible();
     await page.getByRole("button", { name: "Lỗi NSX" }).click();
     khoi = await chonVaNhapSo(page, "skinfood apricot", /Apricot/, "1");
     await expect(khoi.getByText("hũ", { exact: true })).toBeVisible();
@@ -136,5 +165,6 @@ test.describe("Ca làm việc · J3 nhập hàng", () => {
     const xemAnh = daNhap.getByRole("link", { name: "Xem ảnh" }).first();
     await expect(xemAnh).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\//);
     await expect(xemAnh).toHaveAttribute("target", "_blank");
+    await expect(dongTon(page, /Apricot/).locator('[data-o="kho"]')).toHaveText("-1");
   });
 });

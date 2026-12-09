@@ -12,7 +12,6 @@ import { gioPhutVN, phutGiay } from "@/lib/ca/hien-thi";
 import { dongDeTinh } from "@/lib/ca/tai-khoan-thu";
 import { ChipThu } from "./HomNay";
 import {
-  TEN_CHE_DO_DEM,
   TEN_LOAI_LOI,
   danhSachDaNhap,
   docSoLuong,
@@ -27,7 +26,8 @@ import {
   type CheDoNhap,
   type DongNhapToiThieu,
 } from "@/lib/ca/nhap-hang";
-import { HANG_LOI_CAN_ANH, LOAI_HANG_LOI, type BangDong, type CheDoDem } from "@/lib/ca/types";
+import { HANG_LOI_CAN_ANH, LOAI_HANG_LOI, type BangDong } from "@/lib/ca/types";
+import { raKeVuotKho, tonCua, type TonHangSp } from "@/lib/ca/ton-hang";
 import type { SanPham } from "@/lib/data/types";
 import {
   actionDongHomNay,
@@ -56,7 +56,7 @@ function nguonAnh(sp: Pick<SanPham, "anh" | "barcode">): string | null {
   return duongDanAnh(theoMa ?? sp.anh, "nho");
 }
 
-function AnhSp({ sp, co }: { sp: Pick<SanPham, "anh" | "barcode"> | undefined; co: number }) {
+export function AnhSp({ sp, co }: { sp: Pick<SanPham, "anh" | "barcode"> | undefined; co: number }) {
   const [hong, setHong] = useState(false);
   const src = sp ? nguonAnh(sp) : null;
   return src && !hong ? (
@@ -118,13 +118,17 @@ interface Props {
   thuGon?: boolean;
   /** Báo số sản phẩm đã đếm (dòng mới nhất) cho phiếu. */
   onSoDaDem?: (so: number) => void;
+  /** Tồn hiện tại (#207): khối nhập hiện "Quầy: N · Kho: M"; Lấy ra kệ > Kho thì bắt ghi chú. */
+  ton?: ReadonlyMap<string, TonHangSp>;
+  /** Gọi sau khi lưu xong 1 dòng (màn Tồn hàng tải lại số). */
+  onDaLuu?: () => void;
 }
 
 /**
  * Màn nhập 1 sản phẩm (BOD 08/12, dùng chung cho Đếm hàng, Lấy ra kệ, Nhận hàng, Hàng lỗi):
  * gõ nhãn → chọn sản phẩm → tự đếm, nhập số (để trống) → hộp xác nhận → mới lưu 1 dòng.
  */
-export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Props) {
+export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem, ton, onDaLuu }: Props) {
   const bang: BangDong = cheDo.bang;
   const [noi, setNoi] = useState<CheDoNhap["noi"]>(cheDo.noi);
   const che = useMemo(() => ({ bang, noi }) as CheDoNhap, [bang, noi]);
@@ -190,7 +194,20 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Prop
   const soLuong = docSoLuong(so, bang);
   const donVi = chon ? donViDem(chon) : "sp";
   const canAnh = bang === "ca_hang_loi" && HANG_LOI_CAN_ANH.includes(noi as never);
-  const duNhap = chon !== null && soLuong !== null && (!canAnh || anh !== null) && !dangTaiAnh;
+  const tonChon = chon && ton ? tonCua(ton, chon.id) : null;
+  // #207 mục 4: Lấy ra kệ nhiều hơn số trong Kho → cảnh báo vàng, bắt ghi chú
+  const vuotKho =
+    bang === "ca_xuat_nhap_kho" &&
+    noi === "ra_ke" &&
+    tonChon !== null &&
+    soLuong !== null &&
+    raKeVuotKho(soLuong, tonChon.kho);
+  const duNhap =
+    chon !== null &&
+    soLuong !== null &&
+    (!canAnh || anh !== null) &&
+    !dangTaiAnh &&
+    (!vuotKho || ghiChu.trim().length > 0);
 
   const boChon = () => {
     setChon(null);
@@ -289,6 +306,7 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Prop
     setBao(`Đã lưu ${chon?.ten_hien_thi ?? ""}: ${soLuong} ${donVi}`);
     boChon();
     setQ("");
+    onDaLuu?.();
     await tai();
     oTim.current?.focus();
   };
@@ -372,19 +390,14 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Prop
 
   if (thuGon) return daNhap.length > 0 ? dsDaNhap : null;
 
+  // #207: bỏ chip Quầy / Kho / Kiểm kê (đếm dùng màn Đếm quầy / Kiểm kê kho điền sẵn)
   const dsNoi: Array<{ gt: CheDoNhap["noi"]; nhan: string }> =
-    bang === "ca_dem_hang"
-      ? (["ke", "kho", "kiem_ke"] as CheDoDem[])
-          .filter((c) => c !== "kiem_ke" || toi.vaiTro === "quan_tri")
-          .map((c) => ({ gt: c, nhan: TEN_CHE_DO_DEM[c] }))
-      : bang === "ca_hang_loi"
-        ? LOAI_HANG_LOI.map((l) => ({ gt: l, nhan: TEN_LOAI_LOI[l] }))
-        : [];
+    bang === "ca_hang_loi" ? LOAI_HANG_LOI.map((l) => ({ gt: l, nhan: TEN_LOAI_LOI[l] })) : [];
 
   return (
     <div className="flex flex-col gap-3">
       {dsNoi.length > 1 && (
-        <div role="group" aria-label={bang === "ca_hang_loi" ? "Loại hàng lỗi" : "Nơi đếm"} className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Loại hàng lỗi" className="flex flex-wrap gap-2">
           {dsNoi.map((c) => (
             <button
               key={c.gt}
@@ -474,6 +487,12 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Prop
               </div>
             </div>
           </div>
+          {tonChon && (
+            <p className="m-0 text-[15px] font-medium" data-ton-hien-tai>
+              Quầy: <span className="tabular-nums font-semibold">{tonChon.quay}</span> · Kho:{" "}
+              <span className="tabular-nums font-semibold">{tonChon.kho}</span>
+            </p>
+          )}
           {sua && (
             <p className="m-0 text-[14px] text-xam">
               {sua.lanMoi
@@ -530,9 +549,14 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem }: Prop
               {anh && !anh.xem && <span className="text-[14px] text-xam">Đã có ảnh</span>}
             </div>
           )}
+          {vuotKho && (
+            <p data-canh-bao-ra-ke className="m-0 rounded-[12px] bg-vang-nhat border border-soi px-3 py-2 text-[14px] font-medium">
+              Lấy ra kệ nhiều hơn số trong Kho ({tonChon?.kho ?? 0}). Ghi chú lý do để lưu.
+            </p>
+          )}
           {bang !== "ca_dem_hang" && (
             <label className="flex flex-col gap-1 text-[14px] font-medium">
-              Ghi chú
+              Ghi chú{vuotKho && <span className="text-bat-buoc"> *</span>}
               <input
                 type="text"
                 maxLength={300}

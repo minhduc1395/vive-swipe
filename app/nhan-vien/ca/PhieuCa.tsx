@@ -105,8 +105,8 @@ interface Props {
   onDoi: () => Promise<void>;
   /** Lập phiếu mới thay phiếu đã khóa. */
   onLapLai: () => void;
-  /** Bước 02 phiếu Mở ca (#194 gắn màn đếm): số sản phẩm đã đếm; chưa có màn đếm thì bỏ trống. */
-  soDaDem?: number;
+  /** Đếm quầy gắn phiếu (#207): "Đã xác nhận X/Y"; chưa tải xong thì bỏ trống. */
+  tienDoDem?: { xong: number; tong: number };
   /** Bước 02: mở màn đếm hàng. Chưa truyền thì nút "Bắt đầu đếm" tạm khóa, ghi "Sắp có". */
   onBatDauDem?: () => void;
   /** Bước 02: nội dung thêm dưới dòng đếm (vd tóm tắt các dòng đã đếm). */
@@ -150,7 +150,7 @@ export function PhieuCa({
   onVe,
   onDoi,
   onLapLai,
-  soDaDem,
+  tienDoDem,
   onBatDauDem,
   khoiDem,
   dangDem,
@@ -440,15 +440,20 @@ export function PhieuCa({
     }
   };
   const p = phieu.id.slice(0, 8);
+  // #207: đếm quầy không bắt buộc đủ để hoàn tất, nhưng cảnh báo khi chưa xác nhận hết
+  const demDu = tienDoDem !== undefined && tienDoDem.xong > 0 && tienDoDem.xong >= tienDoDem.tong;
+  const demThieu = tienDoDem !== undefined && tienDoDem.xong < tienDoDem.tong;
 
   /** Bước 02 (mở ca) / khối Đếm hàng (giao ca, kết ca): nút mở màn đếm + tóm tắt. */
   const noiDungDem = (
     <>
       <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-trang p-3">
         <div className="flex-1 min-w-[150px] text-[15px]">
-          <div className="font-medium">Đếm hàng trên quầy</div>
-          {soDaDem !== undefined && (
-            <div className="text-[14px] text-xam">Đã đếm {soDaDem} sản phẩm</div>
+          <div className="font-medium">Đếm quầy</div>
+          {tienDoDem !== undefined && (
+            <div className="text-[14px] text-xam" data-tien-do-phieu>
+              Đã xác nhận {tienDoDem.xong}/{tienDoDem.tong}
+            </div>
           )}
         </div>
         <button
@@ -458,7 +463,7 @@ export function PhieuCa({
           aria-expanded={onBatDauDem ? Boolean(dangDem) : undefined}
           className={LOP_NUT_PHU}
         >
-          {dangDem ? "Thu gọn" : "Bắt đầu đếm"}
+          {dangDem ? "Thu gọn" : "Đếm quầy"}
         </button>
         {!onBatDauDem && <span className="text-[13px] text-xam">Sắp có</span>}
       </div>
@@ -742,7 +747,7 @@ export function PhieuCa({
                 </div>
               )}
             </KhoiBuoc>
-            <KhoiBuoc so="02" tieuDe="Kiểm tra số lượng sản phẩm" xong={(soDaDem ?? 0) > 0}>
+            <KhoiBuoc so="02" tieuDe="Kiểm tra số lượng sản phẩm" xong={demDu}>
               {noiDungDem}
             </KhoiBuoc>
             <KhoiBuoc so="03" tieuDe="Nhập quỹ đầu ca" xong={!laNhap || tien.quy_dau > 0}>
@@ -759,7 +764,7 @@ export function PhieuCa({
           <>
             <Khoi tieuDe="Checklist">{dsChecklist}</Khoi>
             {coVatTu && <Khoi tieuDe="Vật tư">{dsVatTu}</Khoi>}
-            {onBatDauDem && <Khoi tieuDe="Đếm hàng">{noiDungDem}</Khoi>}
+            {onBatDauDem && <Khoi tieuDe="Đếm quầy">{noiDungDem}</Khoi>}
           </>
         )}
 
@@ -837,6 +842,14 @@ export function PhieuCa({
           {laNhap && !duMuc && muc !== null && (
             <p className="m-0 text-[14px] text-xam">
               Còn {thieu.length} mục bắt buộc chưa làm.
+            </p>
+          )}
+          {laNhap && demThieu && tienDoDem && (
+            <p
+              className="m-0 rounded-[12px] bg-vang-nhat border border-soi px-3 py-2 text-[14px] font-medium"
+              data-canh-bao-dem
+            >
+              Đếm quầy mới xác nhận {tienDoDem.xong}/{tienDoDem.tong} mã. Vẫn hoàn tất được, nhưng nên đếm đủ.
             </p>
           )}
           <button type="button" onClick={gui} disabled={dangGui || !duMuc} className={LOP_NUT_CHINH}>

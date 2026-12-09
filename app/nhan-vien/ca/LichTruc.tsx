@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import {
   TEN_THU,
   congNgay,
-  docBangLichDan,
-  lichTuBangDan,
   ngayNgan,
   ngayTrongTuan,
   oLich,
@@ -49,19 +47,26 @@ function lichTuLuoi(thuHai: string, luoi: Luoi): CaLichTruc[] {
   return kq;
 }
 
-/** Lịch trực tuần (#206, chỉ quản trị): lưới T2 → CN × Mở ca / Kết ca, chép tuần trước, dán bảng. */
+/**
+ * Lịch trực tuần (#206, chỉ quản trị): lưới T2 → CN × Mở ca / Kết ca, chép tuần trước.
+ * #207: lịch chỉ để mọi người biết ai trực, không cấp quyền; bỏ ô dán bảng Google Sheet.
+ */
 export function LichTruc({ homNay }: { homNay: string }) {
   const [tuan, setTuan] = useState<LichTuan | null>(null);
   const [luoi, setLuoi] = useState<Luoi>({});
   const [loi, setLoi] = useState<string | null>(null);
   const [bao, setBao] = useState<string | null>(null);
   const [dangGui, setDangGui] = useState(false);
-  const [dan, setDan] = useState("");
 
-  const tai = useCallback(async (ngay: string) => {
+  // Lưới đang có chỗ sửa chưa lưu (của tuần `daSua.current`): lần tải về muộn của cùng tuần
+  // không được ghi đè lên (vd effect chạy 2 lần ở dev, mạng chậm).
+  const daSua = useRef<string | null>(null);
+  const tai = useCallback(async (ngay: string, ghiDe = false) => {
     const kq = await actionLichTuan(await layTokenNhanVien(), ngay);
     if (!kq.ok) return setLoi(kq.loi);
     setLoi(null);
+    if (!ghiDe && daSua.current === kq.data.thuHai) return;
+    daSua.current = null;
     setTuan(kq.data);
     setLuoi(luoiTuLich(kq.data.thuHai, kq.data.lich));
   }, []);
@@ -70,11 +75,6 @@ export function LichTruc({ homNay }: { homNay: string }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void tai(homNay);
   }, [tai, homNay]);
-
-  const xemTruoc = useMemo(
-    () => (tuan && dan.trim() ? docBangLichDan(dan, tuan.nhanVien, Number(homNay.slice(0, 4))) : null),
-    [dan, tuan, homNay],
-  );
 
   if (!tuan)
     return loi ? (
@@ -88,11 +88,13 @@ export function LichTruc({ homNay }: { homNay: string }) {
   const ngay = ngayTrongTuan(tuan.thuHai);
   const doiTuan = (so: number) => {
     setBao(null);
+    daSua.current = null;
     void tai(congNgay(tuan.thuHai, so));
   };
 
   const doiO = (k: string, sua: (o: O) => O) => {
     setBao(null);
+    if (tuan) daSua.current = tuan.thuHai;
     setLuoi((l) => ({ ...l, [k]: sua(l[k] ?? { ids: [], ghiChu: "" }) }));
   };
 
@@ -106,6 +108,7 @@ export function LichTruc({ homNay }: { homNay: string }) {
       const chep = kq.data.lich
         .filter((l) => hopLe.has(l.nhan_vien_id))
         .map((l) => ({ ...l, ngay: congNgay(l.ngay, 7) }));
+      daSua.current = tuan.thuHai;
       setLuoi(luoiTuLich(tuan.thuHai, chep));
       setBao("Đã chép lịch tuần trước. Bấm Lưu cả tuần để giữ.");
     } finally {
@@ -120,22 +123,11 @@ export function LichTruc({ homNay }: { homNay: string }) {
     try {
       const kq = await actionLuuLichTruc(await layTokenNhanVien(), dsNgay, lich);
       if (!kq.ok) return setLoi(kq.loi);
-      await tai(tuan.thuHai);
+      await tai(tuan.thuHai, true);
       setBao(cau);
-      return true;
     } finally {
       setDangGui(false);
     }
-  };
-
-  const luuDan = async () => {
-    if (!xemTruoc || xemTruoc.dong.length === 0) return;
-    const ok = await luu(
-      xemTruoc.dong.map((d) => d.ngay),
-      lichTuBangDan(xemTruoc.dong),
-      `Đã lưu ${xemTruoc.dong.length} ngày từ bảng dán.`,
-    );
-    if (ok) setDan("");
   };
 
   return (
@@ -238,74 +230,6 @@ export function LichTruc({ homNay }: { homNay: string }) {
       >
         {dangGui ? "Đang lưu…" : "Lưu cả tuần"}
       </button>
-
-      <section aria-label="Dán bảng lịch" className="rounded-[20px] border border-vien p-4 flex flex-col gap-3">
-        <h2 className="m-0 text-[17px] font-semibold">Dán bảng từ Google Sheet</h2>
-        <p className="m-0 text-[14px] text-xam">
-          Cột: Ngày | Mở ca | Kết ca. Nhiều tên cách nhau dấu phẩy. Ngày có trong bảng sẽ được thay lịch.
-        </p>
-        <textarea
-          aria-label="Bảng lịch dán"
-          rows={5}
-          value={dan}
-          onChange={(e) => setDan(e.target.value)}
-          placeholder={"14/12\tNhư Ý\tLan, Hoa"}
-          className="w-full rounded-[12px] border-[1.5px] border-vien bg-trang px-3 py-2.5 text-[16px] text-den outline-none focus:border-den"
-        />
-        {xemTruoc && (
-          <div className="flex flex-col gap-2" data-xem-truoc>
-            <h3 className="m-0 text-[15px] font-semibold">Xem trước</h3>
-            {xemTruoc.dong.length === 0 ? (
-              <p className="m-0 text-[14px] text-loi">Không đọc được dòng nào có ngày.</p>
-            ) : (
-              <ul className="m-0 p-0 list-none flex flex-col gap-2">
-                {xemTruoc.dong.map((d) => (
-                  <li key={d.ngay} className="rounded-[14px] bg-kem p-3 text-[14px] flex flex-col gap-1">
-                    <span className="font-semibold">{ngayNgan(d.ngay)}</span>
-                    {VAI.map(({ vai, ten }) => (
-                      <span key={vai}>
-                        {ten}:{" "}
-                        {d[vai].length === 0 ? (
-                          <span className="text-xam">Không có</span>
-                        ) : (
-                          d[vai].map((t, j) => (
-                            <span key={`${t.go}-${j}`}>
-                              {j > 0 && ", "}
-                              {t.nhanVien ? (
-                                t.nhanVien.ten
-                              ) : (
-                                <span className="text-loi font-semibold" data-ten-la>
-                                  {t.go} (tên lạ)
-                                </span>
-                              )}
-                            </span>
-                          ))
-                        )}
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {xemTruoc.boQua.length > 0 && (
-              <p className="m-0 text-[13px] text-xam">Bỏ qua: {xemTruoc.boQua.join("; ")}</p>
-            )}
-            {xemTruoc.soTenLa > 0 && (
-              <p className="m-0 text-[14px] text-loi">
-                {xemTruoc.soTenLa} tên lạ sẽ không được lưu. Sửa tên cho khớp rồi dán lại.
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={dangGui || xemTruoc.dong.length === 0}
-              onClick={luuDan}
-              className={`${LOP_NUT_CHINH} self-start`}
-            >
-              Lưu bảng dán
-            </button>
-          </div>
-        )}
-      </section>
     </div>
   );
 }
