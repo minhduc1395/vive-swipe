@@ -1,0 +1,370 @@
+"use server";
+
+/**
+ * Server Actions màn Quản lý (#195 J4): doanh thu + Excel, cài đặt, ca trễ.
+ * Mọi action chỉ cho quản trị (`quan_tri`), kiểm ở server; trả `{ ok, data }` / `{ ok: false, ma, loi }`.
+ */
+import { SAN_PHAM } from "@/lib/data";
+import { ngayVN } from "@/lib/ca/tinh";
+import { congNgay, laNgayHopLe } from "@/lib/ca/lich-truc";
+import { timSanPhamNhap } from "@/lib/ca/nhap-hang";
+import { LOAI_PHIEU, type CaMucChecklist, type CaVatTu, type KieuMucChecklist, type KieuVatTu, type LoaiPhieu } from "@/lib/ca/types";
+import type { KetQuaCa } from "../actions";
+import {
+  LoiNhapQuanLy,
+  boolQL,
+  chayQuanLy,
+  chuoiBatBuocQL,
+  chuoiQL,
+  soNguyenQL,
+  trongDsQL,
+  xongCa,
+} from "@/lib/ca/quan-ly/chay";
+import {
+  SO_NGAY_CA_TRE,
+  SO_NGAY_TOI_DA,
+  caTre,
+  congDoanhThu,
+  doiThuTu,
+  dongDoanhThu,
+  goiYQuyDoiPos,
+  khoangMacDinh,
+  phieuDoanhThu,
+  thuTuCuoi,
+  type DongDoanhThu,
+  type MucCaTre,
+  type TongDoanhThu,
+  type TongNgayDoanhThu,
+} from "@/lib/ca/quan-ly/tinh";
+import { taoExcelDoanhThu, tenFileDoanhThu } from "@/lib/ca/quan-ly/excel";
+import type { CauHinhSanPham, KhoQuanLy } from "@/lib/ca/quan-ly/kho";
+import type { KhoCa } from "@/lib/ca/kho-ca";
+
+const KIEU_MUC: KieuMucChecklist[] = ["tich", "so", "anh", "ghi_chu"];
+const KIEU_VAT_TU: KieuVatTu[] = ["muc", "khac"];
+
+/** Khoảng ngày hợp lệ (mặc định 7 ngày tới hôm nay, tối đa 93 ngày). */
+function docKhoang(tu: unknown, den: unknown): { tu: string; den: string } {
+  const homNay = ngayVN();
+  const md = khoangMacDinh(homNay);
+  const t = tu === undefined || tu === null || tu === "" ? md.tu : tu;
+  const d = den === undefined || den === null || den === "" ? md.den : den;
+  if (!laNgayHopLe(t) || !laNgayHopLe(d)) throw new LoiNhapQuanLy("Ngày không hợp lệ");
+  if (t > d) throw new LoiNhapQuanLy("Ngày bắt đầu sau ngày kết thúc");
+  if (congNgay(t, SO_NGAY_TOI_DA - 1) < d)
+    throw new LoiNhapQuanLy(`Chỉ xem tối đa ${SO_NGAY_TOI_DA} ngày một lần`);
+  return { tu: t, den: d };
+}
+
+async function tenVaThu(kho: KhoCa) {
+  const nv = await kho.layNhanVien();
+  const ten: Record<string, string> = {};
+  for (const x of nv) ten[x.id] = x.ten;
+  return { ten, idThu: new Set(nv.filter((x) => x.la_tai_khoan_thu).map((x) => x.id)) };
+}
+
+// ===================== Doanh thu =====================
+
+export interface LocDoanhThu {
+  tu?: string;
+  den?: string;
+  /** Xem kèm dữ liệu tài khoản thử (mặc định bỏ). */
+  kemThu?: boolean;
+}
+
+export interface DoanhThu {
+  tu: string;
+  den: string;
+  kemThu: boolean;
+  dong: DongDoanhThu[];
+  theoNgay: TongNgayDoanhThu[];
+  tong: TongDoanhThu;
+  ten: Record<string, string>;
+}
+
+async function tinhDoanhThu(kho: KhoCa, ql: KhoQuanLy, loc: LocDoanhThu | undefined) {
+  const { tu, den } = docKhoang(loc?.tu, loc?.den);
+  const kemThu = loc?.kemThu === true;
+  const [ds, { ten, idThu }] = await Promise.all([ql.layPhieuKhoang(tu, den), tenVaThu(kho)]);
+  const phieu = phieuDoanhThu(ds, idThu, kemThu);
+  const tien = new Map((await kho.layTienNhieuPhieu(phieu.map((p) => p.id))).map((t) => [t.phieu_id, t]));
+  const dong = phieu.map((p) => dongDoanhThu(p, tien.get(p.id), idThu));
+  return { tu, den, kemThu, dong, ...congDoanhThu(dong), ten };
+}
+
+export async function actionDoanhThu(
+  token: string | null,
+  loc?: LocDoanhThu,
+): Promise<KetQuaCa<DoanhThu>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho, ql) => xongCa(await tinhDoanhThu(kho, ql, loc)));
+}
+
+export async function actionXuatExcelDoanhThu(
+  token: string | null,
+  loc?: LocDoanhThu,
+): Promise<KetQuaCa<{ tenFile: string; base64: string; soPhieu: number }>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho, ql) => {
+    const dt = await tinhDoanhThu(kho, ql, loc);
+    const buf = await taoExcelDoanhThu(dt.dong, dt.ten);
+    return xongCa({
+      tenFile: tenFileDoanhThu(dt.tu, dt.den),
+      base64: buf.toString("base64"),
+      soPhieu: dt.dong.length,
+    });
+  });
+}
+
+// ===================== Cài đặt =====================
+
+export interface CaiDat {
+  checklist: CaMucChecklist[];
+  vatTu: CaVatTu[];
+  homNay: string;
+}
+
+export async function actionCaiDat(token: string | null): Promise<KetQuaCa<CaiDat>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    const [checklist, vatTu] = await Promise.all([ql.layChecklistTatCa(), ql.layVatTuTatCa()]);
+    return xongCa({ checklist, vatTu, homNay: ngayVN() });
+  });
+}
+
+export interface MucChecklistNhap {
+  /** Có id: sửa; không có: thêm vào cuối nhóm. */
+  id?: number;
+  loai_phieu: LoaiPhieu;
+  noi_dung: string;
+  kieu: KieuMucChecklist;
+  bat_buoc: boolean;
+  dang_dung?: boolean;
+}
+
+export async function actionLuuChecklist(
+  token: string | null,
+  m: MucChecklistNhap,
+): Promise<KetQuaCa<CaMucChecklist>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    if (typeof m !== "object" || m === null) throw new LoiNhapQuanLy("Dữ liệu không hợp lệ");
+    const noi_dung = chuoiBatBuocQL(m.noi_dung, "nội dung", 300);
+    const kieu = trongDsQL(m.kieu, KIEU_MUC, "Kiểu");
+    const bat_buoc = boolQL(m.bat_buoc, "Bắt buộc");
+    if (m.id !== undefined) {
+      const id = soNguyenQL(m.id, "Mã mục", 1, Number.MAX_SAFE_INTEGER);
+      const sua: Partial<CaMucChecklist> = { noi_dung, kieu, bat_buoc };
+      if (m.dang_dung !== undefined) sua.dang_dung = boolQL(m.dang_dung, "Hiện");
+      const kq = await ql.suaChecklist(id, sua);
+      if (!kq) throw new LoiNhapQuanLy("Không tìm thấy mục");
+      return xongCa(kq);
+    }
+    const loai_phieu = trongDsQL(m.loai_phieu, LOAI_PHIEU, "Loại phiếu");
+    const nhom = (await ql.layChecklistTatCa()).filter((x) => x.loai_phieu === loai_phieu);
+    return xongCa(
+      await ql.themChecklist({
+        loai_phieu,
+        noi_dung,
+        kieu,
+        bat_buoc,
+        dang_dung: m.dang_dung === undefined ? true : boolQL(m.dang_dung, "Hiện"),
+        thu_tu: thuTuCuoi(nhom),
+      }),
+    );
+  });
+}
+
+export async function actionAnHienChecklist(
+  token: string | null,
+  id: number,
+  dangDung: boolean,
+): Promise<KetQuaCa<CaMucChecklist>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    const kq = await ql.suaChecklist(soNguyenQL(id, "Mã mục", 1, Number.MAX_SAFE_INTEGER), {
+      dang_dung: boolQL(dangDung, "Hiện"),
+    });
+    if (!kq) throw new LoiNhapQuanLy("Không tìm thấy mục");
+    return xongCa(kq);
+  });
+}
+
+export async function actionDoiThuTuChecklist(
+  token: string | null,
+  id: number,
+  huong: -1 | 1,
+): Promise<KetQuaCa<CaMucChecklist[]>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    soNguyenQL(id, "Mã mục", 1, Number.MAX_SAFE_INTEGER);
+    if (huong !== -1 && huong !== 1) throw new LoiNhapQuanLy("Hướng không hợp lệ");
+    const tatCa = await ql.layChecklistTatCa();
+    const muc = tatCa.find((x) => x.id === id);
+    if (!muc) throw new LoiNhapQuanLy("Không tìm thấy mục");
+    const doi = doiThuTu(
+      tatCa.filter((x) => x.loai_phieu === muc.loai_phieu),
+      id,
+      huong,
+    );
+    for (const d of doi) await ql.suaChecklist(d.id, { thu_tu: d.thu_tu });
+    return xongCa(await ql.layChecklistTatCa());
+  });
+}
+
+export interface VatTuNhap {
+  id?: number;
+  ten: string;
+  don_vi: string | null;
+  ghi_chu_khi_thieu: boolean;
+  kieu: KieuVatTu;
+  dang_dung?: boolean;
+}
+
+export async function actionLuuVatTu(
+  token: string | null,
+  v: VatTuNhap,
+): Promise<KetQuaCa<CaVatTu>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    if (typeof v !== "object" || v === null) throw new LoiNhapQuanLy("Dữ liệu không hợp lệ");
+    const ten = chuoiBatBuocQL(v.ten, "tên vật tư", 100);
+    const don_vi = chuoiQL(v.don_vi, "Đơn vị", 30);
+    const ghi_chu_khi_thieu = boolQL(v.ghi_chu_khi_thieu, "Ghi chú khi thiếu");
+    const kieu = trongDsQL(v.kieu, KIEU_VAT_TU, "Kiểu vật tư");
+    if (v.id !== undefined) {
+      const id = soNguyenQL(v.id, "Mã vật tư", 1, Number.MAX_SAFE_INTEGER);
+      const sua: Partial<CaVatTu> = { ten, don_vi, ghi_chu_khi_thieu, kieu };
+      if (v.dang_dung !== undefined) sua.dang_dung = boolQL(v.dang_dung, "Hiện");
+      const kq = await ql.suaVatTu(id, sua);
+      if (!kq) throw new LoiNhapQuanLy("Không tìm thấy vật tư");
+      return xongCa(kq);
+    }
+    const ds = await ql.layVatTuTatCa();
+    return xongCa(
+      await ql.themVatTu({
+        ten,
+        don_vi,
+        ghi_chu_khi_thieu,
+        kieu,
+        dang_dung: v.dang_dung === undefined ? true : boolQL(v.dang_dung, "Hiện"),
+        thu_tu: thuTuCuoi(ds),
+      }),
+    );
+  });
+}
+
+export async function actionAnHienVatTu(
+  token: string | null,
+  id: number,
+  dangDung: boolean,
+): Promise<KetQuaCa<CaVatTu>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    const kq = await ql.suaVatTu(soNguyenQL(id, "Mã vật tư", 1, Number.MAX_SAFE_INTEGER), {
+      dang_dung: boolQL(dangDung, "Hiện"),
+    });
+    if (!kq) throw new LoiNhapQuanLy("Không tìm thấy vật tư");
+    return xongCa(kq);
+  });
+}
+
+export async function actionDoiThuTuVatTu(
+  token: string | null,
+  id: number,
+  huong: -1 | 1,
+): Promise<KetQuaCa<CaVatTu[]>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    soNguyenQL(id, "Mã vật tư", 1, Number.MAX_SAFE_INTEGER);
+    if (huong !== -1 && huong !== 1) throw new LoiNhapQuanLy("Hướng không hợp lệ");
+    const ds = await ql.layVatTuTatCa();
+    if (!ds.some((x) => x.id === id)) throw new LoiNhapQuanLy("Không tìm thấy vật tư");
+    for (const d of doiThuTu(ds, id, huong)) await ql.suaVatTu(d.id, { thu_tu: d.thu_tu });
+    return xongCa(await ql.layVatTuTatCa());
+  });
+}
+
+// ===================== Cấu hình sản phẩm =====================
+
+export interface SanPhamCauHinh {
+  id: string;
+  ten: string;
+  nhan: string;
+  quy_cach: string | null;
+  barcode: string | null;
+  /** Gợi ý hệ số quy đổi POS (mặt nạ hộp 4 miếng = 4), không có thì null. */
+  goiYQuyDoi: number | null;
+  cauHinh: CauHinhSanPham;
+}
+
+export async function actionTimCauHinhSanPham(
+  token: string | null,
+  chuoiTim: string,
+): Promise<KetQuaCa<SanPhamCauHinh[]>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    if (typeof chuoiTim !== "string" || chuoiTim.length > 100)
+      throw new LoiNhapQuanLy("Chuỗi tìm không hợp lệ");
+    const sp = timSanPhamNhap(SAN_PHAM, chuoiTim);
+    const ch = new Map((await ql.layCauHinh(sp.map((x) => x.id))).map((c) => [c.san_pham_id, c]));
+    return xongCa(
+      sp.map((x) => ({
+        id: x.id,
+        ten: x.ten_hien_thi,
+        nhan: x.thuong_hieu,
+        quy_cach: x.quy_cach ?? null,
+        barcode: x.barcode,
+        goiYQuyDoi: goiYQuyDoiPos(x),
+        cauHinh: ch.get(x.id) ?? {
+          san_pham_id: x.id,
+          nhom_chu_luc: false,
+          so_chuan_ke: null,
+          ghi_chu: null,
+          so_cai_moi_don_vi_pos: 1,
+        },
+      })),
+    );
+  });
+}
+
+export async function actionLuuCauHinhSanPham(
+  token: string | null,
+  c: Omit<CauHinhSanPham, "cap_nhat_luc">,
+): Promise<KetQuaCa<CauHinhSanPham>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
+    if (typeof c !== "object" || c === null) throw new LoiNhapQuanLy("Dữ liệu không hợp lệ");
+    const id = chuoiBatBuocQL(c.san_pham_id, "sản phẩm", 100);
+    if (!SAN_PHAM.some((x) => x.id === id)) throw new LoiNhapQuanLy("Không có sản phẩm này");
+    return xongCa(
+      await ql.luuCauHinh({
+        san_pham_id: id,
+        nhom_chu_luc: boolQL(c.nhom_chu_luc, "Nhóm chủ lực"),
+        so_chuan_ke: c.so_chuan_ke === null ? null : soNguyenQL(c.so_chuan_ke, "Số chuẩn kệ", 0, 100_000),
+        ghi_chu: chuoiQL(c.ghi_chu, "Ghi chú", 500),
+        so_cai_moi_don_vi_pos: soNguyenQL(c.so_cai_moi_don_vi_pos, "Hệ số quy đổi POS", 1, 1000),
+      }),
+    );
+  });
+}
+
+// ===================== Ghi chú đầu ca =====================
+
+export async function actionGhiChuNgay(
+  token: string | null,
+  ngay: string,
+): Promise<KetQuaCa<{ ngay: string; ghiChu: string | null }>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho) => {
+    if (!laNgayHopLe(ngay)) throw new LoiNhapQuanLy("Ngày không hợp lệ");
+    const n = await kho.layNgay(ngay);
+    return xongCa({ ngay, ghiChu: n?.ghi_chu_dau_ca ?? null });
+  });
+}
+
+// ===================== Ca trễ =====================
+
+export interface CaTreKq {
+  tu: string;
+  den: string;
+  muc: MucCaTre[];
+  ten: Record<string, string>;
+}
+
+export async function actionCaTre(token: string | null): Promise<KetQuaCa<CaTreKq>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho, ql) => {
+    const den = ngayVN();
+    const tu = congNgay(den, -(SO_NGAY_CA_TRE - 1));
+    const [ds, { ten, idThu }] = await Promise.all([ql.layPhieuKhoang(tu, den), tenVaThu(kho)]);
+    return xongCa({ tu, den, muc: caTre(ds, { tu, den, bayGio: Date.now(), idThu }), ten });
+  });
+}

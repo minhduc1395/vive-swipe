@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   dangXuatNhanVienLocal,
@@ -135,6 +136,14 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
     <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den">
       <div className="flex flex-wrap items-center gap-3">
         <TabNhanVien dangChon="ca" />
+        <Link href="/nhan-vien/ca/lich-su" className="min-h-[44px] px-4 flex items-center text-[15px] font-semibold underline">
+          Lịch sử
+        </Link>
+        {phien.vaiTro === "quan_tri" && (
+          <Link href="/nhan-vien/ca/quan-ly" className="min-h-[44px] px-4 flex items-center text-[15px] font-semibold underline">
+            Quản lý
+          </Link>
+        )}
       </div>
       <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-10">
         <div className="flex items-center justify-end gap-3 px-1">
