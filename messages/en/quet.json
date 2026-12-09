@@ -268,5 +268,36 @@
   "newArrival": {
     "moTaTrang": "New K-Beauty product lines and offers at VIVE, Level LL2 Union Square.",
     "chuaCoChienDich": "No campaign has been set up yet."
+  },
+  "qrSanPham": {
+    "tieuDeTaiQuay": "Product info at VIVE",
+    "tamNgungTieuDe": "Product currently unavailable",
+    "tamNgungMoTa": "This item is temporarily paused or out of stock at the booth. Explore similar products below.",
+    "diemNoiBat": "Key highlights",
+    "cachDung": "How to use",
+    "thanhPhan": "Key ingredients",
+    "nguonNoiDung": "Information source",
+    "goiYCungNhom": "Similar products",
+    "xemTatCaDanhMuc": "Browse all products",
+    "khongCoAnh": "No product image",
+    "xemVideo": "Video",
+    "xemAnh": "Photo",
+    "cachDungMau": "Follow the usage directions printed on the official packaging.",
+    "nguonMau": "Official label",
+    "danhMuc": {
+      "sua-rua-mat": "Cleanser",
+      "nuoc-can-bang": "Toner",
+      "toner-pad": "Toner pad",
+      "tinh-chat": "Serum & Ampoule",
+      "kem-duong": "Moisturizer",
+      "mat-na": "Mask",
+      "chong-nang": "Sunscreen",
+      "trang-diem": "Makeup",
+      "duong-the": "Body care",
+      "duong-moi": "Lip care",
+      "mieng-dan": "Patches",
+      "thiet-bi": "Devices",
+      "dich-vu": "Services"
+    }
   }
 }
