@@ -3,7 +3,7 @@ export type CoAnh = "the" | "nho" | "the-nho";
 /**
  * BOD 07/12 · W079: ảnh thẻ để ngay trong repo (`public/san-pham/<mã>/the.webp` 1000×1000 + `the-nho.webp` 400×400),
  * được ưu tiên hơn ảnh kho media Supabase của đúng mã đó. Giá trị = số phiên bản, tăng khi thay file để phá cache.
- * Đang dùng cho 14 mã Rep!el: 12 ảnh mới của DES (02/12, BOD đã duyệt) và 2 túi refill cắt lại từ ảnh hãng, thay ảnh cắt lỗi cũ, vì kho media chỉ nạp được
+ * Đang dùng cho 14 mã Rep!el, 3 mã LOPOE, 3 mã Lalarecipe (11/12). Rep!el: 12 ảnh mới của DES (02/12, BOD đã duyệt) và 2 túi refill cắt lại từ ảnh hãng, thay ảnh cắt lỗi cũ, vì kho media chỉ nạp được
  * bằng khóa trên máy BOD. Khi W079 nạp xong kho media thì xóa mã khỏi đây và xóa file, web lại đọc kho media.
  */
 export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
@@ -22,6 +22,14 @@ export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
   "8809198846740": 1,
   "8809198846757": 1,
   "8809198846924": 1,
+  // BOD 11/12 ("đổi ngay ảnh mới nhất"): 3 mã LOPOE từ render v6 (DES 06/12, thay ảnh cũ có giọt nước)
+  "LOPOE-CF": 1,
+  "LOPOE-AMP": 1,
+  "LOPOE-CR": 1,
+  // BOD 11/12: 3 mã Lalarecipe Yuzu Vita C, DES làm lại thay ảnh lỗi (Drive "Lalarecipe · thẻ web thay ảnh lỗi (DES 11-12)")
+  "8809638307466": 1,
+  "8809638307473": 1,
+  "8809675771909": 1,
 };
 
 /** Đường dẫn ảnh trong repo của một mã (null nếu mã không có ảnh trong repo). */
