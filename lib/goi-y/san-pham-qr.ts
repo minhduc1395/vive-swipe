@@ -1,3 +1,4 @@
+import giaChuongTrinh from "@/data/qr-gia-chuong-trinh.json";
 import type { NgonNgu } from "@/i18n/ngon-ngu";
 import { duongDanAnhCoThat } from "@/lib/anh";
 import { SAN_PHAM } from "@/lib/data";
@@ -80,6 +81,48 @@ export function layGiaHienThi(
       : null;
   const giam = sp.giam_tren_tag?.trim() ? sp.giam_tren_tag.trim() : null;
   return { giaBan, giaGoc, giam };
+}
+
+/** Có giá để hiện: gia_ban là số dương (null, 0, NaN đều coi là chưa có giá). */
+export function coGiaHienThi(sp: { gia_ban: number | null }): boolean {
+  return typeof sp.gia_ban === "number" && Number.isFinite(sp.gia_ban) && sp.gia_ban > 0;
+}
+
+interface DongGiaChuongTrinh {
+  gia: number;
+  vi: string;
+  en: string;
+}
+
+interface GiaChuongTrinh {
+  chi_mua: DongGiaChuongTrinh;
+  mua_kem: DongGiaChuongTrinh;
+}
+
+export interface GiaChuongTrinhHienThi {
+  /** Số lớn nổi bật, theo chi_mua.gia. */
+  giaLon: string;
+  /** Hai dòng nguyên văn trong file: [chi_mua, mua_kem]. */
+  dong: [string, string];
+}
+
+/**
+ * Giá 2 dòng cho sản phẩm LOPOE trong data/qr-gia-chuong-trinh.json
+ * (QD-SALE-014/015). Sản phẩm khác trả null.
+ */
+export function layGiaChuongTrinh(
+  idSanPham: string,
+  ngonNgu: NgonNgu,
+  nguon: Record<string, GiaChuongTrinh> = giaChuongTrinh.san_pham,
+): GiaChuongTrinhHienThi | null {
+  if (!Object.prototype.hasOwnProperty.call(nguon, idSanPham)) return null;
+  const ct = nguon[idSanPham];
+  if (!ct?.chi_mua || !ct?.mua_kem) return null;
+  const cau = (d: DongGiaChuongTrinh) => (ngonNgu === "en" && d.en?.trim() ? d.en : d.vi);
+  return {
+    giaLon: dinhDangGia(ct.chi_mua.gia, ngonNgu),
+    dong: [cau(ct.chi_mua), cau(ct.mua_kem)],
+  };
 }
 
 export function layDiemNoiBatQr(
@@ -233,6 +276,36 @@ function layDuLieuThuNghiemDev(maQr: string): KetQuaTrangQr | null {
   if (!goc && maQr === "sp9999" && daSap.length > 0) {
     goc = { ...daSap[0], hien_thi: false };
     tamNgungMau = true;
+  }
+  if (!goc && maQr === "sp9998" && daSap.length > 0) {
+    // Mẫu thử e2e (QD-BOD-106): sản phẩm chỉ có tên, không giá, ảnh, nội dung.
+    const g = daSap[0];
+    return {
+      sanPham: {
+        id: "MAU-CHI-CO-TEN",
+        ma_qr: maQr,
+        thuong_hieu: "",
+        ten_hien_thi: "San pham mau chi co ten",
+        ten_en: null,
+        quy_cach: null,
+        gia_goc: null,
+        gia_ban: 0,
+        giam_tren_tag: null,
+        danh_muc: g.danh_muc,
+        thanh_phan: [],
+        con_hang: "true",
+        hien_thi: true,
+        anh: null,
+        anh_phu: [],
+        video: null,
+        diem_noi_bat: [],
+        diem_noi_bat_en: [],
+        cach_dung: null,
+        cach_dung_en: null,
+        nguon_noi_dung: null,
+      },
+      goiY: [],
+    };
   }
   if (!goc) return null;
 
