@@ -28,13 +28,16 @@ async function dangNhap(page: Page, email: string) {
 
 /** W081: trên điện thoại Quản lý/Lịch sử/Đăng xuất có thể nằm trong tấm "Thêm". */
 async function bamMucCa(page: Page, role: "link" | "button", name: string) {
-  const nut = page.getByRole(role, { name, exact: true });
-  if (await nut.first().isVisible()) {
-    await nut.first().click();
+  const nut = page.getByRole(role, { name }).first();
+  const them = page.getByRole("button", { name: "Thêm", exact: true });
+  // Chờ trang vẽ xong thanh tab (một trong hai phải hiện) rồi mới chọn đường
+  await expect(nut.or(them).first()).toBeVisible();
+  if (await nut.isVisible()) {
+    await nut.click();
     return;
   }
   await page.getByRole("button", { name: "Thêm", exact: true }).click();
-  await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole(role, { name, exact: true }).click();
+  await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole(role, { name }).first().click();
 }
 
 async function doiNguoi(page: Page, email: string) {
