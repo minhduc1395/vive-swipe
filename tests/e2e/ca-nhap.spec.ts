@@ -124,6 +124,7 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await datKhoang(context, baseURL, "ra-ke");
     await dangNhap(page, "admin@vive.vn");
 
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
     await page.getByRole("button", { name: "Lấy ra kệ" }).click();
     await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lấy ra kệ" })).toHaveAttribute("aria-pressed", "true");

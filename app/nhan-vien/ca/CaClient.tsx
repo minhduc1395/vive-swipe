@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   dangXuatNhanVienLocal,
@@ -13,11 +12,20 @@ import { DangNhapNhanVien } from "../DangNhapNhanVien";
 import { NutDoiMatKhau } from "../DoiMatKhau";
 import { TabNhanVien } from "../TabNhanVien";
 import { actionHomNayCa, actionTaoPhieu, type HomNayCa } from "./actions";
+import { actionDanhSachThongBao } from "./actions-thong-bao";
 import type { LoaiPhieu } from "@/lib/ca/types";
+import {
+  thongBaoDangHien,
+  thongBaoNoiBatHomNay,
+  type CaThongBao,
+} from "@/lib/ca/thong-bao-so-tay";
+import { BangThongBao } from "./BangThongBao";
 import { HomNay } from "./HomNay";
 import { PhieuCa } from "./PhieuCa";
 import { LichTruc } from "./LichTruc";
 import { DemTon } from "./DemTon";
+import { SoTay } from "./SoTay";
+import { ThanhTabCa, type TabCaChinh } from "./ThanhTabCa";
 import { TonHang, useTonHang, type ViecTon } from "./TonHang";
 import { tienDoDem } from "@/lib/ca/ton-hang";
 
@@ -84,14 +92,34 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
   const thamSo = useSearchParams();
   const phieuId = thamSo.get("p");
   const mTon = thamSo.get("m") ?? "";
-  const manTon = Object.hasOwn(MAN_TON, mTon);
-  const manLich = thamSo.get("m") === "lich";
+  const tabParam = thamSo.get("tab") ?? "";
+  const manTon = Object.hasOwn(MAN_TON, mTon) || tabParam === "ton-hang";
+  const manLich = mTon === "lich" || tabParam === "lich-truc";
+  const manThongBao = tabParam === "thong-bao";
+  const manSoTay = tabParam === "so-tay";
+  const dangChonTab: TabCaChinh = manThongBao
+    ? "thong-bao"
+    : manTon
+      ? "ton-hang"
+      : manLich
+        ? "lich-truc"
+        : manSoTay
+          ? "so-tay"
+          : "hom-nay";
+
   const [hn, setHn] = useState<HomNayCa | null>(null);
+  const [tbNoiBat, setTbNoiBat] = useState<CaThongBao[]>([]);
+  const [daDocIds, setDaDocIds] = useState<number[]>([]);
+  const [chuaDoc, setChuaDoc] = useState(0);
   const [loi, setLoi] = useState<string | null>(null);
   const [dangTao, setDangTao] = useState(false);
 
   const tai = useCallback(async () => {
-    const kq = await actionHomNayCa(await layTokenNhanVien());
+    const token = await layTokenNhanVien();
+    const [kq, kqTb] = await Promise.all([
+      actionHomNayCa(token),
+      actionDanhSachThongBao(token),
+    ]);
     if (kq.ok) {
       setHn(kq.data);
       setLoi(null);
@@ -99,12 +127,21 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
       setLoi(kq.loi);
       if (kq.ma === "chua_dang_nhap") dangXuatNhanVienLocal();
     }
+    if (kqTb.ok) {
+      const dangHien = thongBaoDangHien(
+        kqTb.data.danhSach,
+        kqTb.data.ngayHomNay,
+      );
+      setDaDocIds(kqTb.data.daDocIds);
+      setChuaDoc(kqTb.data.chuaDoc);
+      setTbNoiBat(thongBaoNoiBatHomNay(dangHien, new Set(kqTb.data.daDocIds), 2));
+    }
   }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void tai();
-  }, [tai, phieuId, manLich]);
+  }, [tai, phieuId, dangChonTab]);
 
   // Máy quầy để mở cả ngày: quay lại tab thì tải lại để thấy phiếu người khác vừa giao
   useEffect(() => {
@@ -117,7 +154,10 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
 
   const moPhieu = (id: string | null) =>
     router.push(id ? `${pathname}?p=${encodeURIComponent(id)}` : pathname);
-  const moMan = (m: string) => router.push(`${pathname}?m=${encodeURIComponent(m)}`);
+  const chonTab = (tab: TabCaChinh) =>
+    router.push(
+      tab === "hom-nay" ? pathname : `${pathname}?tab=${encodeURIComponent(tab)}`,
+    );
 
   const batDau = async (loai: LoaiPhieu, thayCho?: string) => {
     if (dangTao) return;
@@ -131,28 +171,26 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
   };
 
   const phieu = phieuId && hn ? hn.phieu.find((p) => p.id === phieuId) : null;
+  const laQuanTri = (hn?.toi.vaiTro ?? phien.vaiTro) === "quan_tri";
 
   return (
     <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den">
-      <div className="flex flex-wrap items-center gap-3">
-        <TabNhanVien dangChon="ca" />
-        <Link href="/nhan-vien/ca/lich-su" className="min-h-[44px] px-4 flex items-center text-[15px] font-semibold underline">
-          Lịch sử
-        </Link>
-        {phien.vaiTro === "quan_tri" && (
-          <Link href="/nhan-vien/ca/quan-ly" className="min-h-[44px] px-4 flex items-center text-[15px] font-semibold underline">
-            Quản lý
-          </Link>
-        )}
-      </div>
-      <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-10">
+      <TabNhanVien dangChon="ca" />
+      <ThanhTabCa
+        dangChon={dangChonTab}
+        chuaDoc={chuaDoc}
+        laQuanTri={laQuanTri}
+        onChonTab={chonTab}
+        onDangXuat={() => dangXuatNhanVienLocal()}
+      />
+      <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-24 md:pb-10">
         <div className="flex items-center justify-end gap-3 px-1">
           <span className="text-[14px] text-xam font-medium">{hn?.toi.ten ?? phien.ten}</span>
           <NutDoiMatKhau />
           <button
             type="button"
             onClick={() => dangXuatNhanVienLocal()}
-            className="min-h-[44px] px-2 text-[14px] text-xam hover:text-den underline cursor-pointer"
+            className="hidden md:inline-flex items-center min-h-[44px] px-2 text-[14px] text-xam hover:text-den underline cursor-pointer"
           >
             Đăng xuất
           </button>
@@ -188,32 +226,30 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
               </button>
             </div>
           )
-        ) : manLich && hn.toi.vaiTro === "quan_tri" ? (
+        ) : manThongBao ? (
+          <BangThongBao laQuanTri={laQuanTri} onCapNhatChuaDoc={setChuaDoc} />
+        ) : manSoTay ? (
+          <SoTay laQuanTri={laQuanTri} />
+        ) : manLich ? (
           <div className="flex flex-col gap-4">
-            <button
-              type="button"
-              onClick={() => moPhieu(null)}
-              className="self-start min-h-[44px] pr-3 text-[15px] text-xam hover:text-den cursor-pointer"
-            >
-              ← Hôm nay
-            </button>
             <h1 className="m-0 text-[24px] font-bold">Lịch trực</h1>
-            <LichTruc homNay={hn.ngay} />
+            <LichTruc homNay={hn.ngay} chiXem={!laQuanTri} />
           </div>
         ) : manTon ? (
           <div className="flex flex-col gap-4">
-            <button
-              type="button"
-              onClick={() => moPhieu(null)}
-              className="self-start min-h-[44px] pr-3 text-[15px] text-xam hover:text-den cursor-pointer"
-            >
-              ← Hôm nay
-            </button>
             <h1 className="m-0 text-[24px] font-bold">Tồn hàng</h1>
-            <TonHang key={mTon} toi={hn.toi} idThu={hn.idThu} viecDau={MAN_TON[mTon]} />
+            <TonHang key={mTon || "ton"} toi={hn.toi} idThu={hn.idThu} viecDau={MAN_TON[mTon] ?? null} />
           </div>
         ) : (
-          <HomNay hn={hn} dangTao={dangTao} onBatDau={batDau} onMo={moPhieu} onMoMan={moMan} />
+          <HomNay
+            hn={hn}
+            dangTao={dangTao}
+            thongBaoNoiBat={tbNoiBat}
+            daDocIds={daDocIds}
+            onBatDau={batDau}
+            onMo={moPhieu}
+            onMoThongBao={() => chonTab("thong-bao")}
+          />
         )}
       </div>
     </div>

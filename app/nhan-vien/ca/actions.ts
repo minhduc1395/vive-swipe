@@ -1335,7 +1335,7 @@ export async function actionLichTuan(
   token: string | null,
   ngay?: string,
 ): Promise<KetQuaCa<LichTuan>> {
-  return chay(token, "quan_tri", async (_nv, kho) => {
+  return chay(token, "nhan_vien", async (_nv, kho) => {
     const n = ngay ?? ngayVN();
     if (!laNgayHopLe(n)) throw new LoiNhap("Ngày không hợp lệ");
     const thuHai = thuHaiCuaTuan(n);

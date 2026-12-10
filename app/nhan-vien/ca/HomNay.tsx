@@ -15,6 +15,7 @@ import {
 } from "@/lib/ca/hien-thi";
 import { laPhieuThu, phieuCungTheGioi } from "@/lib/ca/tai-khoan-thu";
 import type { CaPhieu, LoaiPhieu } from "@/lib/ca/types";
+import { NHAN_LOAI_THONG_BAO, type CaThongBao } from "@/lib/ca/thong-bao-so-tay";
 import type { HomNayCa } from "./actions";
 
 const MAU_CHIP: Record<ChipThe, string> = {
@@ -67,13 +68,6 @@ const LOP_NUT_CHINH =
 const LOP_NUT_PHU =
   "min-h-[48px] px-6 rounded-full bg-trang border border-vien text-den text-[15px] font-semibold cursor-pointer";
 
-const LOI_TAT: Array<{ m: string; ten: string }> = [
-  { m: "ton", ten: "Tồn hàng" },
-  { m: "ra-ke", ten: "Lấy ra kệ" },
-  { m: "nhan", ten: "Nhận hàng" },
-  { m: "loi", ten: "Hàng lỗi" },
-];
-
 function ngayDayDu(ngay: string): string {
   const [y, m, d] = ngay.split("-").map(Number);
   const thu = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][
@@ -85,13 +79,22 @@ function ngayDayDu(ngay: string): string {
 interface Props {
   hn: HomNayCa;
   dangTao: boolean;
+  thongBaoNoiBat: CaThongBao[];
+  daDocIds: readonly number[];
   onBatDau: (loai: LoaiPhieu) => void;
   onMo: (id: string) => void;
-  /** Mở màn Tồn hàng (`ton`) hoặc mở thẳng 1 việc (`ra-ke`, `nhan`, `loi`). */
-  onMoMan: (m: string) => void;
+  onMoThongBao: () => void;
 }
 
-export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
+export function HomNay({
+  hn,
+  dangTao,
+  thongBaoNoiBat,
+  daDocIds,
+  onBatDau,
+  onMo,
+  onMoThongBao,
+}: Props) {
   // #206: thẻ, câu nhắc, quyền chỉ tính trên "thế giới" của người xem (thật / thử)
   const idThu = useMemo(() => new Set(hn.idThu), [hn.idThu]);
   const theGioi = useMemo(
@@ -112,7 +115,6 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
   }, [theGioi]);
 
   const ten = (id: string | null) => (id ? (hn.tenNguoi[id] ?? "Nhân viên") : "");
-  const laQuanTri = hn.toi.vaiTro === "quan_tri";
   const tenLich = (ids: string[], ghiChu?: string) =>
     ids.length > 0 ? `${ids.map(ten).join(", ")}${ghiChu ? ` (${ghiChu})` : ""}` : "Không có";
 
@@ -291,37 +293,48 @@ export function HomNay({ hn, dangTao, onBatDau, onMo, onMoMan }: Props) {
         {the("ket_ca")}
       </div>
 
-      <section aria-label="Lối tắt" className="flex flex-col gap-2 px-1">
-        <h2 className="m-0 text-[15px] font-semibold">Lối tắt</h2>
-        <div className="flex flex-wrap gap-2">
-          {LOI_TAT.map((n) => (
-            <button
-              key={n.m}
-              type="button"
-              onClick={() => onMoMan(n.m)}
-              className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-den text-[14px] font-semibold cursor-pointer"
-            >
-              {n.ten}
-            </button>
-          ))}
-          {laQuanTri && (
+      {thongBaoNoiBat.length > 0 && (
+        <section
+          aria-label="Thông báo mới"
+          className="rounded-[20px] bg-kem border border-moc p-4 flex flex-col gap-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[15px] font-bold text-den">Thông báo</h2>
             <button
               type="button"
-              onClick={() => onMoMan("lich")}
-              className="min-h-[44px] px-4 rounded-full border border-den bg-trang text-den text-[14px] font-semibold cursor-pointer"
+              onClick={onMoThongBao}
+              className="min-h-[44px] px-3 text-[13px] font-semibold underline text-den cursor-pointer"
             >
-              Lịch trực
+              Xem tất cả
             </button>
-          )}
-          <span
-            aria-disabled="true"
-            className="min-h-[44px] px-4 rounded-full border border-vien bg-trang text-xam text-[14px] flex items-center gap-2"
-          >
-            Lịch sử
-            <span className="text-[12px]">sắp có</span>
-          </span>
-        </div>
-      </section>
+          </div>
+          <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
+            {thongBaoNoiBat.map((tb) => {
+              const chuaDoc = !daDocIds.includes(tb.id);
+              return (
+                <li key={tb.id} className="flex items-center gap-2 text-[14px]">
+                  {chuaDoc && (
+                    <span
+                      aria-label="Chưa đọc"
+                      className="inline-block w-2 h-2 rounded-full bg-bat-buoc shrink-0"
+                    />
+                  )}
+                  <span className="rounded-full bg-trang border border-vien px-2 py-0.5 text-[11px] font-semibold">
+                    {NHAN_LOAI_THONG_BAO[tb.loai]}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onMoThongBao}
+                    className="text-left font-medium text-den hover:underline cursor-pointer"
+                  >
+                    {tb.tieu_de}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
