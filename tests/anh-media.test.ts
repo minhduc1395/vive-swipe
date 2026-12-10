@@ -5,11 +5,11 @@ import { duongDanAnh, SAN_PHAM, laySanPhamHienThi } from "@/lib/data";
 import { ANH_TRONG_REPO, anhKhoMediaTheoMa } from "@/lib/anh";
 
 const BASE_MEDIA_URL =
-  "https://dsrejhghgbvnwgxpdhee.supabase.co/storage/v1/object/public/media/san-pham/LOPOE-CF";
+  "https://dsrejhghgbvnwgxpdhee.supabase.co/storage/v1/object/public/media/san-pham/MA-THU-01";
 
 describe("duongDanAnh", () => {
   it("giữ nguyên đường dẫn local cũ /products/... ở mọi cỡ", () => {
-    const legacy = "/products/LOPOE-CF.png";
+    const legacy = "/products/MA-THU-01.png";
     expect(duongDanAnh(legacy)).toBe(legacy);
     expect(duongDanAnh(legacy, "the")).toBe(legacy);
     expect(duongDanAnh(legacy, "nho")).toBe(legacy);
@@ -80,15 +80,18 @@ describe("ảnh thẻ trong repo (ANH_TRONG_REPO)", () => {
     expect(anhKhoMediaTheoMa(`${ma}?v=2`)).toBe(the);
   });
 
-  it("đủ 14 mã Rep!el, gồm 2 túi refill cắt lại từ ảnh hãng", () => {
-    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(14);
+  it("đủ 14 mã Rep!el (gồm 2 túi refill) + 3 LOPOE + 3 Lalarecipe (11/12)", () => {
+    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(20);
+    for (const ma of ["LOPOE-CF", "LOPOE-AMP", "LOPOE-CR", "8809638307466", "8809638307473", "8809675771909"]) {
+      expect(duongDanAnh(`${KHO}/${ma}/the.webp?v=2`)).toBe(`/san-pham/${ma}/the.webp?v=${ANH_TRONG_REPO[ma]}`);
+    }
     for (const ma of ["8809198846665", "8809198846672"]) {
       expect(duongDanAnh(`${KHO}/${ma}/the.webp`, "nho")).toBe(`/san-pham/${ma}/the-nho.webp?v=${ANH_TRONG_REPO[ma]}`);
     }
   });
 
   it("mã không có trong danh sách: giữ ảnh kho media", () => {
-    for (const ma of ["8809557517892", "LOPOE-CF"]) {
+    for (const ma of ["8809557517892", "8809198845002"]) {
       expect(ANH_TRONG_REPO[ma]).toBeUndefined();
       expect(duongDanAnh(`${KHO}/${ma}/the.webp?v=2`, "nho")).toBe(`${KHO}/${ma}/the-nho.webp?v=2`);
     }
