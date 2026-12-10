@@ -181,3 +181,39 @@ describe("W014 · Xử lý giữ hàng tại booth (Server Action & Nghiệp v�
     expect(donSauKhiQuet?.trangThai).toBe("het_han");
   });
 });
+
+// Kiểm bảo mật 10/12: hành động giữ hàng là công khai nên phải tự chặn đầu vào bất thường
+describe("giữ hàng: giới hạn đầu vào và thoát HTML trong email", () => {
+  it("thoát thẻ HTML trong tên khách khi dựng email", async () => {
+    const { taoHtmlEmailGiuHang } = await import("@/lib/email/xac-nhan-giu-hang");
+    const { html, text } = taoHtmlEmailGiuHang({
+      to: "khach@example.com",
+      ten: '<a href="https://xau.example">Bấm vào đây</a>',
+      ma: "VIVE-1234",
+      hanGiuText: "Giữ đến 21:00 hôm nay",
+      tongTien: 100000,
+      quaDuKien: null,
+      diaChi: "Booth",
+      cacDong: [{ ten: "<b>SP</b>", so_luong: 1, gia_sau_uu_dai: 100000 }],
+    });
+    expect(html).not.toContain("<a href=");
+    expect(html).not.toContain("<b>SP</b>");
+    expect(html).toContain("&lt;a href=&quot;https://xau.example&quot;&gt;");
+    expect(text).toContain("Bấm vào đây");
+  });
+
+  it("từ chối email chứa ký tự thẻ hoặc quá dài", async () => {
+    const { kiemTraEmail, EMAIL_TOI_DA } = await import("@/lib/giu-hang/tao-giu-hang");
+    expect(kiemTraEmail("a@b.vn")).toBe(true);
+    expect(kiemTraEmail("o'brien@b.vn")).toBe(true);
+    expect(kiemTraEmail('a"<x>@b.vn')).toBe(false);
+    expect(kiemTraEmail(`${"a".repeat(EMAIL_TOI_DA)}@b.vn`)).toBe(false);
+  });
+
+  it("header bảo mật cơ bản có trong cấu hình Next", async () => {
+    const cauHinh = (await import("../next.config")).default as { headers?: () => Promise<Array<{ headers: Array<{ key: string }> }>>; poweredByHeader?: boolean };
+    const ds = (await cauHinh.headers!()).flatMap((x) => x.headers.map((h) => h.key));
+    expect(ds).toEqual(expect.arrayContaining(["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Strict-Transport-Security"]));
+    expect(cauHinh.poweredByHeader).toBe(false);
+  });
+});
