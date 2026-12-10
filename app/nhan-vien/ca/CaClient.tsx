@@ -184,7 +184,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
         onDangXuat={() => dangXuatNhanVienLocal()}
       />
       <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-24 md:pb-10">
-        <div className="flex items-center justify-end gap-3 px-1">
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-1">
           <span className="text-[14px] text-xam font-medium">{hn?.toi.ten ?? phien.ten}</span>
           <NutDoiMatKhau />
           <button

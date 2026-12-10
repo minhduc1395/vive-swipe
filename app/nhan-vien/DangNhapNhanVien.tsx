@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
+  BAT_DOI_LAN_DAU,
   CAU_DA_GUI_LINK,
-  CHO_TU_DOI_MAT_KHAU,
+  CHO_QUEN_MAT_KHAU,
   GIAY_CHO_GUI_LAI,
   cheDoThu,
   dangNhapNhanVien,
@@ -101,8 +102,8 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
 
     try {
       const res = await dangNhapNhanVien(email, matKhau);
-      if (res.ok && res.phien && res.phaiDoiMatKhau && !CHO_TU_DOI_MAT_KHAU) {
-        // #211: công tắc tắt thì bỏ qua cờ đổi mật khẩu lần đầu, vào app luôn
+      if (res.ok && res.phien && res.phaiDoiMatKhau && !BAT_DOI_LAN_DAU) {
+        // W084: công tắc bắt đổi mật khẩu lần đầu tắt thì vào app luôn
         luuPhienNhanVienLocal(res.phien);
         onDangNhapThanhCong(res.phien);
       } else if (res.ok && res.phien && res.phaiDoiMatKhau) {
@@ -160,7 +161,7 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
         />
       )}
 
-      {quen && CHO_TU_DOI_MAT_KHAU ? (
+      {quen && CHO_QUEN_MAT_KHAU ? (
         <>
           <h2 className="m-0 mb-1 text-[17px] font-semibold text-den">Quên mật khẩu</h2>
           <p className="m-0 mb-4 text-[14px] text-xam text-center">
@@ -226,7 +227,7 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
           {dangXuLy ? "Đang xác thực..." : "Đăng nhập quầy"}
         </button>
 
-        {CHO_TU_DOI_MAT_KHAU && (
+        {CHO_QUEN_MAT_KHAU ? (
           <button
             type="button"
             onClick={() => {
@@ -237,6 +238,10 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
           >
             Quên mật khẩu?
           </button>
+        ) : (
+          <p className="m-0 text-center text-[13px] text-xam">
+            Quên mật khẩu? Nhắn quản lý để đặt lại.
+          </p>
         )}
 
         {cheDoThu() && (

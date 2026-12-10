@@ -111,3 +111,9 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Đối chiếu thuần trong `lib/ca/quan-ly/pos-tinh.ts` (`tinhDoiChieuPos`, `locDoiChieuPos`): ghép tồn app từ `tonHang` (`lib/ca/ton-hang.ts`, mặc định bỏ tài khoản thử trừ khi bật "Xem cả dữ liệu thử") và hệ số `so_cai_moi_don_vi_pos` trong `ca_cau_hinh_san_pham` (`Tồn POS quy đổi = Tồn POS × Hệ số`, `Lệch = Tổng app − Tồn POS quy đổi`, đỏ nếu `≠ 0`). Mã chưa từng đếm ở app hiện `"Chưa đếm"`.
 - Bộ lọc: chỉ mã lệch, theo thương hiệu, tìm tên/barcode; xuất Excel (`taoExcelDoiChieuPos` trong `lib/ca/quan-ly/excel.ts` gồm sheet `"Đối chiếu POS"` và `"Mã chưa khớp"`).
 - Lịch sử ngắn: 2026-12-10 W082 thêm màn Đối chiếu POS trong Quản lý.
+
+## W084 · Bật lại Đổi mật khẩu + Quản trị đặt lại mật khẩu nhân viên (11/12)
+- Tách công tắc `#211` trong `lib/nhan-vien/auth.ts` thành 3: `CHO_DOI_MAT_KHAU = true`, `CHO_QUEN_MAT_KHAU = false`, `BAT_DOI_LAN_DAU = false`; thêm `dichLoiDoiMatKhauSupabase` dịch lỗi mật khẩu yếu / cần xác thực lại / thử quá nhiều lần / trùng mật khẩu cũ sang tiếng Việt.
+- Màn đăng nhập (`DangNhapNhanVien.tsx`): bỏ qua cờ lần đầu khi `BAT_DOI_LAN_DAU = false`; hiện `"Quên mật khẩu? Nhắn quản lý để đặt lại."` khi `CHO_QUEN_MAT_KHAU = false`; `/nhan-vien/dat-lai-mat-khau` vẫn trả 404.
+- Màn Quản lý → Cài đặt → `"Tài khoản nhân viên"` (`TaiKhoanNhanVien.tsx`): `actionDanhSachTaiKhoanNhanVien` và `actionDatLaiMatKhauNhanVien` (`quan_tri`, chặn đặt lại cho chính mình, gọi `auth.admin.updateUserById` bằng service role, ghi nhật ký không kèm mật khẩu).
+- Lịch sử ngắn: 2026-12-11 W084 bật lại Đổi mật khẩu và thêm mục Quản trị đặt lại mật khẩu.
