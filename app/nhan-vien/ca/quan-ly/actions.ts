@@ -5,6 +5,8 @@
  * Mọi action chỉ cho quản trị (`quan_tri`), kiểm ở server; trả `{ ok, data }` / `{ ok: false, ma, loi }`.
  */
 import { SAN_PHAM } from "@/lib/data";
+import { layAdmin } from "@/lib/supabase/admin";
+import { dichLoiDoiMatKhauSupabase, kiemMatKhauDatLai } from "@/lib/nhan-vien/auth";
 import { ngayVN } from "@/lib/ca/tinh";
 import { congNgay, laNgayHopLe } from "@/lib/ca/lich-truc";
 import { timSanPhamNhap } from "@/lib/ca/nhap-hang";
@@ -532,5 +534,106 @@ export async function actionXuatExcelDoiChieuPos(
       base64: buf.toString("base64"),
       soDong: dongLoc.length,
     });
+  });
+}
+
+// ===================== Tài khoản nhân viên (W084) =====================
+
+export interface TaiKhoanNhanVienMuc {
+  id: string;
+  ten: string;
+  email: string | null;
+  vai_tro: string;
+  la_toi: boolean;
+  la_tai_khoan_thu: boolean;
+}
+
+function emailDevTheoVaiTro(vaiTro: string, ten: string): string | null {
+  const t = ten.toLowerCase();
+  if (t.includes("mới") || t.includes("moi")) return "moi@vive.vn";
+  if (vaiTro === "quan_tri") return "admin@vive.vn";
+  if (vaiTro === "kho") return "kho@vive.vn";
+  if (vaiTro === "nhan_vien") return "booth@vive.vn";
+  return null;
+}
+
+export async function actionDanhSachTaiKhoanNhanVien(
+  token: string | null,
+): Promise<KetQuaCa<TaiKhoanNhanVienMuc[]>> {
+  return chayQuanLy(token, "quan_tri", async (nv, kho) => {
+    const ds = await kho.layNhanVien();
+    const emailMap = new Map<string, string>();
+    const admin = layAdmin();
+    if (admin) {
+      const { data } = await admin.auth.admin.listUsers({ perPage: 200 });
+      for (const u of data?.users ?? []) {
+        if (u.id && u.email) emailMap.set(u.id, u.email);
+      }
+    }
+    return xongCa(
+      ds.map((x) => ({
+        id: x.id,
+        ten: x.ten,
+        email: emailMap.get(x.id) ?? (admin ? null : emailDevTheoVaiTro(x.vai_tro, x.ten)),
+        vai_tro: x.vai_tro,
+        la_toi: x.id === nv.id,
+        la_tai_khoan_thu: x.la_tai_khoan_thu,
+      })),
+    );
+  });
+}
+
+export async function actionDatLaiMatKhauNhanVien(
+  token: string | null,
+  nhap: { nhanVienId: string; matKhauMoi: string; nhapLai: string },
+): Promise<KetQuaCa<{ id: string; ten: string }>> {
+  return chayQuanLy(token, "quan_tri", async (nv, kho) => {
+    if (typeof nhap !== "object" || nhap === null) throw new LoiNhapQuanLy("Dữ liệu không hợp lệ");
+    const nhanVienId = chuoiBatBuocQL(nhap.nhanVienId, "tài khoản nhân viên", 100);
+    if (nhanVienId === nv.id) {
+      throw new LoiNhapQuanLy("Không thể đặt lại mật khẩu của chính mình ở đây. Hãy dùng nút Đổi mật khẩu.");
+    }
+    if (typeof nhap.matKhauMoi !== "string" || typeof nhap.nhapLai !== "string") {
+      throw new LoiNhapQuanLy("Mật khẩu không hợp lệ");
+    }
+    const sai = kiemMatKhauDatLai(nhap.matKhauMoi, nhap.nhapLai);
+    if (sai) throw new LoiNhapQuanLy(sai.loi);
+
+    const ds = await kho.layNhanVien();
+    const mucTieu = ds.find((x) => x.id === nhanVienId);
+    if (!mucTieu) throw new LoiNhapQuanLy("Không tìm thấy nhân viên này");
+
+    const admin = layAdmin();
+    if (admin) {
+      const { error } = await admin.auth.admin.updateUserById(nhanVienId, {
+        password: nhap.matKhauMoi,
+      });
+      if (error) {
+        throw new LoiNhapQuanLy(dichLoiDoiMatKhauSupabase(error));
+      }
+      const { error: loiNk } = await admin.from("ca_nhat_ky").insert({
+        bang: "nhan_vien",
+        ban_ghi_id: nhanVienId,
+        hanh_dong: "UPDATE",
+        nguoi: nv.id,
+        cu: null,
+        moi: { thao_tac: "dat_lai_mat_khau" },
+      });
+      if (loiNk) {
+        console.info("[W084] dat_lai_mat_khau", {
+          boi: nv.id,
+          cho: nhanVienId,
+          luc: new Date().toISOString(),
+        });
+      }
+    } else {
+      console.info("[W084] dat_lai_mat_khau_dev", {
+        boi: nv.id,
+        cho: nhanVienId,
+        luc: new Date().toISOString(),
+      });
+    }
+
+    return xongCa({ id: mucTieu.id, ten: mucTieu.ten });
   });
 }

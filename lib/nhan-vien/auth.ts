@@ -3,11 +3,14 @@ import { laySupabase } from "@/lib/supabase/client";
 export const KHOA_NHAN_VIEN_SESSION = "vive_nhan_vien_session";
 
 /**
- * Công tắc (#211, BOD 09/12): nhân viên có được tự đổi mật khẩu không. `false` = tạm ẩn nút
- * "Đổi mật khẩu", "Quên mật khẩu?", không bắt đổi lần đầu, trang đặt lại trả 404; mật khẩu do
- * WEB / quản trị đặt. Đổi thành `true` để bật lại #198 + #208.
+ * Công tắc mật khẩu nhân viên (W084 tách từ #211):
+ * - `CHO_DOI_MAT_KHAU`: bật nút "Đổi mật khẩu" khi đã đăng nhập (không cần email).
+ * - `CHO_QUEN_MAT_KHAU`: bật "Quên mật khẩu?" gửi email + trang `/nhan-vien/dat-lai-mat-khau` (tắt vì chưa có SMTP).
+ * - `BAT_DOI_LAN_DAU`: bắt đổi mật khẩu lần đầu đăng nhập.
  */
-export const CHO_TU_DOI_MAT_KHAU: boolean = false;
+export const CHO_DOI_MAT_KHAU: boolean = true;
+export const CHO_QUEN_MAT_KHAU: boolean = false;
+export const BAT_DOI_LAN_DAU: boolean = false;
 
 export type VaiTroNhanVien = "nhan_vien" | "kho" | "quan_tri";
 
@@ -190,6 +193,52 @@ export function kiemMatKhauMoi(
   return null;
 }
 
+export interface LoiSupabaseAuth {
+  message?: string;
+  code?: string;
+  status?: number;
+}
+
+/** Dịch lỗi Supabase Auth khi đổi/đặt lại mật khẩu sang câu tiếng Việt dễ hiểu, không nuốt lỗi. */
+export function dichLoiDoiMatKhauSupabase(err: LoiSupabaseAuth | null | undefined): string {
+  const code = (err?.code ?? "").toLowerCase();
+  const msg = (err?.message ?? "").toLowerCase();
+  const status = err?.status;
+
+  if (
+    code.includes("weak_password") ||
+    msg.includes("weak") ||
+    msg.includes("strength") ||
+    msg.includes("should be at least")
+  ) {
+    return "Mật khẩu quá yếu theo quy định bảo mật. Hãy chọn mật khẩu khó đoán hơn (chữ, số, ký tự khác).";
+  }
+  if (
+    code.includes("reauthentication_needed") ||
+    code.includes("session_not_found") ||
+    msg.includes("reauth") ||
+    msg.includes("refresh_token")
+  ) {
+    return "Phiên đăng nhập cần xác thực lại. Hãy đăng xuất rồi đăng nhập lại trước khi đổi mật khẩu.";
+  }
+  if (
+    status === 429 ||
+    code.includes("over_request_rate_limit") ||
+    msg.includes("too many requests") ||
+    msg.includes("rate limit")
+  ) {
+    return "Thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.";
+  }
+  if (
+    code.includes("same_password") ||
+    msg.includes("different from the old password") ||
+    msg.includes("same password")
+  ) {
+    return "Mật khẩu mới phải khác mật khẩu hiện tại.";
+  }
+  return "Chưa đổi được mật khẩu. Thử lại sau.";
+}
+
 /**
  * Nhân viên tự đổi mật khẩu. Kiểm mật khẩu cũ bằng cách đăng nhập lại, rồi mới đổi.
  * Mật khẩu chỉ gửi cho Supabase Auth: không log, không lưu, không đưa vào URL.
@@ -212,7 +261,7 @@ export async function doiMatKhauNhanVien(
     });
     if (error || !data.user) return { ok: false, loi: "Mật khẩu hiện tại chưa đúng." };
     const { error: loiDoi } = await supabase.auth.updateUser({ password: matKhauMoi });
-    if (loiDoi) return loiChung;
+    if (loiDoi) return { ok: false, loi: dichLoiDoiMatKhauSupabase(loiDoi) };
     return { ok: true };
   } catch {
     return loiChung;
@@ -257,7 +306,7 @@ export async function datMatKhauLanDau(
       password: matKhauMoi,
       data: { phai_doi_mat_khau: false },
     });
-    if (error) return LOI_DOI_CHUNG;
+    if (error) return { ok: false, loi: dichLoiDoiMatKhauSupabase(error) };
     luuPhienNhanVienLocal(phien);
     return { ok: true };
   } catch {
@@ -343,7 +392,7 @@ export async function datLaiMatKhau(matKhauMoi: string): Promise<KetQuaMatKhau> 
       password: matKhauMoi,
       data: { phai_doi_mat_khau: false },
     });
-    if (error || !data.user) return LOI_DOI_CHUNG;
+    if (error || !data.user) return { ok: false, loi: dichLoiDoiMatKhauSupabase(error) };
     const { data: nv } = await supabase
       .from("nhan_vien")
       .select("ten, vai_tro")

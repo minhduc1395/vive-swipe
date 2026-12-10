@@ -1,5 +1,5 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
-import { CHO_TU_DOI_MAT_KHAU } from "../../lib/nhan-vien/auth";
+import { CHO_DOI_MAT_KHAU } from "../../lib/nhan-vien/auth";
 import type { Page } from "@playwright/test";
 
 /** #198 · Nút Đổi mật khẩu ở /nhan-vien (tab Giữ hàng và tab Ca làm việc), chế độ thử. */
@@ -9,11 +9,13 @@ async function dangNhap(page: Page, duong: string) {
   await page.locator("input#staff-email").fill("booth@vive.vn");
   await page.locator("input#staff-password").fill("1234");
   await page.getByRole("button", { name: "Đăng nhập quầy" }).click();
-  await expect(page.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: duong === "/nhan-vien" ? "Giữ hàng hôm nay" : "Hôm nay" }),
+  ).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe("#198 · Đổi mật khẩu nhân viên", () => {
-  test.skip(!CHO_TU_DOI_MAT_KHAU, "#211 (BOD 09/12): tạm tắt công tắc CHO_TU_DOI_MAT_KHAU; bật lại thì các test này chạy");
+  test.skip(!CHO_DOI_MAT_KHAU, "Công tắc CHO_DOI_MAT_KHAU đang tắt");
 
   test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000);
@@ -71,7 +73,7 @@ test.describe("#198 · Đổi mật khẩu nhân viên", () => {
     await luu.click();
     await expect(hop).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "Đã đổi mật khẩu" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
     // Mật khẩu không nằm trong URL hay localStorage
     expect(page.url()).not.toContain("matkhau");
     const luuTru = await page.evaluate(() => JSON.stringify({ ...window.localStorage }));

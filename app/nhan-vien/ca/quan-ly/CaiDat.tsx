@@ -14,6 +14,7 @@ import {
 } from "@/lib/ca/types";
 import { actionLuuGhiChuDauCa } from "../actions";
 import { BaoLoi, BaoXong, LOP_NUT_CHINH, LOP_NUT_PHU, LOP_O_NHAP, Quay } from "../lich-su/KhungCa";
+import { TaiKhoanNhanVien } from "./TaiKhoanNhanVien";
 import {
   actionAnHienChecklist,
   actionAnHienVatTu,
@@ -669,6 +670,9 @@ export function CaiDatMan({ onKhongQuyen }: { onKhongQuyen: () => void }) {
       <VatTuCaiDat ds={cd.vatTu} tai={tai} bao={baoCau} />
       <SanPhamCaiDat bao={baoCau} />
       <GhiChuDauCa homNay={cd.homNay} bao={baoCau} />
+      <Khoi tieuDe="Tài khoản nhân viên">
+        <TaiKhoanNhanVien onKhongQuyen={onKhongQuyen} bao={baoCau} />
+      </Khoi>
       <Khoi tieuDe="Lịch trực">
         <p className="m-0 text-[14px] text-xam">Xếp lịch mở ca / kết ca theo tuần.</p>
         <Link href="/nhan-vien/ca?m=lich" className={`${LOP_NUT_PHU} self-start inline-flex items-center`}>

@@ -253,13 +253,13 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         </label>
 
         {/* Thông tin nhân viên và đăng xuất */}
-        <div className="flex items-center gap-3 pl-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-2">
           <span className="text-[14px] text-xam font-medium">{phien.ten}</span>
           <NutDoiMatKhau />
           <button
             type="button"
             onClick={onDangXuat}
-            className="text-[13px] text-xam hover:text-den underline cursor-pointer"
+            className="min-h-[44px] px-1 text-[13px] text-xam hover:text-den underline cursor-pointer whitespace-nowrap"
           >
             Đăng xuất
           </button>
