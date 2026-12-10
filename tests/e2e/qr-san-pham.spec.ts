@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import giaCt from "../../data/qr-gia-chuong-trinh.json";
 
 test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
   test("QR để bàn (/q/thu-ngan, /q/lopoe, /q/khong-co) vẫn chuyển hướng đúng như cũ", async ({
@@ -52,5 +53,56 @@ test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByText("Sản phẩm tạm ngừng")).toBeVisible();
     await expect(page.getByText("Gợi ý cùng nhóm")).toBeVisible();
+  });
+
+  test("QD-SALE-014/015: LOPOE-CF (/q/sp0080) hiện 2 dòng giá VI và EN, không tràn ngang 360px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const ct = giaCt.san_pham["LOPOE-CF"];
+
+    await page.goto("/q/sp0080?lang=vi");
+    await expect(page.getByText(ct.chi_mua.vi)).toBeVisible();
+    await expect(page.getByText(ct.mua_kem.vi)).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
+
+    await page.goto("/q/sp0080?lang=en");
+    await expect(page.getByText(ct.chi_mua.en)).toBeVisible();
+    await expect(page.getByText(ct.mua_kem.en)).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
+  });
+
+  test("QD-BOD-106: sản phẩm chỉ có tên (/q/sp9998) mở được, ẩn khối trống, không tràn ngang 360px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const res = await page.goto("/q/sp9998?lang=vi");
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveText("San pham mau chi co ten");
+    await expect(page.locator("main img, main video")).toHaveCount(0);
+    for (const chu of [
+      "Điểm nổi bật",
+      "Cách dùng",
+      "Thành phần chính",
+      "Nguồn thông tin",
+      "Chưa có ảnh",
+      "cập nhật",
+    ]) {
+      await expect(page.getByText(chu)).toHaveCount(0);
+    }
+    await expect(page.getByText(/\d[.,]\d{3}/)).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
   });
 });
