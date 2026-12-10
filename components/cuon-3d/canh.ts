@@ -120,7 +120,8 @@ export interface ViTriNhan { x: number; y: number; o: number }
  * #175: chuỗi ảnh xoay thân ampoule (thu_muc, so ảnh). Ảnh 0 dùng ngay; còn lại chỉ nạp khi gọi canh.napXoay().
  * #180 (bộ ảnh v6): thanMo = thân mở nắp, không ống (dùng khi nắp đang nhấc); nap, co = ảnh nắp và cổ chai cùng bộ với chuỗi ảnh.
  */
-export interface TaiSanXoay { thuMuc: string; so: number; thanMo?: string; nap?: string; co?: string; nhac?: TaiSanNhac }
+export interface TaiSanXoayMuot { thuMuc: string; gocTu: number; gocDen: number; buoc: number }
+export interface TaiSanXoay { thuMuc: string; so: number; thanMo?: string; nap?: string; co?: string; nhac?: TaiSanNhac; muot?: TaiSanXoayMuot }
 /**
  * Bộ ảnh rút nắp v6b (DES 05/12 01:23): `so` ảnh thân ở góc 0 theo độ nhấc (bước j ứng với nhac = j/so; lọ giữ như khung đóng nắp,
  * ống trong dung dịch đi lên dần) + ảnh nắp có ống thủy tinh trong. Nạp lười cùng các ảnh xoay.
@@ -139,6 +140,43 @@ export const khungXoay = (ry: number, so: number) => {
 };
 /** #175: đường dẫn ảnh xoay thứ i: <thuMuc>/ampoule-than-AAAA.webp, AAAA = góc × 10 (4 chữ số). */
 export const anhXoay = (thuMuc: string, i: number, so: number) => `${thuMuc}/ampoule-than-${String(Math.round((i * 3600) / so)).padStart(4, "0")}.webp`;
+/** W083: tổng số khung trong bộ dày từ `gocTu`..`gocDen` với bước `buoc`. */
+export const soKhungMuot = (gocTu: number, gocDen: number, buoc: number) => Math.round((gocDen - gocTu) / buoc) + 1;
+/** W083: đường dẫn ảnh dày thứ i (0..so-1): <thuMuc>/ampoule-muot-III.webp. */
+export const anhXoayMuot = (thuMuc: string, i: number) => `${thuMuc}/ampoule-muot-${String(i).padStart(3, "0")}.webp`;
+
+export interface CapKhungXoay {
+  loai: "muot" | "vong";
+  iA: number;
+  iB: number;
+  tiLe: number;
+}
+
+/**
+ * W083: chọn cặp khung kề nhau (iA, iB) và tỷ lệ trộn `tiLe` (0..1) theo góc `ry` (rad).
+ * Khi có `muot` và góc quy về [-180°, 180°) nằm trong [gocTu, gocDen], dùng dải dày (vd -35°..+35° bước 0,5°);
+ * ngoài dải dùng bộ 360° (`so` khung) nhưng vẫn giữ phần lẻ để trộn 2 khung kề nhau.
+ */
+export function chonCapKhungXoay(ry: number, so: number, muot?: { gocTu: number; gocDen: number; buoc: number }): CapKhungXoay {
+  const vong = ((ry % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  if (muot) {
+    let deg = (vong * 180) / Math.PI;
+    if (deg >= 180) deg -= 360;
+    if (deg >= muot.gocTu - 1e-6 && deg <= muot.gocDen + 1e-6) {
+      const maxIdx = Math.max(0, soKhungMuot(muot.gocTu, muot.gocDen, muot.buoc) - 1);
+      const pos = Math.min(maxIdx, Math.max(0, (deg - muot.gocTu) / muot.buoc));
+      const iA = Math.min(maxIdx, Math.floor(pos + 1e-9));
+      const iB = Math.min(maxIdx, iA + 1);
+      const tiLe = iA === iB ? 0 : Math.min(1, Math.max(0, pos - iA));
+      return { loai: "muot", iA, iB, tiLe };
+    }
+  }
+  const pos = (vong / (Math.PI * 2)) * so;
+  const iA = Math.floor(pos) % so;
+  const iB = (iA + 1) % so;
+  const tiLe = Math.min(1, Math.max(0, pos - Math.floor(pos)));
+  return { loai: "vong", iA, iB, tiLe };
+}
 
 export interface Canh {
   /** mieng: miệng chai ampoule trên màn hình (px); chai: hộp bao chai ampoule (px), cho đoạn bọt nước (W072). */
@@ -200,6 +238,10 @@ export function taoCanh(
           mt.opacity = mt.userData.goc * o;
           continue;
         }
+        if (mt.userData.xoayShader) {
+          mt.uniforms.uOpacity.value = o;
+          continue;
+        }
         if (mt.userData.goc === undefined) { mt.userData.goc = mt.opacity; mt.transparent = true; mt.depthWrite = false; } // vật mờ không ghi depth: tránh đục lỗ thân chai vẽ sau
         mt.opacity = mt.userData.goc * o;
       }
@@ -250,15 +292,47 @@ export function taoCanh(
   let caoAmpDong = CAO; // chiều cao chai ảnh khi đóng nắp (thân + phần nắp trên miệng): mô hình GLB chia tỷ lệ theo số này
   const anhAmp: THREE.Mesh[] = []; // 3 ảnh phẳng của chai (thân, cổ, nắp): bỏ khi mô hình GLB nạp xong
   let chaiGlb: ChaiGlb | null = null;
-  // #175: chuỗi ảnh xoay thân ampoule (null = tắt). anh[i]: texture đã nạp xong (nạp 1 lần, đổi material.map khi vẽ).
-  const xoay = opts.xoay ? { ...opts.xoay, anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null), daNap: 0, hien: 0, than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, mo: null as THREE.Texture | null, dangMo: false,
+  // #175 + W083: chuỗi ảnh xoay thân ampoule (null = tắt). Hỗ trợ trộn 2 ảnh kề nhau qua ShaderMaterial + chuỗi dày muot.
+  const soMuot = opts.xoay?.muot ? soKhungMuot(opts.xoay.muot.gocTu, opts.xoay.muot.gocDen, opts.xoay.muot.buoc) : 0;
+  const xoay = opts.xoay ? {
+    ...opts.xoay,
+    anh: new Array<THREE.Texture | null>(opts.xoay.so).fill(null),
+    muotAnh: new Array<THREE.Texture | null>(soMuot).fill(null),
+    soMuot,
+    daNapVong: 0,
+    daNapMuot: 0,
+    daNap: 0,
+    hien: 0,
+    loaiXoay: (opts.xoay.muot ? "muot" : "vong") as "muot" | "vong",
+    kA: 0,
+    kB: 0,
+    tiLe: 0,
+    than: null as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null,
+    mo: null as THREE.Texture | null,
+    dangMo: false,
     // bộ rút nắp v6b: nhacAnh[j - 1] = thân bước j; napNhac = nắp ống thủy tinh trong; napGoc = nắp đóng (đã duyệt); jNhac = bước đang hiện (0 = không)
     nhacAnh: new Array<THREE.Texture | null>(opts.xoay.nhac?.so ?? 0).fill(null), napNhac: null as THREE.Texture | null, napGoc: null as THREE.Texture | null,
-    anhNap: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, jNhac: 0, daNapNhac: 0 } : null;
+    anhNap: null as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null, jNhac: 0, daNapNhac: 0,
+  } : null;
   // #180: ry = góc xoay quanh trục Y đang áp vào nhóm của từng sản phẩm (ảnh phẳng luôn = 0), mo = thân đang là ảnh mở nắp
   const ryHien = { srm: 0, amp: 0, kem: 0 };
   const ghiXoay = (k: number | null) => {
-    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = { bat: !!xoay, k, so: xoay ? xoay.so : 0, daNap: xoay ? xoay.daNap : 0, mo: !!xoay?.dangMo, nhac: xoay ? xoay.jNhac : 0, daNapNhac: xoay ? xoay.daNapNhac : 0, ry: { ...ryHien } };
+    (window as unknown as { __lopoeXoay?: unknown }).__lopoeXoay = {
+      bat: !!xoay,
+      k,
+      so: xoay ? xoay.so : 0,
+      daNap: xoay ? xoay.daNap : 0,
+      soMuot: xoay ? xoay.soMuot : 0,
+      daNapMuot: xoay ? xoay.daNapMuot : 0,
+      loaiXoay: xoay ? xoay.loaiXoay : null,
+      kA: xoay ? xoay.kA : 0,
+      kB: xoay ? xoay.kB : 0,
+      tiLe: xoay ? xoay.tiLe : 0,
+      mo: !!xoay?.dangMo,
+      nhac: xoay ? xoay.jNhac : 0,
+      daNapNhac: xoay ? xoay.daNapNhac : 0,
+      ry: { ...ryHien },
+    };
   };
   let lechOngV6 = 0; // #180: đầu ống của ảnh nắp v6 cao hơn ảnh cũ (đơn vị cảnh), giọt xuất phát cao hơn chừng đó
   ghiXoay(xoay ? 0 : null);
@@ -274,9 +348,45 @@ export function taoCanh(
     const taiAnh = (url: string) => { const t = tai.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     // #175: bật ảnh xoay thì ảnh 0000 (mặt trước, cùng khung và điểm chân) thay ảnh thân cũ ngay từ đầu
     const anhThan = xoay ? anhXoay(xoay.thuMuc, 0, xoay.so) : opts.taiSan.ampoule_than;
-    const than = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoThan), new THREE.MeshBasicMaterial({ map: taiAnh(anhThan), transparent: true, toneMapped: false, depthWrite: false }));
+    const texThanDau = taiAnh(anhThan);
+    const thanMat: THREE.Material = xoay
+      ? (() => {
+          const mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uTexA: { value: texThanDau },
+              uTexB: { value: texThanDau },
+              uMix: { value: 0 },
+              uOpacity: { value: 1 },
+            },
+            vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+            fragmentShader: `
+              uniform sampler2D uTexA;
+              uniform sampler2D uTexB;
+              uniform float uMix;
+              uniform float uOpacity;
+              varying vec2 vUv;
+              void main() {
+                vec4 a = texture2D(uTexA, vUv);
+                vec4 b = texture2D(uTexB, vUv);
+                vec4 c = mix(a, b, uMix);
+                c.a *= uOpacity;
+                gl_FragColor = c;
+                #include <colorspace_fragment>
+              }`,
+            transparent: true,
+            depthWrite: false,
+            toneMapped: false,
+          });
+          mat.userData.xoayShader = true;
+          return mat;
+        })()
+      : new THREE.MeshBasicMaterial({ map: texThanDau, transparent: true, toneMapped: false, depthWrite: false });
+    const than = new THREE.Mesh(new THREE.PlaneGeometry(rong, caoThan), thanMat);
     if (xoay) {
-      xoay.anh[0] = than.material.map; xoay.daNap = 1; xoay.than = than;
+      xoay.anh[0] = texThanDau;
+      xoay.daNapVong = 1;
+      xoay.daNap = xoay.soMuot > 0 ? 1 : 1;
+      xoay.than = than as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
       // #180: thân mở nắp nạp cùng lúc khung 0000 để lúc nhấc nắp không chớp
       if (xoay.thanMo) xoay.mo = taiAnh(xoay.thanMo);
       if (xoay.nap) lechOngV6 = NAP_V6_CAO_HON_PX * DV;
@@ -317,14 +427,25 @@ export function taoCanh(
     Object.assign(NAP, { nhom: nap, giot, gon });
     SP.amp.bong = bong;
     // Báo sẵn sàng khi ảnh thân đã tải (fallback 1,5s nếu ảnh lỗi)
-    const tx = than.material.map!;
+    const tx = texThanDau;
     const xong = () => opts.onSanSang?.();
     if (tx.image && (tx.image as HTMLImageElement).complete) xong(); else { const t = setTimeout(xong, 1500); tai.manager.onLoad = () => { clearTimeout(t); xong(); }; }
   }
 
   // W073: mô hình 3D GLB thay ảnh phẳng (sau công tắc). Trong lúc nạp hoặc nạp lỗi: giữ ảnh phẳng như cũ.
   let daHuy = false, daGoiNap = false, daGoiNapXoay = false;
-  // #175: nạp lười các ảnh xoay còn lại (loader riêng để không gọi lại onSanSang của loader chung)
+  // #175 + W083: nạp lười các ảnh xoay còn lại (loader riêng để không gọi lại onSanSang của loader chung)
+  const capNhatDaNap = () => {
+    if (!xoay) return;
+    if (xoay.daNapVong < xoay.so) {
+      xoay.daNap = xoay.daNapVong;
+    } else if (xoay.muot && xoay.daNapMuot < xoay.soMuot) {
+      // Giữ daNap < so cho tới khi chuỗi dày muot nạp xong hoàn toàn (đồng bộ với scripts/khung-lopoe/chup.mjs & e2e)
+      xoay.daNap = xoay.so - 1;
+    } else {
+      xoay.daNap = xoay.so;
+    }
+  };
   const napXoay = () => {
     if (!xoay || daGoiNapXoay || daHuy) return;
     daGoiNapXoay = true;
@@ -336,8 +457,23 @@ export function taoCanh(
         t.anisotropy = 8;
         renderer.initTexture(t); // đưa lên GPU ngay khi nạp, không để lần đổi map đầu tiên bị khựng
         xoay.anh[i] = t;
-        xoay.daNap++;
+        xoay.daNapVong++;
+        capNhatDaNap();
       }, undefined, () => console.warn("[lopoe-3d] rotation frame failed", i));
+    }
+    if (xoay.muot) {
+      const m = xoay.muot;
+      for (let i = 0; i < xoay.soMuot; i++) {
+        taiXoay.load(anhXoayMuot(m.thuMuc, i), (t) => {
+          if (daHuy || !xoay.than) { t.dispose(); return; }
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 8;
+          renderer.initTexture(t);
+          xoay.muotAnh[i] = t;
+          xoay.daNapMuot++;
+          capNhatDaNap();
+        }, undefined, () => console.warn("[lopoe-3d] dense rotation frame failed", i));
+      }
     }
     // Bộ rút nắp v6b (sau công tắc): ~0,37 MB, nạp cùng lúc để tới đoạn nhấc nắp đã sẵn
     const nh = xoay.nhac;
@@ -376,6 +512,15 @@ export function taoCanh(
     }
     return xoay.hien;
   };
+  /** W083: tìm khung gần k nhất trong mảng `muotAnh` (tuyến tính). Trả null nếu chưa có khung nào trong `muotAnh`. */
+  const muotGanNhat = (k: number): number | null => {
+    if (!xoay || xoay.soMuot === 0) return null;
+    for (let d = 0; d < xoay.soMuot; d++) {
+      if (k - d >= 0 && xoay.muotAnh[k - d]) return k - d;
+      if (k + d < xoay.soMuot && xoay.muotAnh[k + d]) return k + d;
+    }
+    return null;
+  };
   const napGlb = () => {
     const glb = opts.glb;
     if (daGoiNap || daHuy || !glb || !(glb.ampoule || glb.srm || glb.kem)) return;
@@ -403,7 +548,7 @@ export function taoCanh(
           a.geometry.dispose();
         }
         anhAmp.length = 0;
-        if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.anh.fill(null); xoay.than = null; } // #175: thân ảnh đã gỡ, bỏ luôn chuỗi xoay
+        if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.anh.fill(null); for (const t of xoay.muotAnh) t?.dispose(); xoay.muotAnh.fill(null); xoay.than = null; } // #175: thân ảnh đã gỡ, bỏ luôn chuỗi xoay
         NAP.nhom?.removeFromParent();
         ampG.add(c.than, c.nap);
         NAP.nhom = c.nap;
@@ -691,16 +836,67 @@ export function taoCanh(
       if (xoayAnh) {
         // #180: nắp đang nhấc (lúc đó ry = 0) thì thân là ảnh mở nắp (không ống), không thì thấy 2 ống: ống trong ảnh thân + ống của nắp
         const nhacAmp = nhoGiot ? seg(p, 0.43, 0.455) - seg(p, 0.5, 0.525) : 0;
-        const kx = khungXoay(s.ry, xoay!.so), i = khungGanNhat(kx);
+        const cap = chonCapKhungXoay(s.ry, xoay!.so, xoay!.muot);
+        const kx = khungXoay(s.ry, xoay!.so);
         // Bộ rút nắp v6b (sau công tắc): thân theo bước nhấc (lọ không đổi, ống trong dung dịch đi lên dần), nắp đổi sang ống thủy tinh trong.
         // Chưa nạp xong ảnh nào thì giữ cách cũ (thân mở nắp).
         const j = xoay!.nhac ? nhacGanNhat(khungNhac(nhacAmp, xoay!.nhac.so)) : 0;
         const mo = j === 0 && nhacAmp > 0 && !!xoay!.mo;
-        const map = j > 0 ? xoay!.nhacAnh[j - 1] : mo ? xoay!.mo : xoay!.anh[i];
-        if (map && xoay!.than!.material.map !== map) xoay!.than!.material.map = map;
+        const u = xoay!.than!.material.uniforms;
+        if (j > 0) {
+          const map = xoay!.nhacAnh[j - 1] ?? xoay!.anh[0]!;
+          u.uTexA.value = map;
+          u.uTexB.value = map;
+          u.uMix.value = 0;
+          xoay!.loaiXoay = "vong";
+          xoay!.kA = 0;
+          xoay!.kB = 0;
+          xoay!.tiLe = 0;
+        } else if (mo && xoay!.mo) {
+          u.uTexA.value = xoay!.mo;
+          u.uTexB.value = xoay!.mo;
+          u.uMix.value = 0;
+          xoay!.loaiXoay = "vong";
+          xoay!.kA = 0;
+          xoay!.kB = 0;
+          xoay!.tiLe = 0;
+        } else {
+          let texA: THREE.Texture | null = null;
+          let texB: THREE.Texture | null = null;
+          let mixVal = cap.tiLe;
+          if (cap.loai === "muot") {
+            const mA = xoay!.muotAnh[cap.iA] ? cap.iA : muotGanNhat(cap.iA);
+            const mB = xoay!.muotAnh[cap.iB] ? cap.iB : muotGanNhat(cap.iB);
+            if (mA !== null && mB !== null) {
+              texA = xoay!.muotAnh[mA]!;
+              texB = xoay!.muotAnh[mB]!;
+              if (mA !== cap.iA || mB !== cap.iB) mixVal = mA === mB ? 0 : mixVal;
+            }
+          }
+          if (!texA || !texB) {
+            const vCap = cap.loai === "vong" ? cap : chonCapKhungXoay(s.ry, xoay!.so);
+            const iA = xoay!.anh[vCap.iA] ? vCap.iA : khungGanNhat(vCap.iA);
+            const iB = xoay!.anh[vCap.iB] ? vCap.iB : khungGanNhat(vCap.iB);
+            texA = xoay!.anh[iA]!;
+            texB = xoay!.anh[iB]!;
+            mixVal = iA === vCap.iA && iB === vCap.iB ? vCap.tiLe : 0;
+            xoay!.loaiXoay = "vong";
+            xoay!.kA = iA;
+            xoay!.kB = iB;
+            xoay!.tiLe = mixVal;
+          } else {
+            xoay!.loaiXoay = "muot";
+            xoay!.kA = cap.iA;
+            xoay!.kB = cap.iB;
+            xoay!.tiLe = mixVal;
+          }
+          u.uTexA.value = texA;
+          u.uTexB.value = texB;
+          u.uMix.value = texA === texB ? 0 : mixVal;
+        }
         const mapNap = j > 0 && xoay!.napNhac ? xoay!.napNhac : xoay!.napGoc;
         if (mapNap && xoay!.anhNap && xoay!.anhNap.material.map !== mapNap) xoay!.anhNap.material.map = mapNap;
-        xoay!.hien = i;
+        xoay!.hien = kx;
         xoay!.dangMo = mo;
         xoay!.jNhac = j;
         kxHien = kx;
@@ -893,7 +1089,7 @@ export function taoCanh(
       o.geometry?.dispose?.();
       for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose?.(); m.dispose?.(); }
     });
-    if (xoay) { for (const t of xoay.anh) t?.dispose(); xoay.mo?.dispose(); for (const t of xoay.nhacAnh) t?.dispose(); xoay.napNhac?.dispose(); xoay.napGoc?.dispose(); }
+    if (xoay) { for (const t of xoay.anh) t?.dispose(); for (const t of xoay.muotAnh) t?.dispose(); xoay.mo?.dispose(); for (const t of xoay.nhacAnh) t?.dispose(); xoay.napNhac?.dispose(); xoay.napGoc?.dispose(); }
     envTex?.dispose();
     (studioPmrem ?? pmrem).dispose();
     renderer.dispose();
