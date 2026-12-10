@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { capNhatHetHanCacDon } from "@/lib/giu-hang/kho-giu-hang";
 
@@ -8,7 +9,9 @@ function xacThucCron(request: NextRequest): boolean {
     if (process.env.NODE_ENV === "production") return false;
     return true;
   }
-  return auth === `Bearer ${secret}`;
+  const nhan = Buffer.from(auth ?? "");
+  const dung = Buffer.from(`Bearer ${secret}`);
+  return nhan.length === dung.length && timingSafeEqual(nhan, dung);
 }
 
 export async function GET(request: NextRequest) {
@@ -30,7 +33,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[CRON] Lỗi het-han-giu-hang:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", chi_tiet: String(error) },
+      { error: "Internal Server Error" },
       { status: 500 }
     );
   }

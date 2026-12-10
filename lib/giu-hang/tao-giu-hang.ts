@@ -39,8 +39,15 @@ export function kiemTraSoDienThoaiVN(sdt: string): boolean {
 }
 
 export function kiemTraEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const e = email.trim();
+  return e.length <= EMAIL_TOI_DA && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(e);
 }
+
+/** Giới hạn đầu vào của hành động công khai (ai cũng gọi được, không cần đăng nhập). */
+export const TEN_TOI_DA = 80;
+export const EMAIL_TOI_DA = 254;
+export const SO_DONG_GIO_TOI_DA = 60;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Tính ngày và giờ hết hạn theo giờ Việt Nam (UTC+7).
@@ -141,8 +148,8 @@ export async function xuLyTaoGiuHang(
   }
 
   // 2. Kiểm tra họ và tên
-  const tenClean = (ten || "").trim();
-  if (!tenClean) {
+  const tenClean = (typeof ten === "string" ? ten : "").trim();
+  if (!tenClean || tenClean.length > TEN_TOI_DA) {
     return {
       ok: false,
       loi: "Vui lòng nhập họ và tên để nhân viên liên hệ.",
@@ -151,7 +158,7 @@ export async function xuLyTaoGiuHang(
   }
 
   // 3. Kiểm tra số điện thoại
-  const sdtChuanHoa = chuanHoaSoDienThoai(sdt);
+  const sdtChuanHoa = chuanHoaSoDienThoai(typeof sdt === "string" ? sdt.slice(0, 30) : "");
   if (!kiemTraSoDienThoaiVN(sdtChuanHoa)) {
     return {
       ok: false,
@@ -161,7 +168,7 @@ export async function xuLyTaoGiuHang(
   }
 
   // 4. Kiểm tra email (nếu có nhập)
-  const emailClean = (email || "").trim();
+  const emailClean = (typeof email === "string" ? email : "").trim();
   if (emailClean && !kiemTraEmail(emailClean)) {
     return {
       ok: false,
@@ -171,11 +178,24 @@ export async function xuLyTaoGiuHang(
   }
 
   // 5. Kiểm tra giỏ hàng
-  if (!gio || gio.length === 0) {
+  if (!Array.isArray(gio) || gio.length === 0) {
     return {
       ok: false,
       loi: "Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi giữ hàng.",
       maLoi: "gio_trong",
+    };
+  }
+
+  // 5b. Chặn dữ liệu bất thường gửi thẳng vào hành động (không qua giao diện)
+  if (
+    gio.length > SO_DONG_GIO_TOI_DA ||
+    (ngayDen !== "hom_nay" && ngayDen !== "ngay_mai") ||
+    gio.some((m) => !m || typeof m !== "object" || !Number.isFinite(Number(m.soLuong)))
+  ) {
+    return {
+      ok: false,
+      loi: "Không có sản phẩm hợp lệ trong giỏ hàng.",
+      maLoi: "khong_hop_le",
     };
   }
 
@@ -236,7 +256,7 @@ export async function xuLyTaoGiuHang(
     const donMoi: DonGiuHangChiTiet = {
       id: crypto.randomUUID(),
       ma,
-      khachId: khachId || null,
+      khachId: typeof khachId === "string" && UUID.test(khachId) ? khachId : null,
       ten: tenClean,
       sdt: sdtChuanHoa,
       email: emailClean || null,

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 function xacThucCron(request: NextRequest): boolean {
@@ -7,7 +8,9 @@ function xacThucCron(request: NextRequest): boolean {
     if (process.env.NODE_ENV === "production") return false;
     return true;
   }
-  return auth === `Bearer ${secret}`;
+  const nhan = Buffer.from(auth ?? "");
+  const dung = Buffer.from(`Bearer ${secret}`);
+  return nhan.length === dung.length && timingSafeEqual(nhan, dung);
 }
 
 export async function GET(request: NextRequest) {

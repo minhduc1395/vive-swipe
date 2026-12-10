@@ -16,13 +16,32 @@ export interface ThongTinEmailGiuHang {
   }>;
 }
 
+/** Thoát ký tự HTML: tên khách và email do khách tự nhập, không được chèn thẻ vào thư VIVE gửi đi. */
+export function thoatHtml(x: string): string {
+  return String(x)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
   html: string;
   text: string;
   subject: string;
 } {
-  const { to, ten, ma, hanGiuText, tongTien, quaDuKien, diaChi, cacDong } =
-    thongTin;
+  const { tongTien, cacDong } = thongTin;
+  // Bản HTML dùng chuỗi đã thoát; bản chữ thuần giữ nguyên
+  const h = {
+    to: thoatHtml(thongTin.to),
+    ten: thoatHtml(thongTin.ten),
+    ma: thoatHtml(thongTin.ma),
+    hanGiuText: thoatHtml(thongTin.hanGiuText),
+    quaDuKien: thongTin.quaDuKien ? thoatHtml(thongTin.quaDuKien) : null,
+    diaChi: thoatHtml(thongTin.diaChi),
+  };
+  const { ten, ma, hanGiuText, quaDuKien, diaChi } = thongTin;
 
   const subject = `[VIVE] Xác nhận giữ hàng ${ma} tại booth LL2 Union Square`;
 
@@ -31,7 +50,7 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
       (d) => `
       <tr style="border-bottom: 1px solid #F7EEEB;">
         <td style="padding: 10px 0; font-size: 14px; color: #2B2B2A;">
-          ${d.ten} <span style="color: #737373;">× ${d.so_luong}</span>
+          ${thoatHtml(d.ten)} <span style="color: #737373;">× ${d.so_luong}</span>
         </td>
         <td style="padding: 10px 0; font-size: 14px; text-align: right; font-weight: 600; color: #2B2B2A;">
           ${dinhDangTien(d.gia_sau_uu_dai)}
@@ -49,7 +68,7 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <title>${subject}</title>
+  <title>${thoatHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 24px 12px; background-color: #F7EEEB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #2B2B2A;">
   <div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 32px 24px; box-sizing: border-box;">
@@ -61,15 +80,15 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
 
     <div style="background-color: #F7EEEB; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 24px;">
       <span style="font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #737373; text-transform: uppercase;">MÃ GIỮ HÀNG</span>
-      <div style="font-size: 34px; font-weight: 800; letter-spacing: 2px; color: #2B2B2A; margin: 4px 0 8px 0;">${ma}</div>
+      <div style="font-size: 34px; font-weight: 800; letter-spacing: 2px; color: #2B2B2A; margin: 4px 0 8px 0;">${h.ma}</div>
       <div style="display: inline-block; padding: 6px 14px; background: #EAF3ED; border-radius: 999px; font-size: 13px; font-weight: 600; color: #2B2B2A;">
-        ${hanGiuText}
+        ${h.hanGiuText}
       </div>
     </div>
 
     <p style="font-size: 15px; line-height: 1.5; margin: 0 0 16px 0;">
-      Chào <strong>${ten}</strong>,<br>
-      VIVE đã nhận yêu cầu giữ hàng của bạn tại booth. Hãy đưa mã <strong>${ma}</strong> cho nhân viên tại quầy khi đến lấy nhé.
+      Chào <strong>${h.ten}</strong>,<br>
+      VIVE đã nhận yêu cầu giữ hàng của bạn tại booth. Hãy đưa mã <strong>${h.ma}</strong> cho nhân viên tại quầy khi đến lấy nhé.
     </p>
 
     <div style="border-top: 2px solid #F7EEEB; padding-top: 16px; margin-bottom: 16px;">
@@ -81,10 +100,10 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
           <td style="padding: 12px 0 6px 0; font-size: 16px; text-align: right; font-weight: 700;">${dinhDangTienGio(tongTien)}</td>
         </tr>
         ${
-          quaDuKien
+          h.quaDuKien
             ? `<tr>
                 <td style="padding: 4px 0; font-size: 13px; color: #5C5C5B;">Quà dự kiến</td>
-                <td style="padding: 4px 0; font-size: 13px; text-align: right; font-weight: 600; color: #2B2B2A;">${quaDuKien}</td>
+                <td style="padding: 4px 0; font-size: 13px; text-align: right; font-weight: 600; color: #2B2B2A;">${h.quaDuKien}</td>
               </tr>`
             : ""
         }
@@ -93,7 +112,7 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
 
     <div style="background-color: #FAFAFA; border-radius: 12px; padding: 14px 16px; margin-bottom: 24px; font-size: 13px; color: #5C5C5B; line-height: 1.45;">
       <p style="margin: 0 0 6px 0;">
-        📍 <strong>Địa chỉ booth:</strong> ${diaChi}
+        📍 <strong>Địa chỉ booth:</strong> ${h.diaChi}
       </p>
       <p style="margin: 0;">
         ℹ️ <em>Giá và quà là ước tính. Nhân viên xác nhận khi thanh toán tại booth. Quà số lượng có hạn.</em>
@@ -101,7 +120,7 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
     </div>
 
     <div style="border-top: 1px solid #F7EEEB; padding-top: 16px; text-align: center; font-size: 12px; color: #737373;">
-      Email gửi tới ${to}. Cảm ơn bạn đã trải nghiệm cùng VIVE!
+      Email gửi tới ${h.to}. Cảm ơn bạn đã trải nghiệm cùng VIVE!
     </div>
   </div>
 </body>
