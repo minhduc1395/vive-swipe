@@ -5,13 +5,36 @@
 import ExcelJS from "exceljs";
 import { linkAnhDrive } from "@/lib/ca/anh";
 import { TEN_TRANG_THAI_DOANH_THU, congDoanhThu, type DongDoanhThu } from "./tinh";
+import type { DongDoiChieuPos, MaPosKhongKhop } from "./pos-tinh";
 
 export const SHEET_CHI_TIET = "Chi tiết";
 export const SHEET_THEO_NGAY = "Theo ngày";
+export const SHEET_DOI_CHIEU_POS = "Đối chiếu POS";
+export const SHEET_MA_CHUA_KHOP = "Mã chưa khớp";
 const DINH_DANG_SO = "#,##0";
 
 export function tenFileDoanhThu(tu: string, den: string): string {
   return `VIVE-doanh-thu-${tu}-${den}.xlsx`;
+}
+
+export function tenFileDoiChieuPos(ngay: string): string {
+  return `VIVE-doi-chieu-pos-${ngay}.xlsx`;
+}
+
+function gioNgayVi(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const parts = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour12: false,
+  }).formatToParts(d);
+  const lay = (k: string) => parts.find((p) => p.type === k)?.value ?? "";
+  return `${lay("hour")}:${lay("minute")} ${lay("day")}/${lay("month")}/${lay("year")}`;
 }
 
 function ngayVi(ngay: string): string {
@@ -111,6 +134,70 @@ export async function taoExcelDoanhThu(
   });
   dongTong.font = { bold: true };
   kieuTieuDe(tn);
+
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/** Tạo file Excel đối chiếu tồn POS với app Ca. `ten`: id nhân viên → tên. */
+export async function taoExcelDoiChieuPos(
+  dong: readonly DongDoiChieuPos[],
+  khongKhop: readonly MaPosKhongKhop[],
+  ten: Readonly<Record<string, string>>,
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "VIVE";
+  wb.created = new Date();
+
+  const ws = wb.addWorksheet(SHEET_DOI_CHIEU_POS);
+  ws.columns = [
+    { header: "Tên sản phẩm", key: "ten", width: 34 },
+    { header: "Thương hiệu", key: "thuongHieu", width: 16 },
+    { header: "Barcode", key: "barcode", width: 18 },
+    { header: "Tồn POS", key: "tonPos", width: 12, style: { numFmt: DINH_DANG_SO } },
+    { header: "Hệ số", key: "heSo", width: 10, style: { numFmt: DINH_DANG_SO } },
+    { header: "Tồn POS quy đổi", key: "posQuyDoi", width: 16, style: { numFmt: DINH_DANG_SO } },
+    { header: "Quầy", key: "quay", width: 10, style: { numFmt: DINH_DANG_SO } },
+    { header: "Kho", key: "kho", width: 10, style: { numFmt: DINH_DANG_SO } },
+    { header: "Tổng app", key: "tongApp", width: 12, style: { numFmt: DINH_DANG_SO } },
+    { header: "Lệch", key: "lech", width: 12, style: { numFmt: DINH_DANG_SO } },
+    { header: "Trạng thái đếm", key: "trangThai", width: 14 },
+    { header: "Cập nhật gần nhất", key: "capNhat", width: 28 },
+  ];
+
+  for (const d of dong) {
+    const row = ws.addRow({
+      ten: d.ten,
+      thuongHieu: d.thuong_hieu,
+      barcode: d.barcode ?? d.ma_hang_pos ?? "",
+      tonPos: d.ton_pos,
+      heSo: d.he_so,
+      posQuyDoi: d.ton_pos_quy_doi,
+      quay: d.quay,
+      kho: d.kho,
+      tongApp: d.tong_app,
+      lech: d.lech,
+      trangThai: d.chua_dem ? "Chưa đếm" : "Đã đếm",
+      capNhat: d.chua_dem
+        ? "Chưa đếm"
+        : d.cap_nhat_luc
+          ? `${gioNgayVi(d.cap_nhat_luc)} · ${d.cap_nhat_nguoi ? (ten[d.cap_nhat_nguoi] ?? "Nhân viên") : "—"}`
+          : "",
+    });
+    if (d.lech !== 0) {
+      row.getCell("lech").font = { bold: true, color: { argb: "FFB91C1C" } };
+    }
+  }
+  kieuTieuDe(ws);
+
+  const kk = wb.addWorksheet(SHEET_MA_CHUA_KHOP);
+  kk.columns = [
+    { header: "Mã hàng POS", key: "maHang", width: 28 },
+    { header: "Tồn POS", key: "ton", width: 12, style: { numFmt: DINH_DANG_SO } },
+  ];
+  for (const item of khongKhop) {
+    kk.addRow({ maHang: item.ma_hang, ton: item.ton });
+  }
+  kieuTieuDe(kk);
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

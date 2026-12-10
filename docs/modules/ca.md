@@ -99,3 +99,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Hàm thuần `lib/ca/quan-ly/tinh.ts`: `phieuDoanhThu` (Giao ca/Kết ca đã hoàn tất, bỏ nháp + huỷ trước rồi lấy bản mới nhất theo `thay_cho`, mặc định bỏ tài khoản thử), `congDoanhThu`, `caTre` (14 ngày, từ ngày đầu có phiếu), `gopLichSu`, `khacBiet`, `doiThuTu`, `goiYQuyDoiPos`. Excel `lib/ca/quan-ly/excel.ts` (sheet "Chi tiết" + "Theo ngày", `#,##0`).
 - Kho riêng `lib/ca/quan-ly/kho.ts` (đọc theo khoảng ngày, ghi checklist/vật tư/cấu hình SP, đọc `ca_nhat_ky`, `ca_binh_luan`). Kho tạm: checklist ghi thẳng vào kho tạm của `KhoCaTam` (phiếu mới dùng ngay); bình luận, nhật ký đọc từ kho tạm `KhoCaTam` (#212); vật tư, cấu hình SP là kho tạm riêng (vật tư sửa ở dev không hiện trong phiếu vì `KhoCaTam.layVatTu` dùng danh sách mẫu).
 - Lịch sử ngắn: 2026-12-10 #195 thêm màn Quản lý + Lịch sử.
+
+## W082 · Quản lý: Đối chiếu tồn POS (KiotViet) (10/12)
+- Tab `?tab=doi-chieu-pos` trong `/nhan-vien/ca/quan-ly` (`DoiChieuPos.tsx`, chỉ `quan_tri`; staff bị chuyển về `/nhan-vien/ca` và bị chặn ở `chayQuanLy`).
+- Đọc file CSV (`parseKiotVietCsv` từ `lib/admin/kiotviet.ts`) hoặc XLSX (`exceljs` chuyển sang cùng cấu trúc CSV ở `lib/ca/quan-ly/pos.ts`), lưu thành 1 lô mới vào `ca_ton_pos` (`KhoQuanLy.luuLoTonPos`, đọc lô mới nhất qua `layLoTonPosMoiNhat`). Mã khớp sản phẩm theo `san_pham.id` / `barcode`; mã chưa khớp lưu với `san_pham_id = null` và liệt kê riêng.
+- Đối chiếu thuần trong `lib/ca/quan-ly/pos-tinh.ts` (`tinhDoiChieuPos`, `locDoiChieuPos`): ghép tồn app từ `tonHang` (`lib/ca/ton-hang.ts`, mặc định bỏ tài khoản thử trừ khi bật "Xem cả dữ liệu thử") và hệ số `so_cai_moi_don_vi_pos` trong `ca_cau_hinh_san_pham` (`Tồn POS quy đổi = Tồn POS × Hệ số`, `Lệch = Tổng app − Tồn POS quy đổi`, đỏ nếu `≠ 0`). Mã chưa từng đếm ở app hiện `"Chưa đếm"`.
+- Bộ lọc: chỉ mã lệch, theo thương hiệu, tìm tên/barcode; xuất Excel (`taoExcelDoiChieuPos` trong `lib/ca/quan-ly/excel.ts` gồm sheet `"Đối chiếu POS"` và `"Mã chưa khớp"`).
+- Lịch sử ngắn: 2026-12-10 W082 thêm màn Đối chiếu POS trong Quản lý.
