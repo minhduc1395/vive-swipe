@@ -36,8 +36,17 @@ import {
   type TongDoanhThu,
   type TongNgayDoanhThu,
 } from "@/lib/ca/quan-ly/tinh";
-import { taoExcelDoanhThu, tenFileDoanhThu } from "@/lib/ca/quan-ly/excel";
-import type { CauHinhSanPham, KhoQuanLy } from "@/lib/ca/quan-ly/kho";
+import { taoExcelDoanhThu, taoExcelDoiChieuPos, tenFileDoanhThu, tenFileDoiChieuPos } from "@/lib/ca/quan-ly/excel";
+import type { CauHinhSanPham, KhoQuanLy, TonPosMoi } from "@/lib/ca/quan-ly/kho";
+import {
+  docFileTonPos,
+  locDoiChieuPos,
+  tinhDoiChieuPos,
+  type DongDoiChieuPos,
+  type LocDoiChieuPos,
+  type MaPosKhongKhop,
+} from "@/lib/ca/quan-ly/pos";
+import { tonHang } from "@/lib/ca/ton-hang";
 import type { KhoCa } from "@/lib/ca/kho-ca";
 
 const KIEU_MUC: KieuMucChecklist[] = ["tich", "so", "anh", "ghi_chu"];
@@ -366,5 +375,162 @@ export async function actionCaTre(token: string | null): Promise<KetQuaCa<CaTreK
     const tu = congNgay(den, -(SO_NGAY_CA_TRE - 1));
     const [ds, { ten, idThu }] = await Promise.all([ql.layPhieuKhoang(tu, den), tenVaThu(kho)]);
     return xongCa({ tu, den, muc: caTre(ds, { tu, den, bayGio: Date.now(), idThu }), ten });
+  });
+}
+
+// ===================== Đối chiếu POS (W082) =====================
+
+const MAX_BYTES_FILE_POS = 5 * 1024 * 1024;
+
+export interface LoTonPosThongTin {
+  id: string;
+  ngay: string;
+  luc: string;
+  nguoi: string;
+}
+
+export interface DoiChieuPosKq {
+  lo: LoTonPosThongTin | null;
+  dong: DongDoiChieuPos[];
+  khongKhop: MaPosKhongKhop[];
+  thuongHieu: string[];
+  ten: Record<string, string>;
+  kemThu: boolean;
+}
+
+async function taiDoiChieuPos(
+  kho: KhoCa,
+  ql: KhoQuanLy,
+  kemThu: boolean,
+): Promise<DoiChieuPosKq> {
+  const [loPos, dsCauHinh, dem, xuatNhap, loi, { ten, idThu }] = await Promise.all([
+    ql.layLoTonPosMoiNhat(),
+    ql.layCauHinhTatCa(),
+    kho.layDongTatCa("ca_dem_hang"),
+    kho.layDongTatCa("ca_xuat_nhap_kho"),
+    kho.layDongTatCa("ca_hang_loi"),
+    tenVaThu(kho),
+  ]);
+
+  const tonApp = tonHang({ dem, xuatNhap, loi }, { idThu, kemThu });
+  const mapCauHinh = new Map(dsCauHinh.map((c) => [c.san_pham_id, c]));
+  const { dong, khongKhop } = tinhDoiChieuPos(loPos, tonApp, mapCauHinh, SAN_PHAM);
+  const thuongHieu = [...new Set(dong.map((d) => d.thuong_hieu))].sort((a, b) =>
+    a.localeCompare(b, "vi"),
+  );
+  const dau = loPos[0];
+  const lo: LoTonPosThongTin | null = dau
+    ? { id: dau.lo, ngay: dau.ngay, luc: dau.luc, nguoi: dau.nguoi }
+    : null;
+
+  return { lo, dong, khongKhop, thuongHieu, ten, kemThu };
+}
+
+export async function actionDoiChieuPos(
+  token: string | null,
+  loc?: { kemThu?: boolean },
+): Promise<KetQuaCa<DoiChieuPosKq>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho, ql) =>
+    xongCa(await taiDoiChieuPos(kho, ql, loc?.kemThu === true)),
+  );
+}
+
+export interface TaiLenTonPosNhap {
+  tenFile: string;
+  base64: string;
+  kemThu?: boolean;
+}
+
+export interface TaiLenTonPosKq extends DoiChieuPosKq {
+  tomTat: {
+    soKhop: number;
+    soKhongKhop: number;
+    soLoi: number;
+  };
+}
+
+export async function actionTaiLenTonPos(
+  token: string | null,
+  nhap: TaiLenTonPosNhap,
+): Promise<KetQuaCa<TaiLenTonPosKq>> {
+  return chayQuanLy(token, "quan_tri", async (nv, kho, ql) => {
+    if (typeof nhap !== "object" || nhap === null) throw new LoiNhapQuanLy("Dữ liệu không hợp lệ");
+    const tenFile = chuoiBatBuocQL(nhap.tenFile, "tên file", 255);
+    const duoi = tenFile.toLowerCase();
+    if (!duoi.endsWith(".csv") && !duoi.endsWith(".xlsx")) {
+      throw new LoiNhapQuanLy("Chỉ hỗ trợ file .csv hoặc .xlsx xuất từ KiotViet.");
+    }
+    if (typeof nhap.base64 !== "string" || nhap.base64.length === 0) {
+      throw new LoiNhapQuanLy("File tải lên trống.");
+    }
+    const buf = Buffer.from(nhap.base64, "base64");
+    if (buf.byteLength === 0) throw new LoiNhapQuanLy("File tải lên trống.");
+    if (buf.byteLength > MAX_BYTES_FILE_POS) {
+      throw new LoiNhapQuanLy("File quá lớn (tối đa 5 MB).");
+    }
+
+    const parsed = await docFileTonPos(tenFile, duoi.endsWith(".csv") ? buf.toString("utf-8") : buf, SAN_PHAM);
+    if (!parsed.thanhCong) {
+      throw new LoiNhapQuanLy(parsed.loi ?? "Không đọc được dữ liệu tồn kho.");
+    }
+    if (parsed.khop.length === 0 && parsed.khongKhop.length === 0) {
+      throw new LoiNhapQuanLy("File không có dòng tồn kho hợp lệ nào.");
+    }
+
+    const lo = crypto.randomUUID();
+    const ngay = ngayVN();
+    const dsLuu: TonPosMoi[] = [
+      ...parsed.khop.map((k) => ({
+        lo,
+        ngay,
+        san_pham_id: k.san_pham_id,
+        ma_hang: k.ma_hang,
+        ton: k.ton,
+        nguoi: nv.id,
+      })),
+      ...parsed.khongKhop.map((kk) => ({
+        lo,
+        ngay,
+        san_pham_id: null,
+        ma_hang: kk.ma_hang,
+        ton: kk.ton,
+        nguoi: nv.id,
+      })),
+    ];
+
+    await ql.luuLoTonPos(dsLuu);
+    const kq = await taiDoiChieuPos(kho, ql, nhap.kemThu === true);
+    return xongCa({
+      ...kq,
+      tomTat: {
+        soKhop: parsed.khop.length,
+        soKhongKhop: parsed.khongKhop.length,
+        soLoi: parsed.dongLoi.length,
+      },
+    });
+  });
+}
+
+export interface XuatExcelDoiChieuLoc extends LocDoiChieuPos {
+  kemThu?: boolean;
+}
+
+export async function actionXuatExcelDoiChieuPos(
+  token: string | null,
+  loc?: XuatExcelDoiChieuLoc,
+): Promise<KetQuaCa<{ tenFile: string; base64: string; soDong: number }>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho, ql) => {
+    const dc = await taiDoiChieuPos(kho, ql, loc?.kemThu === true);
+    const dongLoc = locDoiChieuPos(dc.dong, {
+      chiLech: loc?.chiLech,
+      thuongHieu: loc?.thuongHieu,
+      tuKhoa: loc?.tuKhoa,
+    });
+    const buf = await taoExcelDoiChieuPos(dongLoc, dc.khongKhop, dc.ten);
+    return xongCa({
+      tenFile: tenFileDoiChieuPos(dc.lo?.ngay ?? ngayVN()),
+      base64: buf.toString("base64"),
+      soDong: dongLoc.length,
+    });
   });
 }

@@ -8,9 +8,11 @@ import { KhungCa, Quay } from "../lich-su/KhungCa";
 import { DoanhThuMan } from "./DoanhThu";
 import { CaiDatMan } from "./CaiDat";
 import { CaTreMan } from "./CaTre";
+import { DoiChieuPosMan } from "./DoiChieuPos";
 
 const TAB = [
   { khoa: "doanh-thu", nhan: "Doanh thu" },
+  { khoa: "doi-chieu-pos", nhan: "Đối chiếu POS" },
   { khoa: "cai-dat", nhan: "Cài đặt" },
   { khoa: "ca-tre", nhan: "Ca trễ" },
 ] as const;
@@ -55,6 +57,7 @@ function ManQuanLy({ phien }: { phien: PhienNhanVien }) {
         </Link>
       </nav>
       {tab === "doanh-thu" && <DoanhThuMan onKhongQuyen={khongQuyen} />}
+      {tab === "doi-chieu-pos" && <DoiChieuPosMan onKhongQuyen={khongQuyen} />}
       {tab === "cai-dat" && <CaiDatMan onKhongQuyen={khongQuyen} />}
       {tab === "ca-tre" && <CaTreMan onKhongQuyen={khongQuyen} />}
     </div>
