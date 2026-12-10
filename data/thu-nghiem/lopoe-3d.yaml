@@ -259,3 +259,12 @@ xoay_anh:
     thu_muc: /thu-nghiem/lopoe-3d/xoay
     so: 24
     nap: /thu-nghiem/lopoe-3d/xoay/ampoule-nap-nhac.webp
+
+# W083: chuỗi dày 141 ảnh thân đóng nắp trong khoảng thực dùng −35°..+35° (bước 0,5°), trộn 2 khung kề nhau.
+# ?xoay=0 tắt cả xoay_anh và xoay_muot; ?xoay-muot=0 chỉ tắt chuỗi dày (về bộ 48 ảnh cũ).
+xoay_muot:
+  bat: true
+  thu_muc: /thu-nghiem/lopoe-3d/xoay/muot
+  goc_tu: -35
+  goc_den: 35
+  buoc: 0.5

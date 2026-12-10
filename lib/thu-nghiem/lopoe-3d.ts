@@ -128,6 +128,18 @@ export const XoayAnhSchema = z.object({
   nhac: z.object({ bat: z.boolean().default(false), thu_muc: z.string().min(1), so: z.number().int().min(1), nap: z.string().min(1) }).optional(),
 });
 export type CauHinhXoayAnh = z.infer<typeof XoayAnhSchema>;
+/**
+ * W083: chuỗi dày 141 ảnh thân đóng nắp trong khoảng thực dùng −35°..+35° (bước 0,5°),
+ * dùng chung với bộ 48 ảnh `xoay_anh` để trộn 2 khung kề nhau cho chuyển động xoay liền mạch.
+ */
+export const XoayMuotSchema = z.object({
+  bat: z.boolean().default(false),
+  thu_muc: z.string().min(1),
+  goc_tu: z.number(),
+  goc_den: z.number(),
+  buoc: z.number().positive(),
+}).refine((x) => x.goc_den > x.goc_tu, { message: "goc_den phải lớn hơn goc_tu" });
+export type CauHinhXoayMuot = z.infer<typeof XoayMuotSchema>;
 export const CauHinhLopoe3DSchema = z.object({
   hien_cho_duyet: z.boolean().default(false),
   tai_san: z.object({ ampoule_than: z.string(), ampoule_nap: z.string(), ampoule_co: z.string(), giot: z.string(), sua_rua_mat: z.string(), kem_duong: z.string() }),
@@ -141,6 +153,7 @@ export const CauHinhLopoe3DSchema = z.object({
   bot_nuoc: BotNuocSchema.optional(),
   glb: GlbSchema.optional(),
   xoay_anh: XoayAnhSchema.optional(),
+  xoay_muot: XoayMuotSchema.optional(),
   khung_dien_thoai: KhungDienThoaiSchema.optional(),
   video_dien_thoai: VideoDienThoaiSchema.optional(),
   /** BOD 06/12: hiệu ứng nhấc nắp + nhỏ giọt của chai ampoule. Tắt (mặc định): chai đóng nắp chỉ xoay. `?nho-giot=1` xem lại kịch bản cũ trên máy tính. */

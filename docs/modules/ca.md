@@ -105,3 +105,9 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Bảng thông báo (`BangThongBao.tsx`, `actions-thong-bao.ts`, `kho-thong-bao-so-tay.ts`): đọc `ca_thong_bao` + `ca_thong_bao_da_doc`; lọc theo `dang_dung` và `hien_tu`–`hien_den` (`thongBaoDangHien`); ghim lên đầu; mở bài ghi đã đọc ngay; thẻ nổi bật 1–2 bài đầu màn Hôm nay; quản trị đăng/sửa/ẩn và xem `"Đã đọc X/Y"` (bỏ tài khoản thử).
 - Sổ tay (`SoTay.tsx`): nhóm theo `nhom`, tìm không dấu (`nhomSoTay`), đọc và soạn thảo markdown an toàn bằng React JSX (`phanTichMarkdown` + `MarkdownAnToan.tsx`, không HTML thô/script). Quản trị thêm/sửa có xem trước, đổi thứ tự lên/xuống, ẩn/hiện.
 - Lịch sử ngắn: 2026-12-10 W081 hoàn thành tab chính, Bảng thông báo, Sổ tay.
+## W082 · Quản lý: Đối chiếu tồn POS (KiotViet) (10/12)
+- Tab `?tab=doi-chieu-pos` trong `/nhan-vien/ca/quan-ly` (`DoiChieuPos.tsx`, chỉ `quan_tri`; staff bị chuyển về `/nhan-vien/ca` và bị chặn ở `chayQuanLy`).
+- Đọc file CSV (`parseKiotVietCsv` từ `lib/admin/kiotviet.ts`) hoặc XLSX (`exceljs` chuyển sang cùng cấu trúc CSV ở `lib/ca/quan-ly/pos.ts`), lưu thành 1 lô mới vào `ca_ton_pos` (`KhoQuanLy.luuLoTonPos`, đọc lô mới nhất qua `layLoTonPosMoiNhat`). Mã khớp sản phẩm theo `san_pham.id` / `barcode`; mã chưa khớp lưu với `san_pham_id = null` và liệt kê riêng.
+- Đối chiếu thuần trong `lib/ca/quan-ly/pos-tinh.ts` (`tinhDoiChieuPos`, `locDoiChieuPos`): ghép tồn app từ `tonHang` (`lib/ca/ton-hang.ts`, mặc định bỏ tài khoản thử trừ khi bật "Xem cả dữ liệu thử") và hệ số `so_cai_moi_don_vi_pos` trong `ca_cau_hinh_san_pham` (`Tồn POS quy đổi = Tồn POS × Hệ số`, `Lệch = Tổng app − Tồn POS quy đổi`, đỏ nếu `≠ 0`). Mã chưa từng đếm ở app hiện `"Chưa đếm"`.
+- Bộ lọc: chỉ mã lệch, theo thương hiệu, tìm tên/barcode; xuất Excel (`taoExcelDoiChieuPos` trong `lib/ca/quan-ly/excel.ts` gồm sheet `"Đối chiếu POS"` và `"Mã chưa khớp"`).
+- Lịch sử ngắn: 2026-12-10 W082 thêm màn Đối chiếu POS trong Quản lý.

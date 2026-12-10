@@ -4,10 +4,12 @@ import { duongDanAnhCoThat } from "@/lib/anh";
 import {
   DANH_MUC_NHAN_QR,
   NHAN_TRANG_QR,
+  coGiaHienThi,
   laTamNgung,
   layCachDungQr,
   layDanhSachMediaQr,
   layDiemNoiBatQr,
+  layGiaChuongTrinh,
   layGiaHienThi,
   layTenHienThiQr,
   type SanPhamGoiYQr,
@@ -26,30 +28,37 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
   const tamNgung = laTamNgung(sanPham);
   const ten = layTenHienThiQr(sanPham, ngonNgu);
   const gia = layGiaHienThi(sanPham, ngonNgu);
+  const giaChuongTrinh = layGiaChuongTrinh(sanPham.id, ngonNgu);
+  const hienKhoiGia = !tamNgung && (giaChuongTrinh !== null || coGiaHienThi(sanPham));
   const diemNoiBat = layDiemNoiBatQr(sanPham, ngonNgu);
   const cachDung = layCachDungQr(sanPham, ngonNgu);
   const thanhPhan = sanPham.thanh_phan.map((s) => s.trim()).filter(Boolean);
   const nguonNoiDung = sanPham.nguon_noi_dung?.trim() || null;
   const media = layDanhSachMediaQr(sanPham);
+  const coMedia = media.anh.length > 0 || media.video !== null;
   const tenDanhMuc =
-    DANH_MUC_NHAN_QR[sanPham.danh_muc]?.[ngonNgu] ?? sanPham.danh_muc;
+    DANH_MUC_NHAN_QR[sanPham.danh_muc]?.[ngonNgu] ?? sanPham.danh_muc ?? "";
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:py-10">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:gap-8">
-        {/* Khoi 1: Anh / video san pham */}
-        <div className="md:col-span-5">
-          <ThuVienAnhQr
-            anh={media.anh}
-            video={media.video}
-            ten={ten}
-            nhanKhongCoAnh={nhan.khongCoAnh}
-            nhanVideo={nhan.xemVideo}
-            nhanAnh={nhan.xemAnh}
-          />
-        </div>
+        {/* Khoi 1: Anh / video san pham (an han khi khong co) */}
+        {coMedia && (
+          <div className="md:col-span-5">
+            <ThuVienAnhQr
+              anh={media.anh}
+              video={media.video}
+              ten={ten}
+              nhanKhongCoAnh={nhan.khongCoAnh}
+              nhanVideo={nhan.xemVideo}
+              nhanAnh={nhan.xemAnh}
+            />
+          </div>
+        )}
 
-        <div className="flex flex-col gap-5 md:col-span-7">
+        <div
+          className={`flex flex-col gap-5 ${coMedia ? "md:col-span-7" : "md:col-span-12"}`}
+        >
           {tamNgung && (
             <div
               role="status"
@@ -64,13 +73,19 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
 
           {/* Khoi 2: Ten + thuong hieu + quy cach */}
           <section className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-xam">
-              <span className="font-semibold uppercase tracking-wider text-den">
-                {sanPham.thuong_hieu}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{tenDanhMuc}</span>
-            </div>
+            {(sanPham.thuong_hieu || tenDanhMuc) && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-xam">
+                {sanPham.thuong_hieu && (
+                  <span className="font-semibold uppercase tracking-wider text-den">
+                    {sanPham.thuong_hieu}
+                  </span>
+                )}
+                {sanPham.thuong_hieu && tenDanhMuc && (
+                  <span aria-hidden="true">·</span>
+                )}
+                {tenDanhMuc && <span>{tenDanhMuc}</span>}
+              </div>
+            )}
             <h1 className="font-serif text-2xl leading-snug font-medium text-den sm:text-3xl">
               {ten}
             </h1>
@@ -80,20 +95,36 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
           </section>
 
           {/* Khoi 3: Gia cung nguon voi tag */}
-          {!tamNgung && (
-            <section className="flex flex-wrap items-baseline gap-2.5 rounded-2xl border border-vien bg-kem px-4 py-3">
-              <span className="text-2xl font-semibold text-den">
-                {gia.giaBan}
-              </span>
-              {gia.giaGoc && (
-                <span className="text-sm text-xam line-through">
-                  {gia.giaGoc}
-                </span>
-              )}
-              {gia.giam && (
-                <span className="rounded-full bg-hong px-2.5 py-0.5 text-xs font-medium text-den">
-                  {gia.giam}
-                </span>
+          {hienKhoiGia && (
+            <section className="rounded-2xl border border-vien bg-kem px-4 py-3">
+              {giaChuongTrinh ? (
+                <>
+                  <p className="text-2xl font-semibold text-den">
+                    {giaChuongTrinh.giaLon}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-den">
+                    {giaChuongTrinh.dong[0]}
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-den">
+                    {giaChuongTrinh.dong[1]}
+                  </p>
+                </>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <span className="text-2xl font-semibold text-den">
+                    {gia.giaBan}
+                  </span>
+                  {gia.giaGoc && (
+                    <span className="text-sm text-xam line-through">
+                      {gia.giaGoc}
+                    </span>
+                  )}
+                  {gia.giam && (
+                    <span className="rounded-full bg-hong px-2.5 py-0.5 text-xs font-medium text-den">
+                      {gia.giam}
+                    </span>
+                  )}
+                </div>
               )}
             </section>
           )}
@@ -205,9 +236,11 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
                   <p className="mt-0.5 line-clamp-2 text-xs font-medium text-den">
                     {tenGoiY}
                   </p>
-                  <p className="mt-auto pt-2 text-xs font-semibold text-den">
-                    {giaGoiY.giaBan}
-                  </p>
+                  {coGiaHienThi(sp) && (
+                    <p className="mt-auto pt-2 text-xs font-semibold text-den">
+                      {giaGoiY.giaBan}
+                    </p>
+                  )}
                 </Link>
               );
             })}

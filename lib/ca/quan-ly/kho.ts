@@ -28,6 +28,20 @@ export interface CauHinhSanPham {
   cap_nhat_luc?: string;
 }
 
+/** ca_ton_pos */
+export interface TonPosDong {
+  id: number;
+  lo: string;
+  ngay: string;
+  san_pham_id: string | null;
+  ma_hang: string;
+  ton: number;
+  nguoi: string;
+  luc: string;
+}
+
+export type TonPosMoi = Omit<TonPosDong, "id" | "luc">;
+
 /** ca_nhat_ky */
 export interface DongNhatKy {
   id: number;
@@ -67,7 +81,10 @@ export interface KhoQuanLy {
   themVatTu(v: VatTuMoi): Promise<CaVatTu>;
   suaVatTu(id: number, sua: SuaVatTu): Promise<CaVatTu | null>;
   layCauHinh(ids: string[]): Promise<CauHinhSanPham[]>;
+  layCauHinhTatCa(): Promise<CauHinhSanPham[]>;
   luuCauHinh(c: Omit<CauHinhSanPham, "cap_nhat_luc">): Promise<CauHinhSanPham>;
+  luuLoTonPos(dong: readonly TonPosMoi[]): Promise<TonPosDong[]>;
+  layLoTonPosMoiNhat(): Promise<TonPosDong[]>;
   /** Nhật ký của các bản ghi (bảng + id), mới nhất trước. */
   layNhatKy(bang: string[], banGhiId: string): Promise<DongNhatKy[]>;
   layBinhLuan(phieuId: string): Promise<BinhLuanPhieu[]>;
@@ -184,6 +201,22 @@ export class KhoQuanLySupabase implements KhoQuanLy {
     return (data ?? []) as CauHinhSanPham[];
   }
 
+  async layCauHinhTatCa() {
+    const kq: CauHinhSanPham[] = [];
+    for (let i = 0; i < SO_DONG_TOI_DA; i += TRANG) {
+      const { data, error } = await this.db
+        .from("ca_cau_hinh_san_pham")
+        .select("*")
+        .order("san_pham_id", { ascending: true })
+        .range(i, i + TRANG - 1);
+      nem(error);
+      const trang = (data ?? []) as CauHinhSanPham[];
+      kq.push(...trang);
+      if (trang.length < TRANG) break;
+    }
+    return kq;
+  }
+
   async luuCauHinh(c: Omit<CauHinhSanPham, "cap_nhat_luc">) {
     const { data, error } = await this.db
       .from("ca_cau_hinh_san_pham")
@@ -192,6 +225,48 @@ export class KhoQuanLySupabase implements KhoQuanLy {
       .single();
     nem(error);
     return data as CauHinhSanPham;
+  }
+
+  async luuLoTonPos(dong: readonly TonPosMoi[]) {
+    if (dong.length === 0) return [];
+    const kq: TonPosDong[] = [];
+    const KICH_THUOC = 500;
+    for (let i = 0; i < dong.length; i += KICH_THUOC) {
+      const { data, error } = await this.db
+        .from("ca_ton_pos")
+        .insert(dong.slice(i, i + KICH_THUOC))
+        .select("*");
+      nem(error);
+      kq.push(...((data ?? []) as TonPosDong[]));
+    }
+    return kq;
+  }
+
+  async layLoTonPosMoiNhat() {
+    const { data: moiNhat, error: errLo } = await this.db
+      .from("ca_ton_pos")
+      .select("lo")
+      .order("luc", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    nem(errLo);
+    const lo = (moiNhat as { lo: string } | null)?.lo;
+    if (!lo) return [];
+    const kq: TonPosDong[] = [];
+    for (let i = 0; i < SO_DONG_TOI_DA; i += TRANG) {
+      const { data, error } = await this.db
+        .from("ca_ton_pos")
+        .select("*")
+        .eq("lo", lo)
+        .order("id", { ascending: true })
+        .range(i, i + TRANG - 1);
+      nem(error);
+      const trang = (data ?? []) as TonPosDong[];
+      kq.push(...trang);
+      if (trang.length < TRANG) break;
+    }
+    return kq;
   }
 
   async layNhatKy(bang: string[], banGhiId: string) {
@@ -223,6 +298,7 @@ export class KhoQuanLySupabase implements KhoQuanLy {
 interface QuanLyTam {
   vatTu: CaVatTu[] | null;
   cauHinh: Map<string, CauHinhSanPham>;
+  tonPos: TonPosDong[];
 }
 
 declare global {
@@ -236,7 +312,7 @@ function phanTam(khoang: string): QuanLyTam {
   let d = tatCa.get(khoang);
   if (!d) {
     if (tatCa.size >= 200) tatCa.delete(tatCa.keys().next().value as string);
-    d = { vatTu: null, cauHinh: new Map() };
+    d = { vatTu: null, cauHinh: new Map(), tonPos: [] };
     tatCa.set(khoang, d);
   }
   return d;
@@ -337,10 +413,37 @@ export class KhoQuanLyTam implements KhoQuanLy {
     return banSao(ids.flatMap((id) => m.get(id) ?? []));
   }
 
+  async layCauHinhTatCa() {
+    return banSao([...this.rieng.cauHinh.values()]);
+  }
+
   async luuCauHinh(c: Omit<CauHinhSanPham, "cap_nhat_luc">) {
     const moi = { ...banSao(c), cap_nhat_luc: new Date().toISOString() };
     this.rieng.cauHinh.set(c.san_pham_id, moi);
     return banSao(moi);
+  }
+
+  async luuLoTonPos(dong: readonly TonPosMoi[]) {
+    const ds = this.rieng.tonPos;
+    let maxId = ds.reduce((x, d) => Math.max(x, d.id), 0);
+    const luc = new Date().toISOString();
+    const moi: TonPosDong[] = dong.map((d) => ({
+      ...banSao(d),
+      id: ++maxId,
+      luc,
+    }));
+    ds.push(...moi);
+    return banSao(moi);
+  }
+
+  async layLoTonPosMoiNhat() {
+    const ds = this.rieng.tonPos;
+    if (ds.length === 0) return [];
+    let moi = ds[0];
+    for (const d of ds) {
+      if (d.luc > moi.luc || (d.luc === moi.luc && d.id > moi.id)) moi = d;
+    }
+    return banSao(ds.filter((d) => d.lo === moi.lo));
   }
 
   /** Nhật ký kho tạm do `KhoCaTam` ghi (#212: phiếu, tiền, bình luận). */

@@ -26,8 +26,19 @@ async function dangNhap(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
 }
 
+/** W081: trên điện thoại Quản lý/Lịch sử/Đăng xuất có thể nằm trong tấm "Thêm". */
+async function bamMucCa(page: Page, role: "link" | "button", name: string) {
+  const nut = page.getByRole(role, { name, exact: true });
+  if (await nut.first().isVisible()) {
+    await nut.first().click();
+    return;
+  }
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole(role, { name, exact: true }).click();
+}
+
 async function doiNguoi(page: Page, email: string) {
-  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await bamMucCa(page, "button", "Đăng xuất");
   await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
   await dangNhap(page, email);
 }
