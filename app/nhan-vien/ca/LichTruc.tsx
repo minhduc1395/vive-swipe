@@ -51,7 +51,7 @@ function lichTuLuoi(thuHai: string, luoi: Luoi): CaLichTruc[] {
  * Lịch trực tuần (#206, chỉ quản trị): lưới T2 → CN × Mở ca / Kết ca, chép tuần trước.
  * #207: lịch chỉ để mọi người biết ai trực, không cấp quyền; bỏ ô dán bảng Google Sheet.
  */
-export function LichTruc({ homNay }: { homNay: string }) {
+export function LichTruc({ homNay, chiXem = false }: { homNay: string; chiXem?: boolean }) {
   const [tuan, setTuan] = useState<LichTuan | null>(null);
   const [luoi, setLuoi] = useState<Luoi>({});
   const [loi, setLoi] = useState<string | null>(null);
@@ -142,9 +142,11 @@ export function LichTruc({ homNay }: { homNay: string }) {
         <button type="button" onClick={() => doiTuan(7)} disabled={dangGui} className={LOP_NUT_PHU}>
           Tuần sau →
         </button>
-        <button type="button" onClick={chepTuanTruoc} disabled={dangGui} className={LOP_NUT_PHU}>
-          Chép tuần trước
-        </button>
+        {!chiXem && (
+          <button type="button" onClick={chepTuanTruoc} disabled={dangGui} className={LOP_NUT_PHU}>
+            Chép tuần trước
+          </button>
+        )}
       </div>
 
       {tuan.nhanVien.length === 0 && (
@@ -173,38 +175,54 @@ export function LichTruc({ homNay }: { homNay: string }) {
                   className="m-0 p-0 border-none min-w-0 flex flex-col gap-2"
                 >
                   <legend className="p-0 mb-1 text-[14px] font-medium">{ten}</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {tuan.nhanVien.map((nv) => {
-                      const chon = o.ids.includes(nv.id);
-                      return (
-                        <button
-                          key={nv.id}
-                          type="button"
-                          aria-pressed={chon}
-                          onClick={() =>
-                            doiO(k, (cu) => ({
-                              ...cu,
-                              ids: chon ? cu.ids.filter((x) => x !== nv.id) : [...cu.ids, nv.id],
-                            }))
-                          }
-                          className={`min-h-[44px] px-3 rounded-full text-[14px] font-medium cursor-pointer border ${
-                            chon ? "bg-den text-trang border-den" : "bg-trang text-den border-vien"
-                          }`}
-                        >
-                          {nv.ten}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <input
-                    type="text"
-                    maxLength={200}
-                    value={o.ghiChu}
-                    onChange={(e) => doiO(k, (cu) => ({ ...cu, ghiChu: e.target.value }))}
-                    placeholder="Ghi chú"
-                    aria-label={`Ghi chú ${ten.toLowerCase()} ${TEN_THU[i]}`}
-                    className="h-[44px] w-full rounded-[12px] border-[1.5px] border-vien bg-trang px-3 text-[16px] text-den outline-none focus:border-den"
-                  />
+                  {chiXem ? (
+                    <div className="text-[14px] text-den">
+                      <span className="font-medium">
+                        {o.ids.length > 0
+                          ? tuan.nhanVien
+                              .filter((nv) => o.ids.includes(nv.id))
+                              .map((nv) => nv.ten)
+                              .join(", ")
+                          : "Không có"}
+                      </span>
+                      {o.ghiChu && <span className="text-xam"> ({o.ghiChu})</span>}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap gap-2">
+                        {tuan.nhanVien.map((nv) => {
+                          const chon = o.ids.includes(nv.id);
+                          return (
+                            <button
+                              key={nv.id}
+                              type="button"
+                              aria-pressed={chon}
+                              onClick={() =>
+                                doiO(k, (cu) => ({
+                                  ...cu,
+                                  ids: chon ? cu.ids.filter((x) => x !== nv.id) : [...cu.ids, nv.id],
+                                }))
+                              }
+                              className={`min-h-[44px] px-3 rounded-full text-[14px] font-medium cursor-pointer border ${
+                                chon ? "bg-den text-trang border-den" : "bg-trang text-den border-vien"
+                              }`}
+                            >
+                              {nv.ten}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={o.ghiChu}
+                        onChange={(e) => doiO(k, (cu) => ({ ...cu, ghiChu: e.target.value }))}
+                        placeholder="Ghi chú"
+                        aria-label={`Ghi chú ${ten.toLowerCase()} ${TEN_THU[i]}`}
+                        className="h-[44px] w-full rounded-[12px] border-[1.5px] border-vien bg-trang px-3 text-[16px] text-den outline-none focus:border-den"
+                      />
+                    </>
+                  )}
                 </fieldset>
               );
             })}
@@ -222,14 +240,16 @@ export function LichTruc({ homNay }: { homNay: string }) {
           {bao}
         </p>
       )}
-      <button
-        type="button"
-        disabled={dangGui}
-        onClick={() => luu(ngay, lichTuLuoi(tuan.thuHai, luoi), "Đã lưu lịch cả tuần.")}
-        className={`${LOP_NUT_CHINH} self-start`}
-      >
-        {dangGui ? "Đang lưu…" : "Lưu cả tuần"}
-      </button>
+      {!chiXem && (
+        <button
+          type="button"
+          disabled={dangGui}
+          onClick={() => luu(ngay, lichTuLuoi(tuan.thuHai, luoi), "Đã lưu lịch cả tuần.")}
+          className={`${LOP_NUT_CHINH} self-start`}
+        >
+          {dangGui ? "Đang lưu…" : "Lưu cả tuần"}
+        </button>
+      )}
     </div>
   );
 }

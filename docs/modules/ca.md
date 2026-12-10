@@ -100,6 +100,11 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Kho riêng `lib/ca/quan-ly/kho.ts` (đọc theo khoảng ngày, ghi checklist/vật tư/cấu hình SP, đọc `ca_nhat_ky`, `ca_binh_luan`). Kho tạm: checklist ghi thẳng vào kho tạm của `KhoCaTam` (phiếu mới dùng ngay); bình luận, nhật ký đọc từ kho tạm `KhoCaTam` (#212); vật tư, cấu hình SP là kho tạm riêng (vật tư sửa ở dev không hiện trong phiếu vì `KhoCaTam.layVatTu` dùng danh sách mẫu).
 - Lịch sử ngắn: 2026-12-10 #195 thêm màn Quản lý + Lịch sử.
 
+## W081 · Tab chính thay Lối tắt, Bảng thông báo, Sổ tay (10/12)
+- Thanh tab chính (`ThanhTabCa.tsx`): bỏ khối "Lối tắt" trên Hôm nay; trên máy tính/tablet (`>= 768px`) là thanh ngang (Hôm nay · Thông báo + chấm đỏ · Tồn hàng · Lịch trực · Lịch sử · Sổ tay · Quản lý nếu `quan_tri`); trên điện thoại (`< 768px`) là thanh dưới cố định 5 ô (Hôm nay · Thông báo · Tồn hàng · Lịch sử · Thêm mở tấm trượt Lịch trực, Sổ tay, Quản lý, Đăng xuất). Điều hướng qua `?tab=` (`hom-nay`, `thong-bao`, `ton-hang`, `lich-truc`, `so-tay`).
+- Bảng thông báo (`BangThongBao.tsx`, `actions-thong-bao.ts`, `kho-thong-bao-so-tay.ts`): đọc `ca_thong_bao` + `ca_thong_bao_da_doc`; lọc theo `dang_dung` và `hien_tu`–`hien_den` (`thongBaoDangHien`); ghim lên đầu; mở bài ghi đã đọc ngay; thẻ nổi bật 1–2 bài đầu màn Hôm nay; quản trị đăng/sửa/ẩn và xem `"Đã đọc X/Y"` (bỏ tài khoản thử).
+- Sổ tay (`SoTay.tsx`): nhóm theo `nhom`, tìm không dấu (`nhomSoTay`), đọc và soạn thảo markdown an toàn bằng React JSX (`phanTichMarkdown` + `MarkdownAnToan.tsx`, không HTML thô/script). Quản trị thêm/sửa có xem trước, đổi thứ tự lên/xuống, ẩn/hiện.
+- Lịch sử ngắn: 2026-12-10 W081 hoàn thành tab chính, Bảng thông báo, Sổ tay.
 ## W082 · Quản lý: Đối chiếu tồn POS (KiotViet) (10/12)
 - Tab `?tab=doi-chieu-pos` trong `/nhan-vien/ca/quan-ly` (`DoiChieuPos.tsx`, chỉ `quan_tri`; staff bị chuyển về `/nhan-vien/ca` và bị chặn ở `chayQuanLy`).
 - Đọc file CSV (`parseKiotVietCsv` từ `lib/admin/kiotviet.ts`) hoặc XLSX (`exceljs` chuyển sang cùng cấu trúc CSV ở `lib/ca/quan-ly/pos.ts`), lưu thành 1 lô mới vào `ca_ton_pos` (`KhoQuanLy.luuLoTonPos`, đọc lô mới nhất qua `layLoTonPosMoiNhat`). Mã khớp sản phẩm theo `san_pham.id` / `barcode`; mã chưa khớp lưu với `san_pham_id = null` và liệt kê riêng.

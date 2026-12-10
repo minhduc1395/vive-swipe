@@ -20,6 +20,20 @@ async function dangNhap(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
 }
 
+/** W081: trên điện thoại Quản lý/Lịch sử/Đăng xuất có thể nằm trong tấm "Thêm". */
+async function bamMucCa(page: Page, role: "link" | "button", name: string) {
+  const nut = page.getByRole(role, { name }).first();
+  const them = page.getByRole("button", { name: "Thêm", exact: true });
+  // Chờ trang vẽ xong thanh tab (một trong hai phải hiện) rồi mới chọn đường
+  await expect(nut.or(them).first()).toBeVisible();
+  if (await nut.isVisible()) {
+    await nut.click();
+    return;
+  }
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole(role, { name }).first().click();
+}
+
 test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
   test.beforeEach(async ({ page, context, baseURL }) => {
     test.setTimeout(120_000);
@@ -29,7 +43,7 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
 
   test("quản trị: Doanh thu → Xuất Excel tải được", async ({ page }) => {
     await dangNhap(page, "admin@vive.vn");
-    await page.getByRole("link", { name: "Quản lý" }).click();
+    await bamMucCa(page, "link", "Quản lý");
     await expect(page.getByRole("heading", { name: "Quản lý" })).toBeVisible();
     await expect(page.locator("[data-tong-doanh-thu]")).toHaveText("0đ");
     await page.getByLabel("Xem cả dữ liệu thử").check();
@@ -60,8 +74,15 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
 
   test("staff: không thấy liên kết Quản lý, vào URL bị chuyển về Hôm nay", async ({ page }) => {
     await dangNhap(page, "booth@vive.vn");
-    await expect(page.getByRole("link", { name: "Lịch sử" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Quản lý" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Lịch sử", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Quản lý", exact: true })).toHaveCount(0);
+    const nutThem = page.getByRole("button", { name: "Thêm", exact: true });
+    if (await nutThem.isVisible()) {
+      await nutThem.click();
+      const menu = page.getByRole("dialog", { name: "Menu thêm Ca làm việc" });
+      await expect(menu.getByRole("button", { name: "Đăng xuất", exact: true })).toBeVisible();
+      await expect(menu.getByRole("link", { name: "Quản lý", exact: true })).toHaveCount(0);
+    }
     await page.goto("/nhan-vien/ca/quan-ly");
     await expect(page).toHaveURL(/\/nhan-vien\/ca$/);
     await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
@@ -74,7 +95,7 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
     await expect(page).toHaveURL(/[?&]p=/);
     await expect(page.getByRole("button", { name: "Hoàn tất mở ca" })).toBeVisible();
     await page.goto("/nhan-vien/ca");
-    await page.getByRole("link", { name: "Lịch sử" }).click();
+    await bamMucCa(page, "link", "Lịch sử");
     await expect(page.getByRole("heading", { name: "Lịch sử" })).toBeVisible();
     await expect(page.locator("[data-khoang-staff]")).toContainText("7 ngày gần nhất");
     await expect(page.getByRole("form", { name: "Lọc lịch sử" })).toHaveCount(0);

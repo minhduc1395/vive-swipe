@@ -26,7 +26,13 @@ async function dangNhap(page: Page, email: string) {
 }
 
 async function doiNguoi(page: Page, email: string) {
-  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  const nut = page.getByRole("button", { name: "Đăng xuất" });
+  if (await nut.isVisible()) {
+    await nut.click();
+  } else {
+    await page.getByRole("button", { name: "Thêm", exact: true }).click();
+    await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole("button", { name: "Đăng xuất" }).click();
+  }
   await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
   await dangNhap(page, email);
 }
@@ -107,7 +113,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(amp.locator('[data-o="kho"]')).toHaveText("-1");
 
     // ===== A giao ca =====
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
     await page.getByRole("button", { name: "Bắt đầu giao ca" }).click();
     await expect(page.getByRole("heading", { name: "Giao ca" })).toBeVisible();
     await tichHetChecklist(page);

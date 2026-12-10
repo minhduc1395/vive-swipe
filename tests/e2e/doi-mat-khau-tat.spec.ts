@@ -18,8 +18,12 @@ test.describe("#211 · Tạm ẩn tự đổi mật khẩu", () => {
     await page.locator("input#staff-password").fill("1234");
     await page.getByRole("button", { name: "Đăng nhập quầy" }).click();
     await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
+    // W081: trên điện thoại "Đăng xuất" nằm trong tấm "Thêm"
+    const nutThem = page.getByRole("button", { name: "Thêm", exact: true });
+    if (await nutThem.isVisible()) await nutThem.click();
     await expect(page.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Đổi mật khẩu" })).toHaveCount(0);
+    if (await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).isVisible()) await page.keyboard.press("Escape");
 
     await page.getByRole("link", { name: "Giữ hàng" }).click();
     await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toBeVisible();

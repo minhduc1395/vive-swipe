@@ -30,7 +30,13 @@ async function dangNhap(page: Page, email: string) {
 }
 
 async function doiNguoi(page: Page, email: string) {
-  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  const nut = page.getByRole("button", { name: "Đăng xuất" });
+  if (await nut.isVisible()) {
+    await nut.click();
+  } else {
+    await page.getByRole("button", { name: "Thêm", exact: true }).click();
+    await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole("button", { name: "Đăng xuất" }).click();
+  }
   await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
   await dangNhap(page, email);
 }
@@ -156,7 +162,13 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await datKhoang(context, baseURL, "lich");
     await dangNhap(page, "admin@vive.vn");
     await expect(page.locator("[data-lich-truc]")).toContainText("Mở ca: Không có · Kết ca: Không có");
-    await page.getByRole("button", { name: "Lịch trực", exact: true }).click();
+    const navLich = page.getByRole("button", { name: "Lịch trực", exact: true });
+    if (await navLich.isVisible()) {
+      await navLich.click();
+    } else {
+      await page.getByRole("button", { name: "Thêm", exact: true }).click();
+      await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole("button", { name: "Lịch trực", exact: true }).click();
+    }
     await expect(page.getByRole("heading", { name: "Lịch trực", exact: true })).toBeVisible();
     await expect(page.getByText("Dán bảng từ Google Sheet")).toHaveCount(0);
     await expect(page.getByLabel("Bảng lịch dán")).toHaveCount(0);
@@ -174,23 +186,23 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
       homNay.getByRole("group", { name: /^Mở ca/ }).getByRole("button", { name: "Kho VIVE (thử)" }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
     await expect(page.locator("[data-lich-truc]")).toContainText(
       "Mở ca: Kho VIVE (thử) (Đến 8h30) · Kết ca: Kho VIVE (thử)",
     );
 
-    // Nhân viên không có tên trong lịch: vẫn thấy lịch, vẫn mở ca được; không có mục Lịch trực
+    // Nhân viên không có tên trong lịch: xem được lịch chỉ đọc, vẫn mở ca được; không có nút sửa
     await doiNguoi(page, "booth@vive.vn");
     await expect(page.locator("[data-lich-truc]")).toContainText("Mở ca: Kho VIVE (thử) (Đến 8h30)");
     await expect(page.locator('[data-ly-do-quyen="mo_ca"]')).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Lịch trực", exact: true })).toHaveCount(0);
-    await page.goto("/nhan-vien/ca?m=lich");
-    await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Lịch trực", exact: true })).toHaveCount(0);
+    await page.goto("/nhan-vien/ca?tab=lich-truc");
+    await expect(page.getByRole("heading", { name: "Lịch trực", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Lưu cả tuần" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     await hoanTatMoCa(page);
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Quầy VIVE (thử)");
   });
 });

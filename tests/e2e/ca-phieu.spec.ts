@@ -177,7 +177,13 @@ test.describe("Ca làm việc · J2", () => {
     await expect(page.getByRole("status")).toContainText("Đã giao ca");
 
     // ===== B nhận ca: có sai sót kèm 2 ảnh =====
-    await page.getByRole("button", { name: "Đăng xuất" }).click();
+    const nutDx = page.getByRole("button", { name: "Đăng xuất" });
+    if (await nutDx.isVisible()) {
+      await nutDx.click();
+    } else {
+      await page.getByRole("button", { name: "Thêm", exact: true }).click();
+      await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole("button", { name: "Đăng xuất" }).click();
+    }
     await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
     await page.goto("/nhan-vien/ca");
     await dangNhap(page, "kho@vive.vn");

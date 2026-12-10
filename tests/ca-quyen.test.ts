@@ -247,8 +247,8 @@ describe("#206 · Server Actions: quyền, tiếp nhận, huỷ, tài khoản th
   const datLich = async (vai: CaLichTruc["vai"], id: string) =>
     chacChan(await A.actionLuuLichTruc(QT, [NGAY], [lich(vai, id)]));
 
-  it("lịch trực: chỉ quản trị đọc / lưu; chỉ nhận nhân viên thật; thay cả ngày", async () => {
-    expect(await A.actionLichTuan(NV_A)).toMatchObject({ ok: false, ma: "khong_quyen" });
+  it("lịch trực: W081 nhân viên được xem (chỉ đọc), chỉ quản trị lưu; chỉ nhận nhân viên thật; thay cả ngày", async () => {
+    expect(await A.actionLichTuan(NV_A)).toMatchObject({ ok: true });
     expect(await A.actionLuuLichTruc(NV_A, [NGAY], [lich("mo_ca", "dev-nv")])).toMatchObject({
       ok: false,
       ma: "khong_quyen",
