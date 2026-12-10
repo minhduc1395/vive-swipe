@@ -253,6 +253,8 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
   const [glb, setGlb] = useState(!!cfg.glb?.bat);
   // #175: thân ampoule là chuỗi ảnh xoay dựng sẵn (cảnh three.js, máy tính): bật bằng yaml (xoay_anh.bat) hoặc ?xoay=1 (đọc phía client)
   const [xoay, setXoay] = useState(!!cfg.xoay_anh?.bat);
+  // W083: chuỗi dày 141 ảnh (−35°..+35° bước 0,5°): bật bằng yaml (xoay_muot.bat), tắt bằng ?xoay=0 hoặc ?xoay-muot=0
+  const [xoayMuot, setXoayMuot] = useState(!!cfg.xoay_muot?.bat);
   // Bộ ảnh rút nắp v6b (chờ BOD duyệt): bật bằng yaml (xoay_anh.nhac.bat) hoặc ?nhac=1
   const [rutNap, setRutNap] = useState(!!cfg.xoay_anh?.nhac?.bat);
   // BOD 06/12: bỏ hiệu ứng nhấc nắp + nhỏ giọt, chai ampoule chỉ xoay. Kịch bản cũ còn sau công tắc yaml nho_giot.bat hoặc ?nho-giot=1 (và khi bật GLB)
@@ -281,11 +283,12 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
     if (cfg.glb && (cfg.glb.bat || thamSo.get("glb") === "1")) setGlb(true);
     // #180: mặc định bật trong yaml; ?xoay=0 tắt để so với bản cũ
     if (cfg.xoay_anh) setXoay(thamSo.get("xoay") === "0" ? false : cfg.xoay_anh.bat || thamSo.get("xoay") === "1");
+    if (cfg.xoay_muot) setXoayMuot(thamSo.get("xoay") === "0" || thamSo.get("xoay-muot") === "0" ? false : cfg.xoay_muot.bat || thamSo.get("xoay-muot") === "1");
     if (cfg.xoay_anh?.nhac) setRutNap(thamSo.get("nhac") === "0" ? false : cfg.xoay_anh.nhac.bat || thamSo.get("nhac") === "1");
     setNhoGiot(thamSo.get("nho-giot") === "0" ? false : !!cfg.nho_giot?.bat || thamSo.get("nho-giot") === "1");
     if (cfg.khung_dien_thoai?.doan) setPhatDoan(thamSo.get("doan") === "0" ? false : cfg.khung_dien_thoai.doan.bat || thamSo.get("doan") === "1");
     if (thamSo.has("fps")) setHienFps(true);
-  }, [cfg.khung_dien_thoai, cfg.video_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh, cfg.nho_giot]);
+  }, [cfg.khung_dien_thoai, cfg.video_dien_thoai, cfg.bot_nuoc, cfg.glb, cfg.xoay_anh, cfg.xoay_muot, cfg.nho_giot]);
 
   // W073 phần B: đếm khung trình duyệt thật vẽ (rAF), số trung bình mỗi 0,5 giây + khung lâu nhất; ghi window.__lopoeFps cho e2e
   useEffect(() => {
@@ -942,7 +945,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
           // W073: chỉ cảnh three.js (máy tính, hoặc ?ba-chieu) dùng GLB; điện thoại chạy chuỗi ảnh khung (chuỗi GLB chụp sẵn) nên không tải GLB
           glb: glb && cfg.glb ? { ampoule: cfg.glb.ampoule, srm: cfg.glb.srm, kem: cfg.glb.kem } : undefined,
           // #175: chỉ cảnh three.js dùng chuỗi ảnh xoay; điện thoại (chuỗi khung) không tải
-          xoay: xoay && cfg.xoay_anh ? { thuMuc: cfg.xoay_anh.thu_muc, so: cfg.xoay_anh.so, thanMo: nhoGiot || glb ? cfg.xoay_anh.than_mo : undefined, nap: cfg.xoay_anh.nap, co: cfg.xoay_anh.co, nhac: rutNap && cfg.xoay_anh.nhac ? { thuMuc: cfg.xoay_anh.nhac.thu_muc, so: cfg.xoay_anh.nhac.so, nap: cfg.xoay_anh.nhac.nap } : undefined } : undefined,
+          xoay: xoay && cfg.xoay_anh ? { thuMuc: cfg.xoay_anh.thu_muc, so: cfg.xoay_anh.so, thanMo: nhoGiot || glb ? cfg.xoay_anh.than_mo : undefined, nap: cfg.xoay_anh.nap, co: cfg.xoay_anh.co, nhac: rutNap && cfg.xoay_anh.nhac ? { thuMuc: cfg.xoay_anh.nhac.thu_muc, so: cfg.xoay_anh.nhac.so, nap: cfg.xoay_anh.nhac.nap } : undefined, muot: xoayMuot && cfg.xoay_muot ? { thuMuc: cfg.xoay_muot.thu_muc, gocTu: cfg.xoay_muot.goc_tu, gocDen: cfg.xoay_muot.goc_den, buoc: cfg.xoay_muot.buoc } : undefined } : undefined,
           onSanSang: () => { sanSangVe = true; setDaTai(true); },
         });
         p = tienTrinh();
@@ -960,7 +963,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       ioGlb?.disconnect();
       removeEventListener("scroll", thuNapGlb);
     };
-    const ioGlb = daNapGlb ? null : new IntersectionObserver(([e]) => { ganGlb = e.isIntersecting; thuNapGlb(); }, { rootMargin: "100% 0px" });
+    const ioGlb = daNapGlb ? null : new IntersectionObserver(([e]) => { ganGlb = e.isIntersecting; thuNapGlb(); }, { rootMargin: "150% 0px" });
     if (ioGlb) { ioGlb.observe(elDoan); addEventListener("scroll", thuNapGlb, { passive: true }); }
     // Điều kiện: khối đã gần khung nhìn VÀ (người dùng đã tương tác hoặc trang rảnh 3s sau khi tải xong)
     let ganKhung = false, sanSang = false;
@@ -1010,7 +1013,7 @@ export function CuonLopoe3D({ cfg, id, veNut = veNutMacDinh }: { cfg: CauHinhLop
       removeEventListener("touchcancel", khiTha);
       canh?.huy();
     };
-  }, [cheDo, cfg, botNuoc, glb, xoay, rutNap, nhoGiot, phatDoan]);
+  }, [cheDo, cfg, botNuoc, glb, xoay, xoayMuot, rutNap, nhoGiot, phatDoan]);
 
   if (cheDo === "tinh") return <BanTinh cfg={cfg} id={id} botNuoc={bn} veNut={veNut} />;
   const nutKet = cfg.khoi.find((k) => k.id === "ket")?.nut ?? [];
