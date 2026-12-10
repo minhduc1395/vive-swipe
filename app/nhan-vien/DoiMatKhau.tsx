@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  CHO_TU_DOI_MAT_KHAU,
+  CHO_DOI_MAT_KHAU,
   datMatKhauLanDau,
   doiMatKhauNhanVien,
   kiemMatKhauMoi,
@@ -20,8 +20,7 @@ const TRONG: Record<OMatKhau, string> = { cu: "", moi: "", nhap_lai: "" };
 
 /** Nút chữ "Đổi mật khẩu" + hộp thoại (#198). Đặt cạnh nút "Đăng xuất" ở /nhan-vien. */
 export function NutDoiMatKhau() {
-  // #211: công tắc tắt thì không hiện nút
-  return CHO_TU_DOI_MAT_KHAU ? <NutDoiMatKhauBat /> : null;
+  return CHO_DOI_MAT_KHAU ? <NutDoiMatKhauBat /> : null;
 }
 
 function NutDoiMatKhauBat() {

@@ -1,10 +1,10 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
-import { CHO_TU_DOI_MAT_KHAU } from "../../lib/nhan-vien/auth";
+import { BAT_DOI_LAN_DAU, CHO_QUEN_MAT_KHAU } from "../../lib/nhan-vien/auth";
 
 /** #208 · Bắt đổi mật khẩu lần đầu + Quên mật khẩu (chế độ thử: moi@vive.vn có cờ, link `#thu-recovery`). */
 
 test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => {
-  test.skip(!CHO_TU_DOI_MAT_KHAU, "#211 (BOD 09/12): tạm tắt công tắc CHO_TU_DOI_MAT_KHAU; bật lại thì các test này chạy");
+  test.skip(!BAT_DOI_LAN_DAU, "Công tắc BAT_DOI_LAN_DAU đang tắt");
 
   test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000);
@@ -69,6 +69,7 @@ test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => 
   });
 
   test("Quên mật khẩu: cùng một câu báo cho mọi email, chặn gửi lại 60 giây", async ({ page }) => {
+    test.skip(!CHO_QUEN_MAT_KHAU, "Công tắc CHO_QUEN_MAT_KHAU đang tắt");
     await page.goto("/nhan-vien/ca");
     await page.locator("input#staff-email").fill("khong-co-that@vive.vn");
     await page.getByRole("button", { name: "Quên mật khẩu?" }).click();
@@ -85,6 +86,7 @@ test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => 
   });
 
   test("trang đặt lại: link sai thì báo và cho gửi lại; link đúng thì đặt mật khẩu rồi vào app Ca", async ({ page }) => {
+    test.skip(!CHO_QUEN_MAT_KHAU, "Công tắc CHO_QUEN_MAT_KHAU đang tắt");
     await page.goto("/nhan-vien/dat-lai-mat-khau");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.getByRole("alert").filter({ hasText: "Link đã hết hạn hoặc không đúng" })).toBeVisible();
