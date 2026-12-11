@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import giaCt from "../../data/qr-gia-chuong-trinh.json";
+import quaTang from "../../data/qr-qua-tang.json";
 
 test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
   test("QR để bàn (/q/thu-ngan, /q/lopoe, /q/khong-co) vẫn chuyển hướng đúng như cũ", async ({
@@ -109,5 +110,29 @@ test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
         () => document.documentElement.scrollWidth > window.innerWidth,
       ),
     ).toBe(false);
+  });
+
+  test("QD-SALE-016/017: quà tặng chỉ hiện khi file có dữ liệu, không tràn ngang 360px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const co = Object.keys(quaTang.san_pham).length > 0;
+
+    // Sản phẩm không có quà: trang giữ như cũ, không có nhãn "Quà tặng".
+    await page.goto("/q/sp0001?lang=vi");
+
+    if (!co)
+      await expect(page.getByText("Quà tặng", { exact: true })).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
+
+    // LOPOE vẫn hiện câu chương trình như cũ.
+    await page.goto("/q/sp0080?lang=vi");
+    await expect(
+      page.getByText(giaCt.san_pham["LOPOE-CF"].chi_mua.vi),
+    ).toBeVisible();
   });
 });

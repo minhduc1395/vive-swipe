@@ -1,4 +1,5 @@
 import giaChuongTrinh from "@/data/qr-gia-chuong-trinh.json";
+import quaTangQr from "@/data/qr-qua-tang.json";
 import type { NgonNgu } from "@/i18n/ngon-ngu";
 import { anhTrongRepo, duongDanAnhCoThat } from "@/lib/anh";
 import { SAN_PHAM } from "@/lib/data";
@@ -140,6 +141,36 @@ export function layGiaChuongTrinh(
     giaLon: dinhDangGia(ct.chi_mua.gia, ngonNgu),
     dong,
   };
+}
+
+export interface CauQuaTang {
+  vi: string;
+  en?: string | null;
+}
+
+/**
+ * Dòng quà tặng của nhãn cho sản phẩm trong data/qr-qua-tang.json
+ * (QD-SALE-016/017). EN thiếu thì dùng VI; id lạ trả [].
+ */
+export function layQuaTangQr(
+  idSanPham: string,
+  ngonNgu: NgonNgu,
+  nguon: Record<string, CauQuaTang[]> = quaTangQr.san_pham as Record<
+    string,
+    CauQuaTang[]
+  >,
+): string[] {
+  if (!Object.prototype.hasOwnProperty.call(nguon, idSanPham)) return [];
+  const ds = nguon[idSanPham];
+  if (!Array.isArray(ds)) return [];
+  const ketQua: string[] = [];
+  for (const c of ds) {
+    const vi = c?.vi?.trim() ?? "";
+    const en = c?.en?.trim() ?? "";
+    const cau = ngonNgu === "en" && en ? en : vi;
+    if (cau) ketQua.push(cau);
+  }
+  return ketQua;
 }
 
 export function layDiemNoiBatQr(
