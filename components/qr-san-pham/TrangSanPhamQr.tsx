@@ -12,6 +12,8 @@ import {
   layGiaChuongTrinh,
   layGiaHienThi,
   layTenHienThiQr,
+  layThongTinThemQr,
+  tenMienNguon,
   type SanPhamGoiYQr,
   type SanPhamQr,
 } from "@/lib/goi-y/san-pham-qr";
@@ -34,6 +36,12 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
   const cachDung = layCachDungQr(sanPham, ngonNgu);
   const thanhPhan = sanPham.thanh_phan.map((s) => s.trim()).filter(Boolean);
   const nguonNoiDung = sanPham.nguon_noi_dung?.trim() || null;
+  const tenMien = nguonNoiDung ? tenMienNguon(nguonNoiDung) : null;
+  const them = layThongTinThemQr(sanPham, ngonNgu);
+  const coLoaiDa =
+    them.loaiDaDungDuoc.length > 0 || them.loaiDaPhuHopNhat.length > 0;
+  const coThongTinSanPham = them.xuatXu !== null || them.nhaPhanPhoi !== null;
+  const tieuDeKhoi = "text-xs font-semibold uppercase tracking-wider text-xam";
   const media = layDanhSachMediaQr(sanPham);
   const coMedia = media.anh.length > 0 || media.video !== null;
   const tenDanhMuc =
@@ -102,12 +110,14 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
                   <p className="text-2xl font-semibold text-den">
                     {giaChuongTrinh.giaLon}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-den">
-                    {giaChuongTrinh.dong[0]}
-                  </p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-den">
-                    {giaChuongTrinh.dong[1]}
-                  </p>
+                  {giaChuongTrinh.dong.map((dong, i) => (
+                    <p
+                      key={dong}
+                      className={`${i === 0 ? "mt-2" : "mt-1.5"} text-sm leading-relaxed text-den`}
+                    >
+                      {dong}
+                    </p>
+                  ))}
                 </>
               ) : (
                 <div className="flex flex-wrap items-baseline gap-2.5">
@@ -126,6 +136,28 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
                   )}
                 </div>
               )}
+            </section>
+          )}
+
+          {/* Khoi 3a: Mo ta (W085) */}
+          {!tamNgung && them.moTa && (
+            <section className="space-y-2 border-t border-vien pt-4">
+              <h2 className={tieuDeKhoi}>{nhan.moTa}</h2>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-den">
+                {them.moTa}
+              </p>
+            </section>
+          )}
+
+          {/* Khoi 3b: Thanh phan noi bat (W085); chua co thi dung the thanh phan cu */}
+          {!tamNgung && them.thanhPhanNoiBat.length > 0 && (
+            <section className="space-y-2 border-t border-vien pt-4">
+              <h2 className={tieuDeKhoi}>{nhan.thanhPhanNoiBat}</h2>
+              <ul className="space-y-1 text-sm leading-relaxed text-den">
+                {them.thanhPhanNoiBat.map((dong) => (
+                  <li key={dong}>{dong}</li>
+                ))}
+              </ul>
             </section>
           )}
 
@@ -148,6 +180,16 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
             </section>
           )}
 
+          {/* Khoi 4b: Khuyen dung (W085) */}
+          {!tamNgung && them.khuyenDung && (
+            <section className="space-y-2 border-t border-vien pt-4">
+              <h2 className={tieuDeKhoi}>{nhan.khuyenDung}</h2>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-den">
+                {them.khuyenDung}
+              </p>
+            </section>
+          )}
+
           {/* Khoi 5: Cach dung */}
           {!tamNgung && cachDung && (
             <section className="space-y-2 border-t border-vien pt-4">
@@ -160,8 +202,27 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
             </section>
           )}
 
-          {/* Khoi 6: Thanh phan */}
-          {!tamNgung && thanhPhan.length > 0 && (
+          {/* Khoi 5b: Loai da (W085) */}
+          {!tamNgung && coLoaiDa && (
+            <section className="space-y-2 border-t border-vien pt-4">
+              <h2 className={tieuDeKhoi}>{nhan.loaiDa}</h2>
+              {them.loaiDaPhuHopNhat.length > 0 && (
+                <p className="text-sm leading-relaxed text-den">
+                  <span className="font-semibold">{nhan.loaiDaPhuHopNhat}:</span>{" "}
+                  {them.loaiDaPhuHopNhat.join(", ")}
+                </p>
+              )}
+              {them.loaiDaDungDuoc.length > 0 && (
+                <p className="text-sm leading-relaxed text-den">
+                  <span className="text-xam">{nhan.loaiDaDungDuoc}:</span>{" "}
+                  {them.loaiDaDungDuoc.join(", ")}
+                </p>
+              )}
+            </section>
+          )}
+
+          {/* Khoi 6: Thanh phan (the ngan cu, chi hien khi chua co Thanh phan noi bat) */}
+          {!tamNgung && them.thanhPhanNoiBat.length === 0 && thanhPhan.length > 0 && (
             <section className="space-y-2 border-t border-vien pt-4">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-xam">
                 {nhan.thanhPhan}
@@ -179,11 +240,78 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
             </section>
           )}
 
-          {/* Khoi 7: Nguon noi dung */}
+          {/* Khoi 6b: Thanh phan day du (W085), thu gon */}
+          {!tamNgung && them.thanhPhanDayDu && (
+            <details className="group border-t border-vien pt-4">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3">
+                <span className={tieuDeKhoi}>{nhan.thanhPhanDayDu}</span>
+                <span className="text-xs text-xam underline underline-offset-2">
+                  {nhan.xemThanhPhanDayDu}
+                </span>
+              </summary>
+              <p className="mt-2 break-words text-xs leading-relaxed text-den">
+                {them.thanhPhanDayDu}
+              </p>
+            </details>
+          )}
+
+          {/* Khoi 6c: Thong tin san pham (W085) */}
+          {!tamNgung && coThongTinSanPham && (
+            <section className="space-y-2 border-t border-vien pt-4">
+              <h2 className={tieuDeKhoi}>{nhan.thongTinSanPham}</h2>
+              <dl className="space-y-1 text-sm leading-relaxed text-den">
+                {them.xuatXu && (
+                  <div className="flex flex-wrap gap-x-1.5">
+                    <dt className="text-xam">{nhan.xuatXu}:</dt>
+                    <dd>{them.xuatXu}</dd>
+                  </div>
+                )}
+                {them.nhaPhanPhoi && (
+                  <div className="flex flex-wrap gap-x-1.5">
+                    <dt className="text-xam">{nhan.nhaPhanPhoi}:</dt>
+                    <dd className="break-words">{them.nhaPhanPhoi}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
+
+          {/* Khoi 7: Nguon noi dung (1 trang tieu bieu, co link) */}
           {!tamNgung && nguonNoiDung && (
             <p className="border-t border-vien pt-3 text-xs text-xam">
-              {nhan.nguonNoiDung}: {nguonNoiDung}
+              {nhan.nguonNoiDung}:{" "}
+              {tenMien ? (
+                <a
+                  href={nguonNoiDung}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-den"
+                >
+                  {tenMien}
+                </a>
+              ) : (
+                <span className="break-words">{nguonNoiDung}</span>
+              )}
             </p>
+          )}
+
+          {/* Khoi 7b: So cong bo (chi khi co) + han su dung, chu nho in nghieng */}
+          {!tamNgung && (
+            <div
+              data-testid="qr-phap-ly"
+              className="space-y-0.5 text-[11px] italic leading-relaxed text-xam"
+            >
+              {them.soCongBo && (
+                <p>
+                  {nhan.soCongBo}: {them.soCongBo}
+                </p>
+              )}
+              <p>
+                {sanPham.danh_muc === "thiet-bi"
+                  ? nhan.thongSoBaoHanh
+                  : nhan.hanSuDung}
+              </p>
+            </div>
           )}
         </div>
       </div>

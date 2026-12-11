@@ -298,6 +298,20 @@
       "mieng-dan": "Miếng dán",
       "thiet-bi": "Thiết bị",
       "dich-vu": "Dịch vụ"
-    }
+    },
+    "moTa": "Mô tả",
+    "thanhPhanNoiBat": "Thành phần nổi bật",
+    "khuyenDung": "Khuyên dùng",
+    "loaiDa": "Loại da",
+    "loaiDaDungDuoc": "Dùng được",
+    "loaiDaPhuHopNhat": "Phù hợp nhất",
+    "thanhPhanDayDu": "Thành phần đầy đủ",
+    "xemThanhPhanDayDu": "Xem bảng thành phần",
+    "thongTinSanPham": "Thông tin sản phẩm",
+    "xuatXu": "Xuất xứ",
+    "nhaPhanPhoi": "Nhà phân phối tại Việt Nam",
+    "soCongBo": "Số công bố",
+    "hanSuDung": "Hạn sử dụng: xem trên bao bì",
+    "thongSoBaoHanh": "Thông số, bảo hành: xem trên bao bì"
   }
 }
