@@ -30,6 +30,15 @@ export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
   "8809638307466": 1,
   "8809638307473": 1,
   "8809675771909": 1,
+  // PRD 11/12 (BOD "tìm và tạo ảnh ngay"): 8 SP bổ sung tag QR, cắt nền từ ảnh hãng/nhà phân phối (ruem.vn, celimax), nền trắng; RUEM/JEEARA có dòng "VIVE × hãng" theo TEAM-11. Bản 2 (sửa lỗi cắt).
+  "RUEM-TONER-110": 1,
+  "RUEM-LOTION-300": 1,
+  "RUEM-TXA-50": 1,
+  "RUEM-SUN-50": 1,
+  "JEEARA-SERUM-50": 1,
+  "JEEARA-FOAM-120": 1,
+  "8809971484510": 1,
+  "8809743546323": 1,
 };
 
 /** Đường dẫn ảnh trong repo của một mã (null nếu mã không có ảnh trong repo). */
