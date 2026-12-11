@@ -1,6 +1,6 @@
 import giaChuongTrinh from "@/data/qr-gia-chuong-trinh.json";
 import type { NgonNgu } from "@/i18n/ngon-ngu";
-import { duongDanAnhCoThat } from "@/lib/anh";
+import { anhTrongRepo, duongDanAnhCoThat } from "@/lib/anh";
 import { SAN_PHAM } from "@/lib/data";
 import type { DanhMuc, SanPham } from "@/lib/data/types";
 import { dinhDangGia } from "@/lib/dinh-dang";
@@ -37,6 +37,20 @@ export interface SanPhamQr {
   cach_dung_en: string | null;
   nguon_noi_dung: string | null;
   pho_bien?: number;
+  /** PRD-005 (W085). Cột có thể chưa có trên Supabase: thiếu thì coi là trống. */
+  mo_ta?: string | null;
+  mo_ta_en?: string | null;
+  loai_da?: string[];
+  thanh_phan_noi_bat?: string[];
+  thanh_phan_noi_bat_en?: string[];
+  thanh_phan_day_du?: string | null;
+  khuyen_dung?: string | null;
+  khuyen_dung_en?: string | null;
+  loai_da_phu_hop_nhat?: string[];
+  xuat_xu?: string | null;
+  xuat_xu_en?: string | null;
+  nha_phan_phoi?: string | null;
+  so_cong_bo?: string | null;
 }
 
 export interface SanPhamGoiYQr {
@@ -96,19 +110,20 @@ interface DongGiaChuongTrinh {
 
 interface GiaChuongTrinh {
   chi_mua: DongGiaChuongTrinh;
-  mua_kem: DongGiaChuongTrinh;
+  /** Bỏ từ QD-SALE-018 (11/12): LOPOE chỉ còn "Mua 2 tính tiền 1". */
+  mua_kem?: DongGiaChuongTrinh;
 }
 
 export interface GiaChuongTrinhHienThi {
   /** Số lớn nổi bật, theo chi_mua.gia. */
   giaLon: string;
-  /** Hai dòng nguyên văn trong file: [chi_mua, mua_kem]. */
-  dong: [string, string];
+  /** Các dòng nguyên văn trong file: [chi_mua] hoặc [chi_mua, mua_kem]. */
+  dong: string[];
 }
 
 /**
- * Giá 2 dòng cho sản phẩm LOPOE trong data/qr-gia-chuong-trinh.json
- * (QD-SALE-014/015). Sản phẩm khác trả null.
+ * Giá chương trình cho sản phẩm trong data/qr-gia-chuong-trinh.json
+ * (LOPOE, QD-SALE-018: 1 dòng "Mua 2 tính tiền 1"). Sản phẩm khác trả null.
  */
 export function layGiaChuongTrinh(
   idSanPham: string,
@@ -117,11 +132,13 @@ export function layGiaChuongTrinh(
 ): GiaChuongTrinhHienThi | null {
   if (!Object.prototype.hasOwnProperty.call(nguon, idSanPham)) return null;
   const ct = nguon[idSanPham];
-  if (!ct?.chi_mua || !ct?.mua_kem) return null;
+  if (!ct?.chi_mua) return null;
   const cau = (d: DongGiaChuongTrinh) => (ngonNgu === "en" && d.en?.trim() ? d.en : d.vi);
+  const dong = [cau(ct.chi_mua)];
+  if (ct.mua_kem) dong.push(cau(ct.mua_kem));
   return {
     giaLon: dinhDangGia(ct.chi_mua.gia, ngonNgu),
-    dong: [cau(ct.chi_mua), cau(ct.mua_kem)],
+    dong,
   };
 }
 
@@ -149,11 +166,13 @@ export function layCachDungQr(
 }
 
 export function layDanhSachMediaQr(
-  sp: Pick<SanPhamQr, "anh" | "anh_phu" | "video">,
+  sp: Pick<SanPhamQr, "anh" | "anh_phu" | "video"> & { id?: string },
 ): { anh: string[]; video: string | null } {
   const seen = new Set<string>();
   const anh: string[] = [];
-  for (const nguon of [sp.anh, ...sp.anh_phu]) {
+  // Cột anh trống mà repo có ảnh thẻ theo id (PRD 11/12: 8 SP bổ sung tag QR) thì dùng ảnh repo.
+  const anhChinh = sp.anh?.trim() ? sp.anh : anhTrongRepo(sp.id ?? null);
+  for (const nguon of [anhChinh, ...sp.anh_phu]) {
     const src = duongDanAnhCoThat(nguon, "the");
     if (src && !seen.has(src)) {
       seen.add(src);
@@ -164,6 +183,70 @@ export function layDanhSachMediaQr(
   const video =
     vidRaw.startsWith("https://") || vidRaw.startsWith("/") ? vidRaw : null;
   return { anh, video };
+}
+
+function chuoiSach(v: string | null | undefined): string | null {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t ? t : null;
+}
+
+function mangSach(v: string[] | null | undefined): string[] {
+  return Array.isArray(v) ? v.map((x) => x.trim()).filter(Boolean) : [];
+}
+
+/** Chọn bản EN khi có, không thì bản VI (cột không có bản EN hiện nguyên văn). */
+function chonNgonNgu(vi: string | null | undefined, en: string | null | undefined, ngonNgu: NgonNgu): string | null {
+  if (ngonNgu === "en") return chuoiSach(en) ?? chuoiSach(vi);
+  return chuoiSach(vi);
+}
+
+export function nhanLoaiDa(ma: string, ngonNgu: NgonNgu): string {
+  const bang: Record<string, string> =
+    ngonNgu === "en" ? quetEn.nhan.loaiDa : quetVi.nhan.loaiDa;
+  return bang[ma] ?? ma;
+}
+
+export interface ThongTinThemQr {
+  moTa: string | null;
+  thanhPhanNoiBat: string[];
+  khuyenDung: string | null;
+  loaiDaDungDuoc: string[];
+  loaiDaPhuHopNhat: string[];
+  thanhPhanDayDu: string | null;
+  xuatXu: string | null;
+  nhaPhanPhoi: string | null;
+  soCongBo: string | null;
+}
+
+/**
+ * Dựng các khối thông tin thêm của trang /q/ (W085, PRD-005).
+ * Trống thì trả null / mảng rỗng để trang ẩn khối (QD-BOD-106).
+ * Số công bố chỉ hiện khi có dữ liệu (BOD 11/12 12:30).
+ */
+export function layThongTinThemQr(sp: SanPhamQr, ngonNgu: NgonNgu): ThongTinThemQr {
+  const tpVi = mangSach(sp.thanh_phan_noi_bat);
+  const tpEn = mangSach(sp.thanh_phan_noi_bat_en);
+  return {
+    moTa: chonNgonNgu(sp.mo_ta, sp.mo_ta_en, ngonNgu),
+    thanhPhanNoiBat: ngonNgu === "en" && tpEn.length > 0 ? tpEn : tpVi,
+    khuyenDung: chonNgonNgu(sp.khuyen_dung, sp.khuyen_dung_en, ngonNgu),
+    loaiDaDungDuoc: mangSach(sp.loai_da).map((m) => nhanLoaiDa(m, ngonNgu)),
+    loaiDaPhuHopNhat: mangSach(sp.loai_da_phu_hop_nhat).map((m) => nhanLoaiDa(m, ngonNgu)),
+    thanhPhanDayDu: chuoiSach(sp.thanh_phan_day_du),
+    xuatXu: chonNgonNgu(sp.xuat_xu, sp.xuat_xu_en, ngonNgu),
+    nhaPhanPhoi: chuoiSach(sp.nha_phan_phoi),
+    soCongBo: chuoiSach(sp.so_cong_bo),
+  };
+}
+
+/** Tên miền ngắn để hiện ở dòng Nguồn thông tin (bỏ www.). Không phải URL thì null. */
+export function tenMienNguon(url: string): string | null {
+  if (!/^https?:\/\//i.test(url)) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
 }
 
 export const DANH_MUC_NHAN_QR: Record<DanhMuc, { vi: string; en: string }> = {
@@ -187,31 +270,6 @@ export const NHAN_TRANG_QR = {
   en: quetEn.qrSanPham,
 } as const;
 
-const COT_SAN_PHAM_QR = [
-  "id",
-  "ma_qr",
-  "thuong_hieu",
-  "ten_hien_thi",
-  "ten_en",
-  "quy_cach",
-  "gia_goc",
-  "gia_ban",
-  "giam_tren_tag",
-  "danh_muc",
-  "thanh_phan",
-  "con_hang",
-  "hien_thi",
-  "anh",
-  "anh_phu",
-  "video",
-  "diem_noi_bat",
-  "diem_noi_bat_en",
-  "cach_dung",
-  "cach_dung_en",
-  "nguon_noi_dung",
-  "pho_bien",
-].join(",");
-
 const COT_GOI_Y_QR = [
   "id",
   "ma_qr",
@@ -232,7 +290,11 @@ function chuanHoaMangChuoi(v: unknown): string[] {
     : [];
 }
 
-function chuanHoaSanPhamQr(row: Record<string, unknown>): SanPhamQr {
+function chuoiHoacNull(v: unknown): string | null {
+  return typeof v === "string" ? v : null;
+}
+
+export function chuanHoaSanPhamQr(row: Record<string, unknown>): SanPhamQr {
   return {
     id: String(row.id ?? ""),
     ma_qr: String(row.ma_qr ?? ""),
@@ -257,6 +319,19 @@ function chuanHoaSanPhamQr(row: Record<string, unknown>): SanPhamQr {
     nguon_noi_dung:
       typeof row.nguon_noi_dung === "string" ? row.nguon_noi_dung : null,
     pho_bien: typeof row.pho_bien === "number" ? row.pho_bien : undefined,
+    mo_ta: chuoiHoacNull(row.mo_ta),
+    mo_ta_en: chuoiHoacNull(row.mo_ta_en),
+    loai_da: chuanHoaMangChuoi(row.loai_da),
+    thanh_phan_noi_bat: chuanHoaMangChuoi(row.thanh_phan_noi_bat),
+    thanh_phan_noi_bat_en: chuanHoaMangChuoi(row.thanh_phan_noi_bat_en),
+    thanh_phan_day_du: chuoiHoacNull(row.thanh_phan_day_du),
+    khuyen_dung: chuoiHoacNull(row.khuyen_dung),
+    khuyen_dung_en: chuoiHoacNull(row.khuyen_dung_en),
+    loai_da_phu_hop_nhat: chuanHoaMangChuoi(row.loai_da_phu_hop_nhat),
+    xuat_xu: chuoiHoacNull(row.xuat_xu),
+    xuat_xu_en: chuoiHoacNull(row.xuat_xu_en),
+    nha_phan_phoi: chuoiHoacNull(row.nha_phan_phoi),
+    so_cong_bo: chuoiHoacNull(row.so_cong_bo),
   };
 }
 
@@ -349,6 +424,7 @@ function layDuLieuThuNghiemDev(maQr: string): KetQuaTrangQr | null {
       ? `${quetVi.qrSanPham.nguonMau} · ${goc.thuong_hieu}`
       : null,
     pho_bien: goc.pho_bien,
+    loai_da: goc.loai_da ?? [],
   };
 
   const goiY: SanPhamGoiYQr[] = [];
@@ -391,7 +467,8 @@ export async function layDuLieuTrangQr(
 
   const { data, error } = await sb
     .from("san_pham")
-    .select(COT_SAN_PHAM_QR)
+    // select("*"): các cột PRD-005 có thể chưa có trên Supabase, đọc có kiểm kiểu.
+    .select("*")
     .eq("ma_qr", maQr)
     .maybeSingle();
 

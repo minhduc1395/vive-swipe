@@ -55,7 +55,7 @@ test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
     await expect(page.getByText("Gợi ý cùng nhóm")).toBeVisible();
   });
 
-  test("QD-SALE-014/015: LOPOE-CF (/q/sp0080) hiện 2 dòng giá VI và EN, không tràn ngang 360px", async ({
+  test("QD-SALE-018: LOPOE-CF (/q/sp0080) hiện 1 dòng giá VI và EN, không tràn ngang 360px", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 740 });
@@ -63,7 +63,7 @@ test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
 
     await page.goto("/q/sp0080?lang=vi");
     await expect(page.getByText(ct.chi_mua.vi)).toBeVisible();
-    await expect(page.getByText(ct.mua_kem.vi)).toBeVisible();
+    await expect(page.getByText("186.000đ")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -72,7 +72,6 @@ test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
 
     await page.goto("/q/sp0080?lang=en");
     await expect(page.getByText(ct.chi_mua.en)).toBeVisible();
-    await expect(page.getByText(ct.mua_kem.en)).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -95,9 +94,15 @@ test.describe("W080 · Trang sản phẩm QR công khai /q/<ma_qr>", () => {
       "Nguồn thông tin",
       "Chưa có ảnh",
       "cập nhật",
+      "Mô tả",
+      "Khuyên dùng",
+      "Thông tin sản phẩm",
+      "Số công bố",
     ]) {
       await expect(page.getByText(chu)).toHaveCount(0);
     }
+    // W085: HSD luôn hiện "xem trên bao bì".
+    await expect(page.getByText("Hạn sử dụng: xem trên bao bì")).toBeVisible();
     await expect(page.getByText(/\d[.,]\d{3}/)).toHaveCount(0);
     expect(
       await page.evaluate(

@@ -80,8 +80,11 @@ describe("ảnh thẻ trong repo (ANH_TRONG_REPO)", () => {
     expect(anhKhoMediaTheoMa(`${ma}?v=2`)).toBe(the);
   });
 
-  it("đủ 14 mã Rep!el (gồm 2 túi refill) + 3 LOPOE + 3 Lalarecipe (11/12)", () => {
-    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(20);
+  it("đủ 14 mã Rep!el (gồm 2 túi refill) + 3 LOPOE + 3 Lalarecipe + 8 SP bổ sung tag QR (11/12)", () => {
+    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(28);
+    for (const ma of ["RUEM-TONER-110", "RUEM-LOTION-300", "RUEM-TXA-50", "RUEM-SUN-50", "JEEARA-SERUM-50", "JEEARA-FOAM-120", "8809971484510", "8809743546323"]) {
+      expect(ANH_TRONG_REPO[ma]).toBeGreaterThan(0);
+    }
     for (const ma of ["LOPOE-CF", "LOPOE-AMP", "LOPOE-CR", "8809638307466", "8809638307473", "8809675771909"]) {
       expect(duongDanAnh(`${KHO}/${ma}/the.webp?v=2`)).toBe(`/san-pham/${ma}/the.webp?v=${ANH_TRONG_REPO[ma]}`);
     }

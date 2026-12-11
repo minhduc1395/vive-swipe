@@ -1,17 +1,26 @@
 {
-  "_nguon": "claude/VIVE-bang-gia-theo-moc-thoi-gian.md muc 1 (QD-SALE-014, QD-SALE-015, 10/12/2026). Trang /q/<ma> hien CA 2 dong gia cho cac san pham duoi day. Chi WEB sua file nay, theo doc SALE.",
+  "_nguon": "claude/VIVE-bang-gia-theo-moc-thoi-gian.md muc 1 (QD-SALE-018, 11/12/2026: LOPOE bo giam 25% mua kem, chi con 'Mua 2 tinh tien 1'; cau hien thi dung nguyen van doc SALE). Chi WEB sua file nay, theo doc SALE.",
   "san_pham": {
     "LOPOE-CF": {
-      "chi_mua": { "gia": 249000, "vi": "Chỉ mua LOPOE: mua 2 tính tiền 1, 249.000đ cho 2 chai (số lượng có hạn).", "en": "LOPOE only: buy 2, pay for 1, 249,000đ for 2 (while stocks last)." },
-      "mua_kem": { "gia": 186000, "vi": "Mua cùng sản phẩm khác tại VIVE: 186.000đ (giảm 25%).", "en": "With any other VIVE product: 186,000đ (25% off)." }
+      "chi_mua": {
+        "gia": 249000,
+        "vi": "Mua 2 tính tiền 1: 249.000đ cho 2 chai (số lượng có hạn).",
+        "en": "Buy 2, pay for 1: 249,000đ for 2 (while stocks last)."
+      }
     },
     "LOPOE-AMP": {
-      "chi_mua": { "gia": 419000, "vi": "Chỉ mua LOPOE: mua 2 tính tiền 1, 419.000đ cho 2 chai (số lượng có hạn).", "en": "LOPOE only: buy 2, pay for 1, 419,000đ for 2 (while stocks last)." },
-      "mua_kem": { "gia": 314000, "vi": "Mua cùng sản phẩm khác tại VIVE: 314.000đ (giảm 25%).", "en": "With any other VIVE product: 314,000đ (25% off)." }
+      "chi_mua": {
+        "gia": 419000,
+        "vi": "Mua 2 tính tiền 1: 419.000đ cho 2 chai (số lượng có hạn).",
+        "en": "Buy 2, pay for 1: 419,000đ for 2 (while stocks last)."
+      }
     },
     "LOPOE-CR": {
-      "chi_mua": { "gia": 549000, "vi": "Chỉ mua LOPOE: mua 2 tính tiền 1, 549.000đ cho 2 chai (số lượng có hạn).", "en": "LOPOE only: buy 2, pay for 1, 549,000đ for 2 (while stocks last)." },
-      "mua_kem": { "gia": 411000, "vi": "Mua cùng sản phẩm khác tại VIVE: 411.000đ (giảm 25%).", "en": "With any other VIVE product: 411,000đ (25% off)." }
+      "chi_mua": {
+        "gia": 549000,
+        "vi": "Mua 2 tính tiền 1: 549.000đ cho 2 chai (số lượng có hạn).",
+        "en": "Buy 2, pay for 1: 549,000đ for 2 (while stocks last)."
+      }
     }
   }
 }

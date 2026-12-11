@@ -101,38 +101,39 @@ describe("QD-BOD-106 · /q/ ẩn khối trống", () => {
   });
 });
 
-describe("QD-SALE-014/015 · LOPOE 2 dòng giá", () => {
+describe("QD-SALE-018 · LOPOE 1 dòng giá (bỏ −25% mua kèm)", () => {
   const lopoe = (id: string): SanPhamQr => ({ ...CHI_CO_TEN, id, thuong_hieu: "LOPOE", gia_ban: 249000 });
 
-  it("tiếng Việt hiện đúng 2 câu trong file và số lớn theo chi_mua.gia", () => {
+  it("tiếng Việt hiện đúng câu 'Mua 2 tính tiền 1' và số lớn theo chi_mua.gia, không còn giá 25%", () => {
     const ct = giaCt.san_pham["LOPOE-CF"];
     const html = ve(lopoe("LOPOE-CF"), "vi");
     expect(html).toContain(ct.chi_mua.vi);
-    expect(html).toContain(ct.mua_kem.vi);
+    expect(ct.chi_mua.vi).toContain("Mua 2 tính tiền 1");
     expect(html).toContain("249.000đ");
-    expect(html).toContain("186.000đ");
+    expect(html).not.toContain("186.000đ");
+    expect(html).not.toContain("25%");
   });
 
-  it("tiếng Anh hiện 2 câu EN", () => {
+  it("tiếng Anh hiện câu EN", () => {
     const ct = giaCt.san_pham["LOPOE-AMP"];
     const html = ve(lopoe("LOPOE-AMP"), "en");
     expect(html).toContain(ct.chi_mua.en);
-    expect(html).toContain(ct.mua_kem.en);
     expect(html).not.toContain(ct.chi_mua.vi);
+    expect(html).not.toContain("314,000");
   });
 
-  it("LOPOE-CR hiện 2 dòng; hiện cả khi gia_ban trong DB là 0", () => {
+  it("LOPOE-CR hiện cả khi gia_ban trong DB là 0", () => {
     const html = ve({ ...lopoe("LOPOE-CR"), gia_ban: 0 }, "vi");
     expect(html).toContain(giaCt.san_pham["LOPOE-CR"].chi_mua.vi);
-    expect(html).toContain(giaCt.san_pham["LOPOE-CR"].mua_kem.vi);
+    expect(html).not.toContain("411.000đ");
   });
 
   it("sản phẩm thường 1 dòng giá như cũ; không có trong file thì layGiaChuongTrinh null", () => {
     const html = ve({ ...CHI_CO_TEN, id: "KHAC-1", gia_ban: 199000 }, "vi");
     expect(html).toContain("199.000đ");
-    expect(html).not.toContain("Chỉ mua LOPOE");
+    expect(html).not.toContain("Mua 2 tính tiền 1");
     expect(layGiaChuongTrinh("KHAC-1", "vi")).toBeNull();
     expect(layGiaChuongTrinh("constructor", "vi")).toBeNull();
-    expect(layGiaChuongTrinh("LOPOE-CF", "vi")?.dong).toHaveLength(2);
+    expect(layGiaChuongTrinh("LOPOE-CF", "vi")?.dong).toHaveLength(1);
   });
 });

@@ -298,6 +298,20 @@
       "mieng-dan": "Patches",
       "thiet-bi": "Devices",
       "dich-vu": "Services"
-    }
+    },
+    "moTa": "Description",
+    "thanhPhanNoiBat": "Key ingredients",
+    "khuyenDung": "Recommended use",
+    "loaiDa": "Skin type",
+    "loaiDaDungDuoc": "Suitable for",
+    "loaiDaPhuHopNhat": "Best for",
+    "thanhPhanDayDu": "Full ingredients",
+    "xemThanhPhanDayDu": "Show ingredient list",
+    "thongTinSanPham": "Product information",
+    "xuatXu": "Origin",
+    "nhaPhanPhoi": "Distributor in Vietnam",
+    "soCongBo": "Notification no.",
+    "hanSuDung": "Expiry date: see packaging",
+    "thongSoBaoHanh": "Specifications, warranty: see packaging"
   }
 }
