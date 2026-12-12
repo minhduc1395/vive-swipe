@@ -1,31 +1,57 @@
 import {
+  MAU_CHU,
+  phanTichInline,
   phanTichMarkdown,
   type CanhCot,
   type InlineToken,
 } from "@/lib/ca/thong-bao-so-tay";
 
-function renderInline(tokens: InlineToken[]) {
+/** Đậm, nghiêng, gạch, màu lồng nhau được (vd [**chữ**]{do}): bóc tiếp phần bên trong, giới hạn độ sâu. */
+function con(noiDung: string, sau: number) {
+  return sau >= 4 ? noiDung : renderInline(phanTichInline(noiDung), sau + 1);
+}
+
+/** Mỗi mức lùi vào = 1.5rem; số mức đã chặn ở bộ phân tích (tối đa 4). */
+function kieuThut(thut: number | undefined) {
+  return thut ? { marginLeft: `${thut * 1.5}rem` } : undefined;
+}
+
+function renderInline(tokens: InlineToken[], sau = 0): React.ReactNode[] {
   return tokens.map((tk, i) => {
     if (tk.loai === "br") return <br key={i} />;
     if (tk.loai === "bold") {
       return (
-        <strong key={i} className="font-semibold text-den">
-          {tk.noiDung}
+        <strong key={i} className="font-semibold">
+          {con(tk.noiDung, sau)}
         </strong>
       );
     }
     if (tk.loai === "italic") {
       return (
         <em key={i} className="italic">
-          {tk.noiDung}
+          {con(tk.noiDung, sau)}
         </em>
       );
     }
     if (tk.loai === "strike") {
       return (
         <s key={i} className="text-xam">
-          {tk.noiDung}
+          {con(tk.noiDung, sau)}
         </s>
+      );
+    }
+    if (tk.loai === "u") {
+      return (
+        <u key={i} className="underline underline-offset-2">
+          {con(tk.noiDung, sau)}
+        </u>
+      );
+    }
+    if (tk.loai === "mau") {
+      return (
+        <span key={i} style={{ color: MAU_CHU[tk.mau].hex }}>
+          {con(tk.noiDung, sau)}
+        </span>
       );
     }
     if (tk.loai === "code") {
@@ -92,7 +118,9 @@ export function MarkdownAnToan({
           return (
             <ul key={i} className="m-0 pl-5 list-disc flex flex-col gap-1">
               {b.muc.map((m, j) => (
-                <li key={j}>{renderInline(m)}</li>
+                <li key={j} style={kieuThut(b.thut?.[j])}>
+                  {renderInline(m)}
+                </li>
               ))}
             </ul>
           );
@@ -105,7 +133,9 @@ export function MarkdownAnToan({
               className="m-0 pl-6 list-decimal flex flex-col gap-1"
             >
               {b.muc.map((m, j) => (
-                <li key={j}>{renderInline(m)}</li>
+                <li key={j} style={kieuThut(b.thut?.[j])}>
+                  {renderInline(m)}
+                </li>
               ))}
             </ol>
           );
@@ -165,7 +195,7 @@ export function MarkdownAnToan({
           );
         }
         return (
-          <p key={i} className="m-0">
+          <p key={i} className="m-0" style={kieuThut(b.thut)}>
             {renderInline(b.inlines)}
           </p>
         );

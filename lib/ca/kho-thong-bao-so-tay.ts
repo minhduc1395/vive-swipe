@@ -6,6 +6,7 @@ import {
   type CaThongBao,
   type CaThongBaoDaDoc,
   type LoaiThongBao,
+  type NhanThongBao,
 } from "@/lib/ca/thong-bao-so-tay";
 
 interface KhoTamTbSt {
@@ -173,6 +174,8 @@ export async function luuThongBaoKho(input: {
   dang_dung: boolean;
   /** ISO; trống thì giữ nguyên (sửa) hoặc đăng ngay (mới). */
   dang_luc?: string | null;
+  /** undefined: giữ nguyên (sửa) / không nhãn (mới). */
+  nhan?: NhanThongBao | null;
   nguoi_id: string;
 }): Promise<CaThongBao> {
   const sb = layAdmin();
@@ -192,6 +195,7 @@ export async function luuThongBaoKho(input: {
         hien_den: input.hien_den,
         dang_dung: input.dang_dung,
         dang_luc: input.dang_luc ?? t.thongBao[idx].dang_luc,
+        nhan: input.nhan === undefined ? (t.thongBao[idx].nhan ?? null) : input.nhan,
         cap_nhat_luc: now,
       };
       t.thongBao[idx] = moi;
@@ -210,6 +214,7 @@ export async function luuThongBaoKho(input: {
       tao_luc: now,
       cap_nhat_luc: now,
       dang_luc: input.dang_luc ?? now,
+      nhan: input.nhan ?? null,
     };
     t.thongBao.unshift(moi);
     return { ...moi };
@@ -227,6 +232,7 @@ export async function luuThongBaoKho(input: {
         hien_den: input.hien_den,
         dang_dung: input.dang_dung,
         ...(input.dang_luc ? { dang_luc: input.dang_luc } : {}),
+        ...(input.nhan !== undefined ? { nhan: input.nhan } : {}),
         cap_nhat_luc: now,
       })
       .eq("id", input.id)
@@ -247,11 +253,40 @@ export async function luuThongBaoKho(input: {
       hien_den: input.hien_den,
       dang_dung: input.dang_dung,
       dang_luc: input.dang_luc ?? now,
+      nhan: input.nhan ?? null,
       tao_boi: input.nguoi_id,
     })
     .select("*")
     .single();
   if (error || !data) throw new Error(error?.message ?? "Lỗi tạo thông báo.");
+  return data as CaThongBao;
+}
+
+/** Đổi nhanh ghim / ẩn-hiện / nhãn của một thông báo (chỉ các trường được gửi). */
+export async function capNhatNhanhThongBaoKho(
+  id: number,
+  patch: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null },
+): Promise<CaThongBao> {
+  const sb = layAdmin();
+  const now = new Date().toISOString();
+  const doi: Partial<CaThongBao> = {};
+  if (patch.ghim !== undefined) doi.ghim = patch.ghim;
+  if (patch.dang_dung !== undefined) doi.dang_dung = patch.dang_dung;
+  if (patch.nhan !== undefined) doi.nhan = patch.nhan;
+  if (!sb) {
+    const t = await khoTam();
+    const idx = t.thongBao.findIndex((x) => x.id === id);
+    if (idx < 0) throw new Error("Không tìm thấy thông báo.");
+    t.thongBao[idx] = { ...t.thongBao[idx], ...doi, cap_nhat_luc: now };
+    return { ...t.thongBao[idx] };
+  }
+  const { data, error } = await sb
+    .from("ca_thong_bao")
+    .update({ ...doi, cap_nhat_luc: now })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Lỗi cập nhật thông báo.");
   return data as CaThongBao;
 }
 

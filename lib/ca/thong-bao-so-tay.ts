@@ -28,8 +28,36 @@ export interface CaThongBao {
   cap_nhat_luc: string;
   /** Thời gian đăng (ISO). Chỉ hiện với nhân viên khi đã tới giờ này. */
   dang_luc: string;
+  /** Nhãn quản trị chọn: moi (Mới, tự hết sau SO_NGAY_MOI ngày) | quan_trong | null. */
+  nhan?: NhanThongBao | null;
   /** Tên người đăng (đọc kèm từ nhan_vien, không có trong bảng). */
   nguoi_dang_ten?: string | null;
+}
+
+export type NhanThongBao = "moi" | "quan_trong";
+
+export const NHAN_THONG_BAO: Record<NhanThongBao, string> = {
+  moi: "Mới",
+  quan_trong: "Quan trọng",
+};
+
+/** Nhãn "Mới" chỉ hiện trong số ngày này kể từ giờ đăng. */
+export const SO_NGAY_MOI = 3;
+
+export function laNhanThongBao(v: unknown): v is NhanThongBao {
+  return v === "moi" || v === "quan_trong";
+}
+
+/** Nhãn đang hiện của một thông báo ("Mới" quá SO_NGAY_MOI ngày thì thôi hiện). */
+export function nhanDangHien(
+  tb: Pick<CaThongBao, "nhan" | "dang_luc">,
+  bayGio: number,
+): NhanThongBao | null {
+  if (tb.nhan === "quan_trong") return "quan_trong";
+  if (tb.nhan !== "moi") return null;
+  const t = Date.parse(tb.dang_luc);
+  if (Number.isNaN(t)) return "moi";
+  return bayGio - t <= SO_NGAY_MOI * 86_400_000 ? "moi" : null;
 }
 
 export interface CaThongBaoDaDoc {
@@ -54,17 +82,51 @@ export type InlineToken =
   | { loai: "bold"; noiDung: string }
   | { loai: "italic"; noiDung: string }
   | { loai: "strike"; noiDung: string }
+  | { loai: "u"; noiDung: string }
+  | { loai: "mau"; mau: MauChu; noiDung: string }
   | { loai: "code"; noiDung: string }
   | { loai: "br" }
   | { loai: "link"; chu: string; url: string };
 
 export type CanhCot = "trai" | "giua" | "phai" | null;
 
+/** Màu chữ được phép (bảng màu cố định, không nhận mã màu tuỳ ý). */
+export type MauChu = "do" | "cam" | "xanh" | "xanh-duong" | "tim" | "hong" | "xam";
+
+export const MAU_CHU: Record<MauChu, { ten: string; hex: string }> = {
+  do: { ten: "Đỏ", hex: "#c62828" },
+  cam: { ten: "Cam", hex: "#d84315" },
+  xanh: { ten: "Xanh lá", hex: "#2e7d32" },
+  "xanh-duong": { ten: "Xanh dương", hex: "#1565c0" },
+  tim: { ten: "Tím", hex: "#6a1b9a" },
+  hong: { ten: "Hồng", hex: "#ad1457" },
+  xam: { ten: "Xám", hex: "#6b6b6b" },
+};
+
+export const DS_MAU_CHU = Object.keys(MAU_CHU) as MauChu[];
+
+/** Nhận cả tên không dấu (do) và có dấu (đỏ, xanh dương). */
+export function docMauChu(raw: string): MauChu | null {
+  const k = chuanHoaTimKiem(raw).replace(/\s+/g, "-");
+  if (Object.prototype.hasOwnProperty.call(MAU_CHU, k)) return k as MauChu;
+  if (k === "xanh-la") return "xanh";
+  return null;
+}
+
+/** Số mức lùi vào tối đa (mỗi mức = 2 dấu cách đầu dòng). */
+export const THUT_TOI_DA = 4;
+
+function mucThut(rawLine: string): number {
+  const m = rawLine.match(/^[ \t]*/);
+  const dau = (m?.[0] ?? "").replace(/\t/g, "  ").length;
+  return Math.min(THUT_TOI_DA, Math.floor(dau / 2));
+}
+
 export type BlockToken =
   | { loai: "h"; cap: 2 | 3; inlines: InlineToken[] }
-  | { loai: "p"; inlines: InlineToken[] }
-  | { loai: "ul"; muc: InlineToken[][] }
-  | { loai: "ol"; batDau: number; muc: InlineToken[][] }
+  | { loai: "p"; inlines: InlineToken[]; thut?: number }
+  | { loai: "ul"; muc: InlineToken[][]; thut?: number[] }
+  | { loai: "ol"; batDau: number; muc: InlineToken[][]; thut?: number[] }
   | { loai: "quote"; inlines: InlineToken[] }
   | { loai: "hr" }
   | { loai: "code"; noiDung: string }
@@ -93,7 +155,7 @@ export function laUrlAnToan(raw: string): string | null {
 }
 
 const INLINE_RE =
-  /(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\([^)\s]+\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+  /(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\+\+[^+\n]+\+\+|\[[^\]\n]+\]\{[^}\n]{1,16}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\([^)\s]+\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
 export function phanTichInline(line: string): InlineToken[] {
   const kq: InlineToken[] = [];
@@ -110,6 +172,13 @@ export function phanTichInline(line: string): InlineToken[] {
       kq.push({ loai: "bold", noiDung: raw.slice(2, -2) });
     } else if (raw.startsWith("~~")) {
       kq.push({ loai: "strike", noiDung: raw.slice(2, -2) });
+    } else if (raw.startsWith("++")) {
+      kq.push({ loai: "u", noiDung: raw.slice(2, -2) });
+    } else if (raw.startsWith("[") && raw.endsWith("}")) {
+      const mid = raw.lastIndexOf("]{");
+      const chu = raw.slice(1, mid);
+      const mau = docMauChu(raw.slice(mid + 2, -1));
+      kq.push(mau ? { loai: "mau", mau, noiDung: chu } : { loai: "text", noiDung: chu });
     } else if (raw.startsWith("*") && raw.endsWith("*")) {
       kq.push({ loai: "italic", noiDung: raw.slice(1, -1) });
     } else if (raw.startsWith("[")) {
@@ -159,7 +228,8 @@ const DONG_PHAN_CACH_RE = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
 
 /**
  * Phân tích Markdown (kiểu file .md) thành token có kiểu để render bằng React JSX.
- * Hỗ trợ: # tiêu đề, **đậm**, *nghiêng*, ~~gạch~~, `mã`, danh sách - và 1., > trích dẫn,
+ * Hỗ trợ: # tiêu đề, **đậm**, *nghiêng*, ~~gạch~~, ++gạch chân++, [chữ]{do} màu chữ
+ * (bảng màu cố định MAU_CHU), lùi vào bằng 2 dấu cách đầu dòng, `mã`, danh sách - và 1., > trích dẫn,
  * --- kẻ ngang, bảng |, khối ``` mã, liên kết [chữ](url) và url trần.
  * Không bao giờ sinh HTML thô (chống XSS); link chỉ nhận http(s) hoặc đường dẫn nội bộ.
  */
@@ -167,23 +237,41 @@ export function phanTichMarkdown(src: string): BlockToken[] {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
   const blocks: BlockToken[] = [];
   let ul: InlineToken[][] = [];
+  let ulThut: number[] = [];
   let ol: InlineToken[][] = [];
+  let olThut: number[] = [];
   let olBatDau = 1;
   let para: string[] = [];
+  let paraThut = 0;
   let quote: string[] = [];
 
   const flush = () => {
     if (ul.length > 0) {
-      blocks.push({ loai: "ul", muc: ul });
+      blocks.push(
+        ulThut.some((t) => t > 0)
+          ? { loai: "ul", muc: ul, thut: ulThut }
+          : { loai: "ul", muc: ul },
+      );
       ul = [];
+      ulThut = [];
     }
     if (ol.length > 0) {
-      blocks.push({ loai: "ol", batDau: olBatDau, muc: ol });
+      blocks.push(
+        olThut.some((t) => t > 0)
+          ? { loai: "ol", batDau: olBatDau, muc: ol, thut: olThut }
+          : { loai: "ol", batDau: olBatDau, muc: ol },
+      );
       ol = [];
+      olThut = [];
     }
     if (para.length > 0) {
-      blocks.push({ loai: "p", inlines: inlineNhieuDong(para) });
+      blocks.push(
+        paraThut > 0
+          ? { loai: "p", inlines: inlineNhieuDong(para), thut: paraThut }
+          : { loai: "p", inlines: inlineNhieuDong(para) },
+      );
       para = [];
+      paraThut = 0;
     }
     if (quote.length > 0) {
       blocks.push({ loai: "quote", inlines: inlineNhieuDong(quote) });
@@ -264,6 +352,7 @@ export function phanTichMarkdown(src: string): BlockToken[] {
     if (lm) {
       if (ul.length === 0) flush();
       ul.push(phanTichInline(lm[1]));
+      ulThut.push(mucThut(lines[i]));
       continue;
     }
 
@@ -274,14 +363,24 @@ export function phanTichMarkdown(src: string): BlockToken[] {
         olBatDau = Number(om[1]);
       }
       ol.push(phanTichInline(om[2]));
+      olThut.push(mucThut(lines[i]));
       continue;
     }
 
     if (ul.length > 0 || ol.length > 0) flush();
+    if (para.length === 0) paraThut = mucThut(lines[i]);
     para.push(line);
   }
   flush();
   return blocks;
+}
+
+function chuThuanInline(t: InlineToken): string {
+  if (t.loai === "br") return " ";
+  if (t.loai === "link") return t.chu;
+  if (t.loai === "text" || t.loai === "code") return t.noiDung;
+  // đậm / nghiêng / gạch / màu có thể lồng nhau: bóc tiếp
+  return phanTichInline(t.noiDung).map(chuThuanInline).join("");
 }
 
 /** Chữ thuần (bỏ ký hiệu Markdown) để xem trước 1 dòng. */
@@ -295,7 +394,7 @@ export function tomTatMarkdown(src: string, toiDa = 120): string {
     })
     .map((ds) =>
       ds
-        .map((t) => (t.loai === "br" ? " " : t.loai === "link" ? t.chu : t.noiDung))
+        .map((t) => chuThuanInline(t))
         .join(""),
     )
     .join(" · ")

@@ -5,21 +5,31 @@ import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import {
   LOAI_THONG_BAO,
   NHAN_LOAI_THONG_BAO,
+  NHAN_THONG_BAO,
   daToiGioDang,
+  nhanDangHien,
   hienThiGioDang,
   sangONhapGioVN,
   tomTatMarkdown,
   tuONhapGioVN,
   type CaThongBao,
   type LoaiThongBao,
+  type NhanThongBao,
 } from "@/lib/ca/thong-bao-so-tay";
 import {
   actionDanhDauDaDoc,
   actionDanhSachThongBao,
+  actionDoiNhanhThongBao,
   actionLuuThongBao,
   type DuLieuBangThongBao,
 } from "./actions-thong-bao";
 import { MarkdownAnToan } from "./MarkdownAnToan";
+import { SoanMarkdown } from "./SoanMarkdown";
+
+const MAU_NHAN: Record<NhanThongBao, string> = {
+  moi: "bg-[#e8f5e9] text-[#1b5e20] border border-[#a5d6a7]",
+  quan_trong: "bg-[#c62828] text-trang border border-[#c62828]",
+};
 
 const MAU_LOAI: Record<LoaiThongBao, string> = {
   su_kien: "bg-hong/60 text-den border border-moc",
@@ -38,6 +48,8 @@ interface FormState {
   hien_den: string;
   /** "YYYY-MM-DDTHH:mm" giờ Việt Nam; trống = đăng ngay. */
   dang_luc: string;
+  /** "" = không nhãn. */
+  nhan: NhanThongBao | "";
   dang_dung: boolean;
 }
 
@@ -49,11 +61,12 @@ const FORM_RONG: FormState = {
   hien_tu: "",
   hien_den: "",
   dang_luc: "",
+  nhan: "moi",
   dang_dung: true,
 };
 
 const CHU_THICH_MARKDOWN =
-  "Viết kiểu Markdown: # tiêu đề, **đậm**, *nghiêng*, - danh sách, 1. đánh số, > lưu ý, | bảng |, --- kẻ ngang. Xuống dòng giữ nguyên.";
+  "Chọn chữ rồi bấm nút để định dạng (đậm, nghiêng, gạch chân, màu, lùi vào…). Xem trước ngay bên dưới, đúng như nhân viên thấy.";
 
 export function BangThongBao({
   laQuanTri,
@@ -116,6 +129,7 @@ export function BangThongBao({
       hien_tu: form.hien_tu || null,
       hien_den: form.hien_den || null,
       dang_luc: tuONhapGioVN(form.dang_luc),
+      nhan: form.nhan || null,
       dang_dung: form.dang_dung,
     });
     setDangLuu(false);
@@ -127,19 +141,13 @@ export function BangThongBao({
     await tai();
   };
 
-  const doiAnHien = async (tb: CaThongBao) => {
+  const doiNhanh = async (
+    tb: CaThongBao,
+    patch: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null },
+  ) => {
     setDangLuu(true);
-    const kq = await actionLuuThongBao(await layTokenNhanVien(), {
-      id: tb.id,
-      tieu_de: tb.tieu_de,
-      noi_dung: tb.noi_dung,
-      loai: tb.loai,
-      ghim: tb.ghim,
-      hien_tu: tb.hien_tu,
-      hien_den: tb.hien_den,
-      dang_luc: tb.dang_luc,
-      dang_dung: !tb.dang_dung,
-    });
+    setLoi(null);
+    const kq = await actionDoiNhanhThongBao(await layTokenNhanVien(), tb.id, patch);
     setDangLuu(false);
     if (!kq.ok) {
       setLoi(kq.loi);
@@ -148,33 +156,7 @@ export function BangThongBao({
     await tai();
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="m-0 text-[24px] font-bold">Bảng thông báo</h1>
-          <p className="m-0 text-[14px] text-xam">
-            Tin tức sự kiện, khuyến mãi và lưu ý vận hành tại quầy.
-          </p>
-        </div>
-        {laQuanTri && !form && (
-          <button
-            type="button"
-            onClick={() => setForm({ ...FORM_RONG })}
-            className="min-h-[44px] px-5 rounded-full bg-den text-trang text-[14px] font-semibold cursor-pointer"
-          >
-            Đăng thông báo
-          </button>
-        )}
-      </div>
-
-      {loi && (
-        <p role="alert" className="m-0 rounded-[14px] bg-loi-nen border border-loi-vien p-3 text-[14px] text-loi">
-          {loi}
-        </p>
-      )}
-
-      {form && (
+  const formJsx = form && (
         <form
           onSubmit={guiForm}
           className="rounded-[20px] bg-kem border border-vien p-4 flex flex-col gap-3"
@@ -193,7 +175,7 @@ export function BangThongBao({
               placeholder="Ví dụ: Chương trình LOPOE cuối tuần"
             />
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-[14px]">
               <span className="font-medium">Loại</span>
               <select
@@ -208,6 +190,20 @@ export function BangThongBao({
                     {NHAN_LOAI_THONG_BAO[l]}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[14px]">
+              <span className="font-medium">Nhãn</span>
+              <select
+                value={form.nhan}
+                onChange={(e) =>
+                  setForm({ ...form, nhan: e.target.value as NhanThongBao | "" })
+                }
+                className="min-h-[44px] rounded-[12px] border border-vien bg-trang px-3 text-[15px]"
+              >
+                <option value="">Không nhãn</option>
+                <option value="moi">Mới (hiện 3 ngày)</option>
+                <option value="quan_trong">Quan trọng</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 text-[14px]">
@@ -236,13 +232,11 @@ export function BangThongBao({
             <p id="tb-noi-dung-goi-y" className="text-[12px] text-xam">
               {CHU_THICH_MARKDOWN}
             </p>
-            <textarea
+            <SoanMarkdown
               id="tb-noi-dung"
-              aria-describedby="tb-noi-dung-goi-y"
-              rows={8}
-              value={form.noi_dung}
-              onChange={(e) => setForm({ ...form, noi_dung: e.target.value })}
-              className="rounded-[12px] border border-vien bg-trang p-3 text-[15px]"
+              moTaId="tb-noi-dung-goi-y"
+              giaTri={form.noi_dung}
+              onDoi={(v) => setForm({ ...form, noi_dung: v })}
             />
           </div>
           <label className="inline-flex items-center gap-2 text-[14px] min-h-[44px] cursor-pointer">
@@ -271,7 +265,35 @@ export function BangThongBao({
             </button>
           </div>
         </form>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="m-0 text-[24px] font-bold">Bảng thông báo</h1>
+          <p className="m-0 text-[14px] text-xam">
+            Tin tức sự kiện, khuyến mãi và lưu ý vận hành tại quầy.
+          </p>
+        </div>
+        {laQuanTri && !form && (
+          <button
+            type="button"
+            onClick={() => setForm({ ...FORM_RONG })}
+            className="min-h-[44px] px-5 rounded-full bg-den text-trang text-[14px] font-semibold cursor-pointer"
+          >
+            Đăng thông báo
+          </button>
+        )}
+      </div>
+
+      {loi && (
+        <p role="alert" className="m-0 rounded-[14px] bg-loi-nen border border-loi-vien p-3 text-[14px] text-loi">
+          {loi}
+        </p>
       )}
+
+      {form && !form.id && formJsx}
 
       {!duLieu ? (
         <p className="m-0 text-[14px] text-xam">Đang tải thông báo…</p>
@@ -289,6 +311,8 @@ export function BangThongBao({
             const soDaDoc = duLieu.daDocTheoBai[tb.id] ?? 0;
             const henGio = !daToiGioDang(tb, Date.parse(duLieu.bayGio));
             const tomTat = dangMo ? "" : tomTatMarkdown(tb.noi_dung);
+            const nhan = nhanDangHien(tb, Date.parse(duLieu.bayGio));
+            const dangSua = form?.id === tb.id;
 
             return (
               <li
@@ -296,7 +320,9 @@ export function BangThongBao({
                 className={`rounded-[20px] border p-4 flex flex-col gap-2 ${
                   !tb.dang_dung || hetHan || henGio
                     ? "bg-nen-phu border-vien opacity-75"
-                    : daDoc
+                    : nhan === "quan_trong"
+                      ? "bg-trang border-[#c62828] border-2"
+                      : daDoc
                       ? "bg-trang border-vien"
                       : "bg-kem border-moc"
                 }`}
@@ -319,6 +345,14 @@ export function BangThongBao({
                     >
                       {NHAN_LOAI_THONG_BAO[tb.loai]}
                     </span>
+                    {nhan && (
+                      <span
+                        data-nhan={nhan}
+                        className={`inline-flex items-center h-[24px] px-2.5 rounded-full text-[12px] font-bold ${MAU_NHAN[nhan]}`}
+                      >
+                        {NHAN_THONG_BAO[nhan]}
+                      </span>
+                    )}
                     {henGio && (
                       <span className="inline-flex items-center h-[24px] px-2 rounded-full bg-vang-nhat border border-soi text-den text-[11px] font-semibold">
                         Hẹn đăng
@@ -341,7 +375,33 @@ export function BangThongBao({
                       </span>
                       <button
                         type="button"
-                        onClick={() =>
+                        disabled={dangLuu}
+                        onClick={() => void doiNhanh(tb, { ghim: !tb.ghim })}
+                        aria-pressed={tb.ghim}
+                        className={`min-h-[36px] px-3 rounded-full border font-medium cursor-pointer ${
+                          tb.ghim ? "bg-den text-trang border-den" : "bg-trang text-den border-vien"
+                        }`}
+                      >
+                        {tb.ghim ? "Bỏ ghim" : "Ghim lên đầu"}
+                      </button>
+                      <select
+                        aria-label={`Đổi nhãn: ${tb.tieu_de}`}
+                        disabled={dangLuu}
+                        value={tb.nhan ?? ""}
+                        onChange={(e) =>
+                          void doiNhanh(tb, {
+                            nhan: (e.target.value || null) as NhanThongBao | null,
+                          })
+                        }
+                        className="min-h-[36px] px-2 rounded-full border border-vien bg-trang text-den font-medium cursor-pointer"
+                      >
+                        <option value="">Không nhãn</option>
+                        <option value="moi">Mới</option>
+                        <option value="quan_trong">Quan trọng</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
                           setForm({
                             id: tb.id,
                             tieu_de: tb.tieu_de,
@@ -351,9 +411,11 @@ export function BangThongBao({
                             hien_tu: tb.hien_tu ?? "",
                             hien_den: tb.hien_den ?? "",
                             dang_luc: sangONhapGioVN(tb.dang_luc),
+                            nhan: tb.nhan ?? "",
                             dang_dung: tb.dang_dung,
-                          })
-                        }
+                          });
+                          setMoId(null);
+                        }}
                         className="min-h-[36px] px-3 rounded-full border border-vien bg-trang text-den font-medium cursor-pointer"
                       >
                         Sửa
@@ -361,10 +423,10 @@ export function BangThongBao({
                       <button
                         type="button"
                         disabled={dangLuu}
-                        onClick={() => void doiAnHien(tb)}
+                        onClick={() => void doiNhanh(tb, { dang_dung: !tb.dang_dung })}
                         className="min-h-[36px] px-3 rounded-full border border-vien bg-trang text-den font-medium cursor-pointer"
                       >
-                        {tb.dang_dung ? "Ẩn" : "Hiện lại"}
+                        {tb.dang_dung ? "Ẩn với nhân viên" : "Hiện lại"}
                       </button>
                     </div>
                   )}
@@ -379,7 +441,7 @@ export function BangThongBao({
                   {hetHan && " · Đã hết hạn"}
                 </p>
 
-                {tomTat && (
+                {tomTat && !dangSua && (
                   <button
                     type="button"
                     onClick={() => void moBai(tb)}
@@ -391,7 +453,9 @@ export function BangThongBao({
                   </button>
                 )}
 
-                {dangMo && (
+                {dangSua && formJsx}
+
+                {dangMo && !dangSua && (
                   <div className="pt-2 border-t border-vien">
                     <MarkdownAnToan noiDung={tb.noi_dung} />
                   </div>

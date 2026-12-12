@@ -128,4 +128,55 @@ test.describe("W081 · Tab chính, Bảng thông báo, Sổ tay", () => {
     );
     expect(overflow).toBe(false);
   });
+  test("quản trị soạn bằng thanh công cụ (đậm, gạch chân, màu) có xem trước; đổi nhãn Quan trọng, ghim ngay trên bảng -> staff thấy nhãn", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await datKhoang(context, baseURL);
+    await dangNhap(page, "admin@vive.vn");
+    await moTab(page, "Thông báo");
+    await page.getByRole("button", { name: "Đăng thông báo" }).click();
+    await page.getByLabel("Tiêu đề", { exact: true }).fill("Kiểm kho cuối ngày");
+
+    const o = page.getByLabel(/Nội dung/);
+    await o.fill("Gấp");
+    const chonHet = () =>
+      o.evaluate((el) => {
+        const t = el as HTMLTextAreaElement;
+        t.setSelectionRange(0, t.value.length);
+      });
+    const thanh = page.getByRole("toolbar", { name: "Định dạng nội dung" });
+    await chonHet();
+    await thanh.getByRole("button", { name: "In đậm" }).click();
+    await expect(o).toHaveValue("**Gấp**");
+    await thanh.getByRole("button", { name: "Gạch chân" }).click();
+    await expect(o).toHaveValue("**++Gấp++**");
+    await chonHet();
+    await thanh.getByRole("button", { name: "Màu chữ" }).click();
+    await thanh.getByRole("button", { name: "Đỏ" }).click();
+    await expect(o).toHaveValue("[**++Gấp++**]{do}");
+
+    const xemTruoc = page.getByTestId("xem-truoc-thong-bao");
+    await expect(xemTruoc.locator("span strong u")).toHaveText("Gấp");
+    await expect(xemTruoc).not.toContainText("**");
+
+    await page.getByRole("button", { name: "Lưu thông báo" }).click();
+    const bai = page.getByRole("listitem").filter({ hasText: "Kiểm kho cuối ngày" });
+    await expect(bai.locator('[data-nhan="moi"]')).toHaveText("Mới");
+
+    await bai.getByLabel("Đổi nhãn: Kiểm kho cuối ngày").selectOption("quan_trong");
+    await expect(bai.locator('[data-nhan="quan_trong"]')).toHaveText("Quan trọng");
+    await bai.getByRole("button", { name: "Ghim lên đầu" }).click();
+    await expect(bai.getByRole("button", { name: "Bỏ ghim" })).toBeVisible();
+
+    await dangXuat(page);
+    await dangNhap(page, "booth@vive.vn");
+    await moTab(page, "Thông báo");
+    const baiNv = page.getByRole("listitem").filter({ hasText: "Kiểm kho cuối ngày" });
+    await expect(baiNv.locator('[data-nhan="quan_trong"]')).toHaveText("Quan trọng");
+    await expect(baiNv.getByText("Ghim", { exact: true })).toBeVisible();
+    await expect(baiNv.getByRole("button", { name: "Ghim lên đầu" })).toHaveCount(0);
+    await expect(baiNv.getByRole("button", { name: "Bỏ ghim" })).toHaveCount(0);
+  });
 });

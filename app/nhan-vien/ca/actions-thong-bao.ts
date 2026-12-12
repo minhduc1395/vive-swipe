@@ -10,6 +10,7 @@ import {
   docDaDocCuaNguoi,
   docSoTayKho,
   docThongBaoKho,
+  capNhatNhanhThongBaoKho,
   doiThuTuSoTayKho,
   luuSoTayKho,
   luuThongBaoKho,
@@ -18,11 +19,13 @@ import { ngayVN } from "@/lib/ca/tinh";
 import {
   LOAI_THONG_BAO,
   demChuaDoc,
+  laNhanThongBao,
   sapXepThongBao,
   thongBaoDangHien,
   type CaSoTay,
   type CaThongBao,
   type LoaiThongBao,
+  type NhanThongBao,
 } from "@/lib/ca/thong-bao-so-tay";
 
 export type KetQuaTbSt<T> =
@@ -127,6 +130,8 @@ export async function actionLuuThongBao(
     hien_den?: string | null;
     /** Thời gian đăng ISO (có múi giờ). Trống: bài mới đăng ngay, bài cũ giữ nguyên. */
     dang_luc?: string | null;
+    /** Nhãn Mới / Quan trọng; null = không nhãn; bỏ qua = giữ nguyên. */
+    nhan?: NhanThongBao | null;
     dang_dung: boolean;
   },
 ): Promise<KetQuaTbSt<CaThongBao>> {
@@ -156,7 +161,11 @@ export async function actionLuuThongBao(
       }
       dangLuc = new Date(ms).toISOString();
     }
+    if (input.nhan != null && !laNhanThongBao(input.nhan)) {
+      return { ok: false, ma: "loi_du_lieu", loi: "Nhãn thông báo không hợp lệ." };
+    }
     const kq = await luuThongBaoKho({
+      nhan: input.nhan,
       id: input.id,
       dang_luc: dangLuc,
       tieu_de: tieuDe,
@@ -169,6 +178,30 @@ export async function actionLuuThongBao(
       nguoi_id: nv.id,
     });
     return { ok: true, data: kq };
+  });
+}
+
+/** Quản trị đổi nhanh ngay trên bảng: ghim / bỏ ghim, ẩn / hiện lại, nhãn. */
+export async function actionDoiNhanhThongBao(
+  token: string | null,
+  id: number,
+  patch: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null },
+): Promise<KetQuaTbSt<CaThongBao>> {
+  return chayTb(token, "quan_tri", async () => {
+    if (!Number.isInteger(id) || id <= 0) {
+      return { ok: false, ma: "loi_du_lieu", loi: "Mã thông báo không hợp lệ." };
+    }
+    const sach: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null } = {};
+    if (typeof patch.ghim === "boolean") sach.ghim = patch.ghim;
+    if (typeof patch.dang_dung === "boolean") sach.dang_dung = patch.dang_dung;
+    if (patch.nhan === null || laNhanThongBao(patch.nhan)) sach.nhan = patch.nhan;
+    else if (patch.nhan !== undefined) {
+      return { ok: false, ma: "loi_du_lieu", loi: "Nhãn thông báo không hợp lệ." };
+    }
+    if (Object.keys(sach).length === 0) {
+      return { ok: false, ma: "loi_du_lieu", loi: "Không có gì để đổi." };
+    }
+    return { ok: true, data: await capNhatNhanhThongBaoKho(id, sach) };
   });
 }
 
