@@ -232,4 +232,59 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(cfB2.getByRole("textbox")).toBeVisible();
     await expect(demB2.locator("[data-tien-do]")).toHaveText(/\/1$/);
   });
+
+  test("BOD 12/12: Mở ca đã đếm đủ → người khác đếm lại sau → Mở ca vẫn đủ; quản trị xem được số", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await datKhoang(context, baseURL);
+
+    // A mở ca, đếm 2 mã, hoàn tất
+    await dangNhap(page, "booth@vive.vn");
+    await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
+    await tichHetChecklist(page);
+    await page
+      .getByLabel("Chụp ảnh", { exact: true })
+      .setInputFiles({ name: "quay.png", mimeType: "image/png", buffer: ANH_PNG });
+    await expect(page.getByRole("link", { name: "Xem ảnh" })).toBeVisible();
+    const buoc2 = page.getByRole("region", { name: /^02 · / });
+    await buoc2.getByRole("button", { name: "Đếm quầy" }).click();
+    const demMo = buoc2.locator('[data-dem-ton="quay"]');
+    await demMa(page, demMo, "lopoe", /Cleansing Foam/, "4");
+    await demMa(page, demMo, "lopoe amp", /Ampoule/, "2");
+    await page.getByLabel("Quỹ tiền mặt đầu ca").fill("500000");
+    await page.getByRole("button", { name: "Hoàn tất mở ca" }).click();
+    await expect(page.getByRole("status")).toContainText("Đã hoàn tất mở ca");
+
+    // Quản trị đếm lại cả 2 mã ngoài phiếu (lần đếm mới nhất không còn thuộc phiếu Mở ca)
+    await doiNguoi(page, "admin@vive.vn");
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
+    const demQt = page.locator('[data-dem-ton="quay"]');
+    await demMa(page, demQt, "", /Ampoule/, "3", false);
+    await demMa(page, demQt, "", /Cleansing Foam/, "5", false);
+
+    // Quản trị mở phiếu Mở ca của A: tiến độ vẫn 2/2, xem được số A đã đếm (không phải số mới)
+    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await page.getByRole("region", { name: "Mở ca", exact: true }).getByRole("button", { name: /^Xem phiếu mở ca/ }).click();
+    await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
+    const b2 = page.getByRole("region", { name: /^02 · / });
+    await expect(b2.locator("[data-tien-do-phieu]")).toHaveText("Đã xác nhận 2/2");
+    await expect(b2.getByRole("button", { name: "Đếm quầy" })).toHaveCount(0);
+    await b2.getByText("Xem số đã đếm").click();
+    const xem = b2.locator("[data-xem-dem-phieu]");
+    await expect(xem.locator("[data-xem-sp]")).toHaveCount(2);
+    const cf = xem.locator("[data-xem-sp]").filter({ hasText: /Cleansing Foam/ });
+    await expect(cf.locator("[data-so-xem]")).toHaveText("4");
+    await expect(cf).toContainText("Quầy VIVE (thử)");
+    await expect(xem.locator("[data-xem-sp]").filter({ hasText: /Ampoule/ }).locator("[data-so-xem]")).toHaveText("2");
+    await expect(xem.getByRole("textbox")).toHaveCount(0);
+
+    // A mở lại phiếu của mình: vẫn 2/2, ô số giữ số đã đếm trong phiếu
+    await doiNguoi(page, "booth@vive.vn");
+    await page.getByRole("region", { name: "Mở ca", exact: true }).getByRole("button", { name: /^Xem phiếu mở ca/ }).click();
+    const b2A = page.getByRole("region", { name: /^02 · / });
+    await expect(b2A.locator("[data-tien-do-phieu]")).toHaveText("Đã xác nhận 2/2");
+  });
 });

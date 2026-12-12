@@ -6,7 +6,9 @@
  * - Thứ tự gợi ý: như lần đếm trước ở nơi đó (kể cả do người khác đếm), theo đúng thứ tự họ đã
  *   nhập; sau đó mới tới các mã khác đang có số ở nơi đó.
  */
+import { dongMoiNhat } from "./tinh";
 import { lanDemTaiNoi, maCanDem, tonCua, type LanDem, type NoiTon, type TonHangSp } from "./ton-hang";
+import type { CaDemHang } from "./types";
 
 export interface BanNhapDem {
   /** Ngày VN lúc tạo, để dọn bản cũ. */
@@ -142,15 +144,39 @@ export function boMaDem(ban: BanNhapDem, id: string): BanNhapDem {
  * Tiến độ "Đã xác nhận X/Y" trên danh sách đang đếm. Mở từ phiếu: mã có lần đếm gần nhất gắn
  * phiếu đó. Mở riêng: mã trong `daXacNhan` (đã bấm Nhập → Xác nhận trong lần mở màn này).
  */
+/** Số đếm quầy đã nhập trong 1 phiếu: lần mới nhất của từng mã trong phiếu đó. */
+export interface DemTrongPhieu {
+  so: number;
+  luc: string;
+  nguoi: string;
+}
+export type DemPhieu = Record<string, DemTrongPhieu>;
+
+/**
+ * Gom số đếm quầy theo phiếu (BOD 12/12): tiến độ và số hiện trong phiếu Mở ca không bị
+ * lần đếm của phiếu sau (Kết ca) che mất. Bỏ dòng đã bị thay; mỗi mã lấy dòng mới nhất.
+ */
+export function demTheoPhieu(dong: readonly CaDemHang[]): Record<string, DemPhieu> {
+  const kq: Record<string, DemPhieu> = {};
+  for (const d of dongMoiNhat(dong)) {
+    if (d.che_do !== "ke" || !d.phieu_id) continue;
+    const p = (kq[d.phieu_id] ??= {});
+    const cu = p[d.san_pham_id];
+    if (!cu || d.luc >= cu.luc) p[d.san_pham_id] = { so: d.so_luong, luc: d.luc, nguoi: d.nguoi };
+  }
+  return kq;
+}
+
 export function tienDoDangDem(
   ton: ReadonlyMap<string, TonHangSp>,
   noi: NoiTon,
   ds: readonly string[],
-  opt: { phieuId?: string | null; daXacNhan?: ReadonlySet<string> } = {},
+  opt: { phieuId?: string | null; daXacNhan?: ReadonlySet<string>; demPhieu?: DemPhieu } = {},
 ): { xong: number; tong: number; ma: Set<string> } {
   const ma = new Set(
     ds.filter((id) => {
       if (opt.daXacNhan?.has(id)) return true;
+      if (opt.phieuId && opt.demPhieu) return Boolean(opt.demPhieu[id]);
       const lan = lanDemTaiNoi(tonCua(ton, id), noi);
       return Boolean(opt.phieuId && lan?.phieuId === opt.phieuId);
     }),
