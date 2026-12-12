@@ -49,6 +49,9 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
 
     await expect(page.getByRole("heading", { name: "Khuyến mãi hôm nay · 12/12" })).toBeVisible();
     await expect(page.locator("[data-du-phong]")).toHaveCount(0);
+    // BOD 12/12: không nhắc ngày đợt ở đầu tab
+    await expect(page.locator("[data-tom-tat]")).not.toContainText("Đợt");
+    await expect(page.locator("[data-tom-tat]")).not.toContainText("–");
     const srm = page.locator('[data-the-km="LP-SRM-2T1"]');
     // Thẻ đóng: tên + tóm tắt + mã POS, chưa có chi tiết
     await expect(srm.locator("[data-tom-tat-km]")).toHaveText("249.000đ / 2 sp");
@@ -84,7 +87,15 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
     await page.reload();
     const bao = page.getByRole("region", { name: "Thay đổi so với lần trước" });
     await expect(bao).toContainText("Có 1 thay đổi");
-    await expect(bao).toContainText("Đổi giá: Sữa rửa mặt LOPOE");
+    // Ghi rõ đổi từ gì sang gì, phần mới nổi bật, phần cũ gạch ngang
+    const dongGia = bao.locator('[data-doi-km="LP-SRM-2T1"] [data-dong-doi="gia"]');
+    await expect(bao.locator('[data-doi-km="LP-SRM-2T1"]')).toContainText("Đổi: Sữa rửa mặt LOPOE");
+    await expect(dongGia.locator("[data-cu]")).toHaveText("249.000đ cho 2 sản phẩm");
+    await expect(dongGia.locator("[data-moi]")).toHaveText("259.000đ cho 2 sản phẩm");
+    expect(await dongGia.locator("[data-cu]").evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain(
+      "line-through",
+    );
+    await bao.screenshot({ path: test.info().outputPath("tom-tat-thay-doi.png") });
     await expect(srm.locator("[data-nhan-doi]")).toBeVisible();
     await expect(srm.locator("[data-tom-tat-km]")).toHaveText("259.000đ / 2 sp");
     await srm.getByRole("button").click();

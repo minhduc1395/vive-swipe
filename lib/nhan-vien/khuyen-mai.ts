@@ -293,3 +293,37 @@ export function soKhacBiet(nhom: readonly NhomNhan[], truoc: BanLuuKhuyenMai | n
   kq.tong = kq.moi.size + kq.doi.size + kq.daHet.length;
   return kq;
 }
+
+// ===================== Hiện 1 dòng đã đổi: từ gì sang gì =====================
+
+/** 1 mục khi so 2 danh sách: giữ nguyên, mới thêm, hoặc đã bỏ. */
+export interface MucSoSanh {
+  chu: string;
+  trangThai: "giu" | "them" | "bo";
+}
+
+export type SoSanhGiaTri =
+  | { kieu: "danh-sach"; noi: string; muc: MucSoSanh[] }
+  | { kieu: "thay"; truoc: string; sau: string };
+
+const NOI_DANH_SACH = ["; ", " + ", ", "] as const;
+
+/**
+ * So giá trị cũ và mới của 1 dòng (BOD 12/12: tóm tắt thay đổi phải ghi rõ đổi từ gì sang gì).
+ * Dòng dạng danh sách (sản phẩm áp dụng, quà theo mốc...) mà còn chung mục thì so từng mục,
+ * để chỉ phần thêm / bỏ nổi lên; còn lại hiện nguyên giá trị cũ → mới.
+ */
+export function soSanhGiaTri(truoc: string, sau: string): SoSanhGiaTri {
+  for (const noi of NOI_DANH_SACH) {
+    const cu = truoc ? truoc.split(noi) : [];
+    const moi = sau ? sau.split(noi) : [];
+    if (cu.length < 2 && moi.length < 2) continue;
+    const boCu = new Set(cu);
+    const boMoi = new Set(moi);
+    if (!moi.some((m) => boCu.has(m))) continue;
+    const muc: MucSoSanh[] = moi.map((m) => ({ chu: m, trangThai: boCu.has(m) ? "giu" : "them" }));
+    for (const c of cu) if (!boMoi.has(c)) muc.push({ chu: c, trangThai: "bo" });
+    return { kieu: "danh-sach", noi, muc };
+  }
+  return { kieu: "thay", truoc, sau };
+}

@@ -32,10 +32,20 @@ async function dangXuat(page: Page) {
 }
 
 async function moTab(page: Page, ten: "Hôm nay" | "Thông báo" | "Tồn hàng" | "Lịch trực" | "Sổ tay") {
+  const tren = page.getByRole("navigation", { name: "Khu nhân viên" });
+  // BOD 12/12: Thông báo là tab trên cùng; tab con của Ca chỉ hiện khi ở Ca làm việc
+  if (ten === "Thông báo") {
+    await tren.getByRole("link", { name: /^Thông báo/ }).click();
+    return;
+  }
+  const caDesktop = page.getByRole("navigation", { name: "Điều hướng Ca làm việc" });
+  const caDuoi = page.getByRole("navigation", { name: "Thanh dưới Ca làm việc" });
+  if (!(await caDesktop.isVisible()) && !(await caDuoi.isVisible())) {
+    await tren.getByRole("link", { name: "Ca làm việc" }).click();
+    await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
+  }
   if (ten === "Lịch trực" || ten === "Sổ tay") {
-    const nutChinh = page
-      .getByRole("navigation", { name: "Điều hướng Ca làm việc" })
-      .getByRole("button", { name: ten, exact: true });
+    const nutChinh = caDesktop.getByRole("button", { name: ten, exact: true });
     if (await nutChinh.isVisible()) {
       await nutChinh.click();
       return;
@@ -47,12 +57,7 @@ async function moTab(page: Page, ten: "Hôm nay" | "Thông báo" | "Tồn hàng"
       .click();
     return;
   }
-  const nav =
-    (await page
-      .getByRole("navigation", { name: "Điều hướng Ca làm việc" })
-      .isVisible())
-      ? page.getByRole("navigation", { name: "Điều hướng Ca làm việc" })
-      : page.getByRole("navigation", { name: "Thanh dưới Ca làm việc" });
+  const nav = (await caDesktop.isVisible()) ? caDesktop : caDuoi;
   await nav.getByRole("button", { name: new RegExp(`^${ten}`) }).click();
 }
 
@@ -99,9 +104,12 @@ test.describe("W081 · Tab chính, Bảng thông báo, Sổ tay", () => {
     await page.getByRole("button", { name: /Quy định hóa đơn đỏ/ }).click();
     await expect(page.getByText(/thông tin công ty/i)).toBeVisible();
 
-    // 4. Back trình duyệt quay về tab Thông báo
+    // 4. Back trình duyệt quay về tab trước (Hôm nay của Ca), Back lần nữa về Thông báo
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Bảng thông báo" })).toBeVisible();
+    await moTab(page, "Hôm nay");
 
     // 5. Nếu trên mobile (< 768px): kiểm tấm Thêm mở và đóng bằng Esc
     const nutThem = page.getByRole("button", { name: "Thêm" });

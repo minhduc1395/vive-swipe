@@ -9,10 +9,10 @@ import {
   THU_TU_DONG,
   banLuuTu,
   docBanLuu,
-  giaiDoan,
   ngayNgan,
   nhomKhuyenMai,
   soKhacBiet,
+  soSanhGiaTri,
   type BanLuuKhuyenMai,
   type DongDoi,
   type TheKhuyenMai,
@@ -143,6 +143,51 @@ function The({ t, doi, moi }: { t: TheKhuyenMai; doi: DongDoi[] | undefined; moi
   );
 }
 
+/** Lớp chữ cho phần mới: nền trắng, chữ xanh đậm, đậm, để nổi trên nền vàng của khung thay đổi. */
+const LOP_MOI = "no-underline rounded-[6px] bg-trang border border-xanh-dam px-1 font-bold text-xanh-dam";
+
+/**
+ * 1 dòng đã đổi (BOD 12/12): ghi rõ đổi từ gì sang gì, phần mới nổi bật, phần cũ gạch ngang.
+ * Danh sách (sản phẩm áp dụng, quà...) còn chung mục thì chỉ làm nổi mục thêm / bỏ.
+ */
+function GiaTriDoi({ d }: { d: DongDoi }) {
+  const ss = soSanhGiaTri(d.truoc, d.sau);
+  if (ss.kieu === "danh-sach") {
+    return (
+      <span data-so-sanh="danh-sach">
+        {ss.muc.map((m, i) => (
+          <span key={`${m.trangThai}-${m.chu}`}>
+            {i > 0 && ss.noi}
+            {m.trangThai === "them" ? (
+              <ins data-moi className={LOP_MOI}>
+                <span className="sr-only">Thêm </span>+ {m.chu}
+              </ins>
+            ) : m.trangThai === "bo" ? (
+              <del data-cu className="text-xam">
+                <span className="sr-only">Bỏ </span>
+                {m.chu}
+              </del>
+            ) : (
+              m.chu
+            )}
+          </span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span data-so-sanh="thay">
+      <del data-cu className="text-xam">
+        {ss.truoc || "(trống)"}
+      </del>
+      <span aria-label="đổi thành"> → </span>
+      <ins data-moi className={LOP_MOI}>
+        {ss.sau || "(bỏ)"}
+      </ins>
+    </span>
+  );
+}
+
 function ManKhuyenMai() {
   const [tai, setTai] = useState<DealTai | null>(null);
   const [luc, setLuc] = useState<Date | null>(null);
@@ -178,7 +223,6 @@ function ManKhuyenMai() {
   const nhom = useMemo(() => (tai ? nhomKhuyenMai(tai.deals, tai.sanPham, homNay) : []), [tai, homNay]);
   const khac = useMemo(() => soKhacBiet(nhom, daNam), [nhom, daNam]);
   const soThe = nhom.reduce((s, n) => s + n.the.length, 0);
-  const dot = giaiDoan(nhom);
 
   // Lần đầu mở trên máy này: lấy luôn bản hiện tại làm mốc để lần sau so khác biệt
   useEffect(() => {
@@ -204,12 +248,12 @@ function ManKhuyenMai() {
   return (
     <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den">
       <TabNhanVien dangChon="khuyen_mai" />
-      <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-10">
+      <div className="w-full max-w-[960px] flex flex-col gap-4 pb-10">
         <header className="flex flex-col gap-1 px-1">
           <h1 className="m-0 text-[24px] font-bold">Khuyến mãi hôm nay · {ngayNgan(homNay)}</h1>
           {tai && (
             <p className="m-0 text-[14px] text-xam" data-tom-tat>
-              {soThe} chương trình{dot.length > 0 && ` · Đợt ${dot.join(", ")}`}
+              {soThe} chương trình
               {luc && ` · Cập nhật ${gioPhut(luc)}`}
             </p>
           )}
@@ -237,9 +281,16 @@ function ManKhuyenMai() {
                     </li>
                   ))}
                   {[...khac.doi.entries()].map(([id, ds]) => (
-                    <li key={`d-${id}`}>
-                      Đổi {ds.map((d) => TEN_DONG[d.truong].toLowerCase()).join(", ")}:{" "}
-                      {nhom.flatMap((n) => n.the).find((t) => t.id === id)?.ten ?? id}
+                    <li key={`d-${id}`} data-doi-km={id}>
+                      Đổi: <span className="font-semibold">{nhom.flatMap((n) => n.the).find((t) => t.id === id)?.ten ?? id}</span>
+                      <span className="mt-1 flex flex-col gap-1">
+                        {ds.map((d) => (
+                          <span key={d.truong} data-dong-doi={d.truong} className="leading-relaxed">
+                            <span className="text-xam">{TEN_DONG[d.truong]}: </span>
+                            <GiaTriDoi d={d} />
+                          </span>
+                        ))}
+                      </span>
                     </li>
                   ))}
                   {khac.daHet.map((d) => (

@@ -1,6 +1,5 @@
 "use client";
 
-import { NutDoiMatKhau } from "./DoiMatKhau";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -15,7 +14,6 @@ import { tinhThuongNhanDon } from "@/lib/nhan-vien/thuong-giu-hang";
 
 interface Props {
   phien: PhienNhanVien;
-  onDangXuat: () => void;
 }
 
 type TabTrangThai = "moi" | "da_soan" | "da_lay" | "dong" | "tat_ca";
@@ -28,7 +26,7 @@ const NHAN_TRANG_THAI: Record<TrangThaiGiuHang, string> = {
   het_han: "Hết hạn",
 };
 
-export function BangNhanVien({ phien, onDangXuat }: Props) {
+export function BangNhanVien({ phien }: Props) {
   const searchParams = useSearchParams();
   const maTuUrl = searchParams.get("ma")?.toUpperCase();
 
@@ -264,19 +262,6 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
             </button>
           )}
         </label>
-
-        {/* Thông tin nhân viên và đăng xuất */}
-        <div className="ml-auto lg:ml-0 flex items-center gap-x-3 lg:pl-2 min-w-0">
-          <span className="hidden sm:inline text-[14px] text-xam font-medium truncate">{phien.ten}</span>
-          <NutDoiMatKhau />
-          <button
-            type="button"
-            onClick={onDangXuat}
-            className="min-h-[44px] px-1 text-[13px] text-xam hover:text-den underline cursor-pointer whitespace-nowrap"
-          >
-            Đăng xuất
-          </button>
-        </div>
       </header>
 
       {/* Thân 2 cột */}

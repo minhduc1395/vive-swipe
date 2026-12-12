@@ -22,13 +22,39 @@ test.describe("Tab khu nhân viên (BOD 12/12)", () => {
     await expect(page).toHaveURL(/\/nhan-vien\/ca\?tab=thong-bao$/);
     await expect(tab(page).getByRole("link")).toHaveText(["Thông báo", "Khuyến mãi", "Ca làm việc"]);
     await expect(tab(page).getByRole("link", { name: "Thông báo" })).toHaveAttribute("aria-current", "page");
-    const vien = await tab(page).evaluate((el) => getComputedStyle(el).borderBottomWidth);
+    const hang = page.locator("[data-tab-nhan-vien]");
+    const vien = await hang.evaluate((el) => getComputedStyle(el).borderBottomWidth);
     expect(vien).toBe("2px");
+
+    // BOD 12/12: ở Thông báo không còn hàng tab con của Ca (không trùng 2 tab Thông báo)
+    await expect(page.getByRole("heading", { name: "Bảng thông báo" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Thanh dưới Ca làm việc" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Điều hướng Ca làm việc" })).toHaveCount(0);
+    // Tên, Đổi mật khẩu, Đăng xuất nằm trong hàng tab, căn phải; chỉ 1 nút Đăng xuất
+    const nguoi = hang.locator("[data-nguoi-dung]");
+    await expect(nguoi.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Đăng xuất" })).toHaveCount(1);
+    const oHang = await hang.boundingBox();
+    const oNguoi = await nguoi.boundingBox();
+    expect(oHang && oNguoi && Math.abs(oHang.x + oHang.width - (oNguoi.x + oNguoi.width))).toBeLessThan(12);
+    // Nội dung căn trái thẳng mép tab trên cùng
+    const oTab = await tab(page).getByRole("link", { name: "Thông báo" }).boundingBox();
+    const oTieuDe = await page.getByRole("heading", { name: "Bảng thông báo" }).boundingBox();
+    expect(oTab && oTieuDe && Math.abs(oTab.x - oTieuDe.x)).toBeLessThan(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      await page.evaluate(() => window.innerWidth),
+    );
+    await page.screenshot({ path: test.info().outputPath("thong-bao.png") });
     // Vào lại /nhan-vien vẫn bỏ qua Giữ hàng
     await page.goto("/nhan-vien");
     await expect(page).toHaveURL(/tab=thong-bao$/);
     await tab(page).getByRole("link", { name: "Ca làm việc" }).click();
     await expect(tab(page).getByRole("link", { name: "Ca làm việc" })).toHaveAttribute("aria-current", "page");
+    // Tab con của Ca chỉ hiện ở Ca làm việc, không có Thông báo
+    const thanhCa = page.getByRole("navigation", { name: "Thanh dưới Ca làm việc" });
+    await expect(thanhCa).toBeVisible();
+    await expect(thanhCa.getByRole("button", { name: /Thông báo/ })).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath("ca-lam-viec.png") });
   });
 
   test("quản trị: Giữ hàng ở cuối, bấm vào được", async ({ page }) => {

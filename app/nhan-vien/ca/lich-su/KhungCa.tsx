@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  dangXuatNhanVienLocal,
   layPhienNhanVienLocal,
   type PhienNhanVien,
 } from "@/lib/nhan-vien/auth";
@@ -45,7 +44,7 @@ export function Quay() {
 
 /**
  * Khung chung màn Lịch sử / Quản lý (#195): đăng nhập nhân viên, tab khu nhân viên,
- * nút về Hôm nay, tên + Đăng xuất. `children` nhận phiên đang đăng nhập.
+ * nút về Hôm nay (tên + Đăng xuất nằm ở hàng tab). `children` nhận phiên đang đăng nhập.
  */
 export function KhungCa({
   tieuDe,
@@ -75,28 +74,14 @@ export function KhungCa({
       key={`${phien.email}-${phien.dangNhapLuc}`}
       className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <TabNhanVien dangChon="ca" />
-      </div>
-      <div className="w-full max-w-[1200px] mx-auto flex flex-col gap-4 pb-10 min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-          <Link
-            href="/nhan-vien/ca"
-            className="min-h-[44px] pr-3 flex items-center text-[15px] text-xam hover:text-den"
-          >
-            ← Hôm nay
-          </Link>
-          <div className="flex items-center gap-3">
-            <span className="text-[14px] text-xam font-medium">{phien.ten}</span>
-            <button
-              type="button"
-              onClick={() => dangXuatNhanVienLocal()}
-              className="min-h-[44px] px-2 text-[14px] text-xam hover:text-den underline cursor-pointer"
-            >
-              Đăng xuất
-            </button>
-          </div>
-        </div>
+      <TabNhanVien dangChon="ca" />
+      <div className="w-full max-w-[1200px] flex flex-col gap-4 pb-10 min-w-0">
+        <Link
+          href="/nhan-vien/ca"
+          className="self-start min-h-[44px] px-1 pr-3 flex items-center text-[15px] text-xam hover:text-den"
+        >
+          ← Hôm nay
+        </Link>
         <h1 className="m-0 px-1 text-[24px] font-bold">{tieuDe}</h1>
         {children(phien)}
       </div>
