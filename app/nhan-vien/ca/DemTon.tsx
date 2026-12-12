@@ -8,7 +8,14 @@ import { gioPhutVN } from "@/lib/ca/hien-thi";
 import { ngayVN } from "@/lib/ca/tinh";
 import { ngayNgan } from "@/lib/ca/lich-truc";
 import { docSoLuong, donViDem, nhacDonVi, timSanPhamNhap } from "@/lib/ca/nhap-hang";
-import { cauPhatSinh, lanDemTaiNoi, tonCua, type NoiTon, type TonHangSp } from "@/lib/ca/ton-hang";
+import {
+  cauPhatSinh,
+  lanDemTaiNoi,
+  lanDemTrongNgay,
+  tonCua,
+  type NoiTon,
+  type TonHangSp,
+} from "@/lib/ca/ton-hang";
 import {
   TIEN_TO_NHAP_DEM,
   banNhapDemCu,
@@ -96,6 +103,8 @@ interface Props {
   /** Bản nhập tạm (từ `useBanNhapDem`). */
   ban: BanNhapDem;
   doiBan: (sua: (cu: BanNhapDem) => BanNhapDem) => void;
+  /** BOD 12/12: mã người khác đã đếm trong ca hiện tại → chỉ xem, không đếm đè. */
+  chiXem?: (id: string) => boolean;
 }
 
 /** Đếm quầy / Kiểm kê kho tự giữ bản nhập tạm (mở riêng từ Tồn hàng). */
@@ -111,7 +120,7 @@ export function DemTonRieng(
  * (kể cả người khác đếm), ô số để trống cho nhập từ đầu; bấm "Nhập" → hộp xác nhận → lưu 1 dòng
  * đếm. Số đang gõ, mã thêm / bỏ lưu tạm ở máy. Thêm mã đã có thì nhắc sửa ở dòng đã có.
  */
-export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Props) {
+export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiXem }: Props) {
   const [nhacTrung, setNhacTrung] = useState<string | null>(null);
   const [hoi, setHoi] = useState<string | null>(null);
   const [moThem, setMoThem] = useState(false);
@@ -126,8 +135,8 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Pr
   const thuTuGoiY = useMemo(() => thuTuGoiYDem(ton, noi, phieuId), [ton, noi, phieuId]);
   const ds = useMemo(() => danhSachDangDem(ban, thuTuGoiY), [ban, thuTuGoiY]);
   const tienDo = useMemo(
-    () => tienDoDangDem(ton, noi, ds, { phieuId, daXacNhan }),
-    [ton, noi, ds, phieuId, daXacNhan],
+    () => tienDoDangDem(ton, noi, chiXem ? ds.filter((id) => !chiXem(id)) : ds, { phieuId, daXacNhan }),
+    [ton, noi, ds, phieuId, daXacNhan, chiXem],
   );
   const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [q]);
 
@@ -222,6 +231,7 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Pr
               const dv = sp ? donViDem(sp) : "sp";
               const ten = sp?.ten_hien_thi ?? id;
               const so = docSoLuong(giaTri(id), "ca_dem_hang");
+              const khoa = chiXem?.(id) ?? false;
               return (
                 <li
                   key={id}
@@ -252,6 +262,15 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Pr
                       </div>
                     )}
                   </div>
+                  {khoa && lan ? (
+                    <div className="flex flex-col items-end gap-0.5" data-chi-xem>
+                      <span>
+                        <span className="text-[20px] font-bold tabular-nums">{lan.so}</span>{" "}
+                        <span className="text-[14px] font-semibold">{dv}</span>
+                      </span>
+                      <span className="text-[13px] text-xam">Người khác đã đếm trong ca · chỉ xem</span>
+                    </div>
+                  ) : (
                   <div className="flex items-center gap-2">
                     <input
                       ref={(el) => {
@@ -300,6 +319,7 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Pr
                       </button>
                     )}
                   </div>
+                  )}
                 </li>
               );
             })}
@@ -409,6 +429,70 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Pr
             </div>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Xem đếm quầy (BOD 12/12): người không trong ca xem người trực đã đếm gì hôm nay, chỉ đọc.
+ * Chỉ người đang trong ca (và quản trị) mới mở được màn đếm để sửa.
+ */
+export function XemDem({
+  noi,
+  ton,
+  ngay,
+  tenNguoi,
+}: {
+  noi: NoiTon;
+  ton: ReadonlyMap<string, TonHangSp>;
+  ngay: string;
+  tenNguoi: Readonly<Record<string, string>>;
+}) {
+  const ds = useMemo(() => lanDemTrongNgay(ton, noi, ngay), [ton, noi, ngay]);
+  return (
+    <div className="flex flex-col gap-3" data-xem-dem={noi}>
+      <p className="m-0 text-[14px] text-xam">
+        Chỉ xem. Người đang trong ca mới sửa được số đếm.
+      </p>
+      {ds.length === 0 ? (
+        <p className="m-0 text-[15px]" data-chua-dem>
+          Hôm nay chưa ai đếm {noi === "quay" ? "quầy" : "kho"}.
+        </p>
+      ) : (
+        <>
+          <p className="m-0 text-[15px] font-semibold" data-so-ma-xem>
+            Đã đếm {ds.length} mã hôm nay
+          </p>
+          <ul aria-label="Đã đếm hôm nay" className="m-0 p-0 list-none flex flex-col gap-2">
+            {ds.map(({ id, lan }) => {
+              const sp = SP_THEO_ID.get(id);
+              const ten = sp?.ten_hien_thi ?? id;
+              return (
+                <li
+                  key={id}
+                  data-xem-sp={id}
+                  aria-label={ten}
+                  className="flex items-center gap-3 rounded-[14px] bg-trang p-3"
+                >
+                  <AnhSp sp={sp} co={48} />
+                  <div className="flex-1 min-w-0 text-[14px] leading-snug">
+                    <div className="text-[15px] font-medium">{ten}</div>
+                    <div className="text-xam">
+                      {gioNgay(lan.lucGhi)} · {tenNguoi[lan.nguoi] ?? "Nhân viên"}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[20px] font-bold tabular-nums" data-so-xem>
+                      {lan.so}
+                    </span>{" "}
+                    <span className="text-[14px] font-semibold">{sp ? donViDem(sp) : "sp"}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

@@ -4,7 +4,9 @@ import { datLaiKhoCaTam, datTaiKhoanThuTam } from "@/lib/ca/kho-ca";
 import {
   cauPhatSinh,
   daDemTrongNgay,
+  demCuaNguoiKhacTrongCa,
   dsDem,
+  lanDemTrongNgay,
   maCanDem,
   raKeVuotKho,
   tienDoDem,
@@ -162,6 +164,39 @@ describe("#207 · tonHang (hàm thuần)", () => {
     expect(daDemTrongNgay(tonCua(ton, "A"), "2026-12-12")).toBe(false);
     expect(daDemTrongNgay(tonCua(ton, "C"), "2026-12-11")).toBe(false);
   });
+
+  it("Xem đếm quầy: mã đếm trong ngày, theo giờ đếm, lấy lần mới nhất", () => {
+    const ton = tonHang(
+      du({
+        dem: [
+          dem("B", "ke", 2, 5, { nguoi: "b" }),
+          dem("A", "ke", 1, 3),
+          dem("A", "ke", 4, 9),
+          dem("K", "kho", 3, 1),
+          dem("C", "ke", 7, 0, { ngay: "2026-12-10", luc: new Date(Date.UTC(2026, 11, 10, 2)).toISOString() }),
+        ],
+      }),
+    );
+    const ds = lanDemTrongNgay(ton, "quay", "2026-12-11");
+    expect(ds.map((d) => [d.id, d.lan.so, d.lan.nguoi])).toEqual([
+      ["B", 2, "b"],
+      ["A", 4, "a"],
+    ]);
+    expect(lanDemTrongNgay(ton, "quay", "2026-12-12")).toEqual([]);
+    expect(lanDemTrongNgay(ton, "kho", "2026-12-11").map((d) => d.id)).toEqual(["K"]);
+  });
+});
+
+describe("Đếm quầy: chỉ người đã nhập, trong ca của họ, mới sửa (BOD 12/12)", () => {
+  const lan = { so: 3, luc: gio(10), lucGhi: gio(10), nguoi: "a", ngay: "2026-12-11", phieuId: null };
+  it("khoá lần đếm người khác nhập trong ca hiện tại", () => {
+    expect(demCuaNguoiKhacTrongCa(lan, "b", gio(5))).toBe(true);
+    expect(demCuaNguoiKhacTrongCa(lan, "a", gio(5))).toBe(false); // chính người nhập
+    expect(demCuaNguoiKhacTrongCa(lan, "b", gio(20))).toBe(false); // nhập ở ca trước
+    expect(demCuaNguoiKhacTrongCa(lan, "b", gio(5), true)).toBe(false); // quản trị
+    expect(demCuaNguoiKhacTrongCa(null, "b", gio(5))).toBe(false);
+    expect(demCuaNguoiKhacTrongCa(lan, "b", null)).toBe(false);
+  });
 });
 
 // ===================== Server Actions =====================
@@ -232,6 +267,33 @@ describe("#207 · Server Actions Tồn hàng", () => {
     datLaiKhoCaTam();
     expect(await A.actionThemDong(NV_A, "ca_dem_hang", dong)).toMatchObject({ ok: false, ma: "khong_quyen" });
     expect(d.nguoi).toBe("dev-nv");
+  });
+
+  it("BOD 12/12: không đếm đè mã người khác đã đếm trong ca; quản trị vẫn sửa", async () => {
+    const dem = (sp: string, so: number, che_do: "ke" | "kho" = "ke") =>
+      ({ phieu_id: null, che_do, san_pham_id: sp, so_luong: so }) as const;
+    // Quản trị đếm SP2 trước khi mở ca (ca trước): người trong ca vẫn đếm lại được
+    chacChan(await A.actionThemDong(QT, "ca_dem_hang", dem(SP2, 1)));
+    sau(1);
+    const mo = await moCaXongTam("dev-nv");
+    expect((await ton(NV_A)).batDauCa).toBe(mo.hoan_tat_luc);
+    sau(1);
+    chacChan(await A.actionThemDong(QT, "ca_dem_hang", dem(SP1, 5)));
+    sau(1);
+    expect(await A.actionThemDong(NV_A, "ca_dem_hang", dem(SP1, 4))).toMatchObject({
+      ok: false,
+      ma: "khong_quyen",
+      loi: expect.stringMatching(/người khác đã đếm/),
+    });
+    chacChan(await A.actionThemDong(NV_A, "ca_dem_hang", dem(SP2, 2)));
+    chacChan(await A.actionThemDong(NV_A, "ca_dem_hang", dem(SP1, 7, "kho"))); // Kiểm kê kho giữ như cũ
+    sau(1);
+    chacChan(await A.actionThemDong(NV_A, "ca_dem_hang", dem(SP2, 3))); // sửa lần đếm của chính mình
+    sau(1);
+    chacChan(await A.actionThemDong(QT, "ca_dem_hang", dem(SP2, 6))); // quản trị luôn sửa được
+    const t = await ton(NV_A);
+    expect(t.sp(SP1)).toMatchObject({ quay: 5, kho: 7 });
+    expect(t.sp(SP2)?.quay).toBe(6);
   });
 
   it("đếm ở bước 02 phiếu Mở ca nháp (chưa ai trong ca): chỉ người lập phiếu", async () => {

@@ -31,6 +31,7 @@ import { ANH_TOI_DA_BYTE, donViDem, timSanPhamNhap, type DonViDem } from "@/lib/
 import {
   GHI_CHU_VAT_TU_TOI_DA,
   chuanHoaVatTu,
+  batDauCaHienTai,
   loiVatTu,
   nguoiDangTrongCa,
 } from "@/lib/ca/hien-thi";
@@ -42,7 +43,7 @@ import {
   type NguoiCa,
   type QuyenCa,
 } from "@/lib/ca/quyen";
-import { raKeVuotKho, tonCua, tonHang, type TonHangSp } from "@/lib/ca/ton-hang";
+import { demCuaNguoiKhacTrongCa, raKeVuotKho, tonCua, tonHang, type TonHangSp } from "@/lib/ca/ton-hang";
 import {
   laPhieuThu,
   locDongChoNguoiXem,
@@ -922,6 +923,23 @@ async function kiemQuyenTon(
   return q.duoc ? null : loi("khong_quyen", q.lyDo ?? CAU_CHI_NGUOI_TRONG_CA);
 }
 
+const CAU_DEM_NGUOI_KHAC = "Mã này người khác đã đếm trong ca. Bạn chỉ xem được.";
+
+/**
+ * BOD 12/12: đếm quầy mở riêng (không gắn phiếu) không được đếm đè lần đếm người khác đã nhập
+ * trong ca hiện tại. Quản trị luôn được.
+ */
+async function kiemDemNguoiKhac(kho: KhoCa, bc: BoiCanhNguoi, nv: NhanVienDaXacThuc, nd: unknown) {
+  const d = nd as { che_do?: unknown; san_pham_id?: unknown; phieu_id?: unknown };
+  if (bc.nguoi.laQuanTri || d.che_do !== "ke" || phieuCuaNoiDung(nd) || typeof d.san_pham_id !== "string")
+    return null;
+  const [ton, { theGioi }] = await Promise.all([tinhTon(kho, bc), quyenHomNay(kho, bc, ngayVN())]);
+  const lan = tonCua(ton, d.san_pham_id).demQuay;
+  return demCuaNguoiKhacTrongCa(lan, nv.id, batDauCaHienTai(theGioi))
+    ? loi("khong_quyen", CAU_DEM_NGUOI_KHAC)
+    : null;
+}
+
 const CAU_RA_KE_VUOT_KHO = "Lấy ra kệ nhiều hơn số trong Kho: hãy ghi chú lý do";
 
 /** Lấy ra kệ > Kho thì bắt ghi chú (mục 4). `boDong`: dòng cũ đang được thay. */
@@ -944,6 +962,8 @@ export interface TonHangCa {
   /** Tồn mọi sản phẩm có dòng, theo thế giới người xem. */
   ton: TonHangSp[];
   dangTrongCa: { id: string | null; daKetCa: boolean };
+  /** Mốc bắt đầu ca hiện tại: lần đếm quầy người khác nhập sau mốc này chỉ được xem. */
+  batDauCa: string | null;
   /** Quyền sửa (đếm, ra kệ, nhận hàng, hàng lỗi) của người xem. */
   quyen: QuyenCa;
   /** Tên người đang trong ca + người ghi gần nhất, khóa = id. */
@@ -991,6 +1011,7 @@ export async function actionTonHang(
       ngay,
       ton: ds,
       dangTrongCa,
+      batDauCa: batDauCaHienTai(theGioi),
       quyen: quyenSuaTonHang(bc.nguoi, theGioi),
       tenNguoi,
       coDuLieuThu,
@@ -1013,6 +1034,10 @@ export async function actionThemDong<B extends BangDong>(
     const bc = await boiCanhNguoi(kho, nv);
     const cam = await kiemQuyenTon(kho, nv, bc, phieuCuaNoiDung(nd));
     if (cam) return cam;
+    if (b === "ca_dem_hang") {
+      const camDem = await kiemDemNguoiKhac(kho, bc, nv, nd);
+      if (camDem) return camDem;
+    }
     await kiemRaKe(kho, bc, b, nd);
     const dong = await kho.themDong(b, {
       ...nd,

@@ -259,3 +259,34 @@ export function tienDoDem(
   );
   return { xong: ma.size, tong: ds.length, ma };
 }
+
+/**
+ * Các mã đã đếm ở 1 nơi trong ngày `ngay` (BOD 12/12, chế độ Xem): lần đếm gần nhất của từng mã,
+ * xếp theo giờ đếm (đếm trước lên trước).
+ */
+export function lanDemTrongNgay(
+  ton: ReadonlyMap<string, TonHangSp>,
+  noi: NoiTon,
+  ngay: string,
+): Array<{ id: string; lan: LanDem }> {
+  const ds: Array<{ id: string; lan: LanDem }> = [];
+  for (const t of ton.values()) {
+    const lan = lanDemTaiNoi(t, noi);
+    if (lan && lan.ngay === ngay) ds.push({ id: t.san_pham_id, lan });
+  }
+  return ds.sort((a, b) => a.lan.luc.localeCompare(b.lan.luc) || a.id.localeCompare(b.id));
+}
+
+/**
+ * Lần đếm này chỉ được xem, không được đếm đè (BOD 12/12): người khác đã nhập trong ca hiện tại
+ * (từ `batDauCa`). Chỉ người đã nhập, trong ca của họ, mới sửa; quản trị luôn sửa được.
+ */
+export function demCuaNguoiKhacTrongCa(
+  lan: LanDem | null,
+  toiId: string,
+  batDauCa: string | null,
+  laQuanTri = false,
+): boolean {
+  if (laQuanTri || !lan || !batDauCa) return false;
+  return lan.nguoi !== toiId && lan.lucGhi > batDauCa;
+}

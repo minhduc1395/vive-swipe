@@ -213,6 +213,24 @@ export function nguoiDangTrongCa(ds: readonly CaPhieu[]): { id: string | null; d
   return { id: mo[mo.length - 1].nguoi_lap, daKetCa: false };
 }
 
+/**
+ * Mốc bắt đầu ca của người đang trong ca (BOD 12/12): lúc nhận ca gần nhất, chưa ai nhận thì lúc
+ * hoàn tất Mở ca. Không ai trong ca → null.
+ */
+export function batDauCaHienTai(ds: readonly CaPhieu[]): string | null {
+  if (nguoiDangTrongCa(ds).id === null) return null;
+  const nhan = phieuHienHanh(ds, "giao_ca")
+    .filter((p) => (p.trang_thai === "xong" || p.trang_thai === "bao_lech") && p.nguoi_nhan && p.nhan_luc)
+    .map((p) => p.nhan_luc as string)
+    .sort();
+  if (nhan.length > 0) return nhan[nhan.length - 1];
+  const mo = phieuHienHanh(ds, "mo_ca")
+    .filter((p) => p.trang_thai === "xong" && p.hoan_tat_luc)
+    .map((p) => p.hoan_tat_luc as string)
+    .sort();
+  return mo.length > 0 ? mo[mo.length - 1] : null;
+}
+
 /** Id người đang trực (tên cũ, J2). Giữ cho code cũ; dùng `nguoiDangTrongCa`. */
 export function nguoiDangTruc(ds: readonly CaPhieu[]): string | null {
   return nguoiDangTrongCa(ds).id;

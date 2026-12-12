@@ -6,9 +6,15 @@ import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
 import { donViDem, timSanPhamNhap, type CheDoNhap } from "@/lib/ca/nhap-hang";
 import { CAU_CHI_NGUOI_TRONG_CA } from "@/lib/ca/quyen";
-import { daDemTrongNgay, tonCua, type TonHangSp } from "@/lib/ca/ton-hang";
+import {
+  daDemTrongNgay,
+  demCuaNguoiKhacTrongCa,
+  lanDemTaiNoi,
+  tonCua,
+  type TonHangSp,
+} from "@/lib/ca/ton-hang";
 import { AnhSp, NhapHang } from "./NhapHang";
-import { DemTonRieng, gioNgay } from "./DemTon";
+import { DemTonRieng, XemDem, gioNgay } from "./DemTon";
 import { actionTonHang, type TonHangCa } from "./actions";
 
 const SP_THEO_ID = new Map(SAN_PHAM.map((sp) => [sp.id, sp]));
@@ -167,6 +173,32 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
         </div>
       )}
 
+      {!duocSua && (
+        <div role="group" aria-label="Việc tồn hàng" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={viec === "dem-quay"}
+            onClick={() => setViec((c) => (c === "dem-quay" ? null : "dem-quay"))}
+            data-nut-xem-dem
+            className={`min-h-[48px] px-5 rounded-full text-[15px] font-semibold cursor-pointer border ${
+              viec === "dem-quay" ? "bg-hong border-hong text-den" : "bg-trang border-vien text-den"
+            }`}
+          >
+            Xem đếm quầy
+          </button>
+        </div>
+      )}
+
+      {!duocSua && viec === "dem-quay" && (
+        <section
+          aria-label="Xem đếm quầy"
+          className="rounded-[20px] border border-vien p-3 md:p-4 flex flex-col gap-3"
+        >
+          <h2 className="m-0 text-[18px] font-semibold">Xem đếm quầy</h2>
+          <XemDem noi="quay" ton={ton} ngay={data.ngay} tenNguoi={data.tenNguoi} />
+        </section>
+      )}
+
       {duocSua && viec && (
         <section
           aria-label={VIEC.find((v) => v.viec === viec)?.ten}
@@ -180,6 +212,17 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
               ngay={data.ngay}
               noi={viec === "dem-quay" ? "quay" : "kho"}
               ton={ton}
+              chiXem={
+                viec === "dem-quay"
+                  ? (id) =>
+                      demCuaNguoiKhacTrongCa(
+                        lanDemTaiNoi(tonCua(ton, id), "quay"),
+                        toi.id,
+                        data.batDauCa,
+                        laQuanTri,
+                      )
+                  : undefined
+              }
               tenNguoi={data.tenNguoi}
               onDaLuu={tai}
             />
