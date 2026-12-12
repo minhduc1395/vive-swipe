@@ -44,6 +44,7 @@ import {
   type QuyenCa,
 } from "@/lib/ca/quyen";
 import { demCuaNguoiKhacTrongCa, raKeVuotKho, tonCua, tonHang, type TonHangSp } from "@/lib/ca/ton-hang";
+import { demTheoPhieu, type DemPhieu } from "@/lib/ca/dem-nhap";
 import {
   laPhieuThu,
   locDongChoNguoiXem,
@@ -964,6 +965,8 @@ export interface TonHangCa {
   dangTrongCa: { id: string | null; daKetCa: boolean };
   /** Mốc bắt đầu ca hiện tại: lần đếm quầy người khác nhập sau mốc này chỉ được xem. */
   batDauCa: string | null;
+  /** Số đếm quầy hôm nay theo phiếu (khóa = phiếu id): tiến độ và xem lại số trong phiếu. */
+  demPhieu: Record<string, DemPhieu>;
   /** Quyền sửa (đếm, ra kệ, nhận hàng, hàng lỗi) của người xem. */
   quyen: QuyenCa;
   /** Tên người đang trong ca + người ghi gần nhất, khóa = id. */
@@ -982,11 +985,13 @@ export async function actionTonHang(
     const ngay = ngayVN();
     const bc = await boiCanhNguoi(kho, nv);
     const kem = kemThu === true && bc.nguoi.laQuanTri;
-    const [ton, { theGioi }, demTatCa] = await Promise.all([
+    const [ton, { theGioi }, demTatCa, demHomNay] = await Promise.all([
       tinhTon(kho, bc, kem),
       quyenHomNay(kho, bc, ngay),
       bc.nguoi.laQuanTri ? kho.layDongTatCa("ca_dem_hang") : Promise.resolve([]),
+      kho.layDongTheoNgay("ca_dem_hang", ngay),
     ]);
+    const demPhieu = demTheoPhieu(locDongChoNguoiXem(demHomNay, bc.nguoi, bc.idThu));
     const dangTrongCa = nguoiDangTrongCa(theGioi);
     const ds = [...ton.values()];
     const tenNguoi: Record<string, string> = {};
@@ -994,6 +999,7 @@ export async function actionTonHang(
       if (id) tenNguoi[id] = bc.ten[id] ?? "Nhân viên";
     };
     them(dangTrongCa.id);
+    for (const p of Object.values(demPhieu)) for (const d of Object.values(p)) them(d.nguoi);
     for (const t of ds) {
       them(t.capNhat?.nguoi);
       them(t.demQuay?.nguoi);
@@ -1012,6 +1018,7 @@ export async function actionTonHang(
       ton: ds,
       dangTrongCa,
       batDauCa: batDauCaHienTai(theGioi),
+      demPhieu,
       quyen: quyenSuaTonHang(bc.nguoi, theGioi),
       tenNguoi,
       coDuLieuThu,

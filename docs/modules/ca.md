@@ -137,3 +137,11 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Lỗi: gợi ý Đếm quầy / Lấy ra kệ / Hàng lỗi và bảng Tồn hàng chỉ dùng `lib/data/products.json` (tĩnh), không có RUEM, JEEARA… vốn chỉ có trên bảng `san_pham`.
 - Sửa: `app/nhan-vien/ca/san-pham-ca.ts` (`useSanPhamCa`) tải `san_pham` 1 lần (qua `taiSanPhamTuSupabase`), gộp với bản tĩnh (`gopSanPhamCa`, dòng DB đè). Dùng ở `DemTon`, `XemDem`, `NhapHang`, `TonHang`.
 - Còn dùng bản tĩnh (phía server): tên ở Lịch sử, tìm / cấu hình / đối chiếu POS ở Quản lý, `actionTimSanPhamCa`, kiểm mã của kho tạm (dev).
+
+## Tiến độ đếm theo phiếu + xem số trong phiếu khoá (BOD 12/12)
+
+- Sự cố: Mở ca đã đếm 120/120, tối tụt còn 1/120 vì tiến độ tính theo lần đếm quầy MỚI NHẤT của từng mã; người kết ca đếm lại 119 mã nên Mở ca chỉ còn 1. Dữ liệu không mất.
+- `demTheoPhieu` (lib/ca/dem-nhap.ts): gom dòng đếm quầy hôm nay theo `phieu_id` (dòng mới nhất mỗi mã, bỏ dòng bị thay). `actionTonHang` trả thêm `demPhieu`.
+- Tiến độ "Đã xác nhận X/Y" và số trong ô của phiếu tính theo `demPhieu` của đúng phiếu đó.
+- Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
+- Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").

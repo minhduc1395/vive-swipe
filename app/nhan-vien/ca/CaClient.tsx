@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   dangXuatNhanVienLocal,
@@ -23,7 +23,7 @@ import { BangThongBao } from "./BangThongBao";
 import { HomNay } from "./HomNay";
 import { PhieuCa } from "./PhieuCa";
 import { LichTruc } from "./LichTruc";
-import { DemTon, useBanNhapDem } from "./DemTon";
+import { DemTon, XemDemPhieu, useBanNhapDem } from "./DemTon";
 import { SoTay } from "./SoTay";
 import { ThanhTabCa, type TabCaChinh } from "./ThanhTabCa";
 import { TonHang, useTonHang, type ViecTon } from "./TonHang";
@@ -39,20 +39,28 @@ const MAN_TON: Record<string, ViecTon | null> = {
 };
 
 /** Phiếu ca + Đếm quầy điền sẵn gắn vào phiếu (dòng đếm có `phieu_id`, #207). */
-function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem" | "onBatDauDem" | "khoiDem" | "dangDem">) {
+function PhieuCoDem(
+  props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem" | "onBatDauDem" | "khoiDem" | "dangDem" | "xemDem">,
+) {
   const [moDem, setMoDem] = useState(false);
   const { data, ton, tai } = useTonHang();
   const [ban, doiBan] = useBanNhapDem(props.hn.toi.id, "quay", props.phieu.id, props.hn.ngay);
+  // BOD 12/12: tiến độ theo dòng đếm gắn đúng phiếu này (phiếu sau đếm lại không làm tụt số)
+  const demPhieu = useMemo(() => data?.demPhieu?.[props.phieu.id] ?? {}, [data, props.phieu.id]);
   const tienDo = data
-    ? tienDoDangDem(ton, "quay", danhSachDangDem(ban, thuTuGoiYDem(ton, "quay", props.phieu.id)), {
-        phieuId: props.phieu.id,
-      })
+    ? tienDoDangDem(
+        ton,
+        "quay",
+        danhSachDangDem(ban, [...new Set([...thuTuGoiYDem(ton, "quay", props.phieu.id), ...Object.keys(demPhieu)])]),
+        { phieuId: props.phieu.id, demPhieu },
+      )
     : undefined;
   return (
     <PhieuCa
       {...props}
       tienDoDem={tienDo ? { xong: tienDo.xong, tong: tienDo.tong } : undefined}
       dangDem={moDem}
+      xemDem={data ? <XemDemPhieu demPhieu={demPhieu} tenNguoi={data.tenNguoi} /> : undefined}
       onBatDauDem={() => setMoDem((m) => !m)}
       khoiDem={
         moDem && data ? (
@@ -64,6 +72,7 @@ function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem
             onDaLuu={tai}
             ban={ban}
             doiBan={doiBan}
+            demPhieu={demPhieu}
           />
         ) : null
       }
