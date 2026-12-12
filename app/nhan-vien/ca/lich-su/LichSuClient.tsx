@@ -74,6 +74,11 @@ function DongLichSu({
             ) : null,
           )}
       </div>
+      {m.thieu && m.thieu.length > 0 && (
+        <p data-lich-su-thieu className="m-0 text-[13px] text-loi">
+          {m.thieu.join(" · ")}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {m.loai === "phieu" && (
           <button type="button" onClick={() => onMoPhieu(m.id)} className={LOP_NUT_PHU}>

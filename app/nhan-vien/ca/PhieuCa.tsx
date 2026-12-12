@@ -7,6 +7,15 @@ import { SO_ANH_SAI_SOT_TOI_DA, linkAnhDrive } from "@/lib/ca/anh";
 import { nenAnh } from "@/lib/ca/nen-anh";
 import { GIO_TU_DONG, laTuDong, quaGioTuDong } from "@/lib/ca/tu-dong-dong";
 import {
+  CHO_GUI_MS,
+  THU_LAI_MS,
+  docNhapMayCua,
+  ghiNhapMay,
+  guiNhapMay,
+  xoaNhapMay,
+  type NhapMay,
+} from "@/lib/ca/nhap-may";
+import {
   MUC_VAT_TU,
   TEN_PHIEU,
   chuanHoaVatTu,
@@ -78,20 +87,6 @@ function tienGuiLen(tien: TienForm, coTien: boolean) {
 
 function tienTuKho(t: CaTien | undefined): TienForm {
   return { ...tienGonTuKho(t), quy_dau: t?.quy_dau ?? 0 };
-}
-
-const khoaNhap = (id: string) => `vive_ca_tien_${id}`;
-
-function docNhapTien(id: string): TienForm | null {
-  try {
-    const raw = window.localStorage.getItem(khoaNhap(id));
-    if (!raw) return null;
-    // Nháp cũ (trước 09/12) còn mệnh giá, bill: chỉ giữ các ô còn dùng
-    const cu = JSON.parse(raw) as Partial<CaTien>;
-    return { ...tienGonTuKho(cu), quy_dau: typeof cu.quy_dau === "number" ? cu.quy_dau : 0 };
-  } catch {
-    return null;
-  }
 }
 
 function mucDaLam(m: CaMucChecklist, v: GiaTriChecklist | undefined): boolean {
@@ -371,16 +366,18 @@ export function PhieuCa({
   const moc = cuaToi ? mocDongHo(phieu) : null;
 
   const [muc, setMuc] = useState<CaMucChecklist[] | null>(null);
-  const [checklist, setChecklist] = useState<Record<string, GiaTriChecklist>>(phieu.checklist);
-  const [vatTu, setVatTu] = useState<VatTuPhieu>(() => chuanHoaVatTu(phieu.vat_tu));
-  const [ghiChu, setGhiChu] = useState(phieu.ghi_chu ?? "");
+  // BOD 13/12: nháp trên máy là bản mới nhất người lập đã nhập ở máy này (server có thể chưa nhận)
+  const [nhapCu] = useState(() => (laNhap && cuaToi ? docNhapMayCua(phieu.id) : null));
+  const [checklist, setChecklist] = useState<Record<string, GiaTriChecklist>>(() =>
+    nhapCu?.checklist ? { ...phieu.checklist, ...nhapCu.checklist } : phieu.checklist,
+  );
+  const [vatTu, setVatTu] = useState<VatTuPhieu>(() =>
+    chuanHoaVatTu((nhapCu?.vat_tu as CaPhieu["vat_tu"] | undefined) ?? phieu.vat_tu),
+  );
+  const [ghiChu, setGhiChu] = useState(nhapCu?.ghi_chu ?? phieu.ghi_chu ?? "");
   const [tien, setTien] = useState<TienForm>(() => {
-    const daLuu = hn.tien[phieu.id];
-    if (!daLuu && laNhap && cuaToi) {
-      const nhap = docNhapTien(phieu.id);
-      if (nhap) return nhap;
-    }
-    return tienTuKho(daLuu);
+    const daLuu = tienTuKho(hn.tien[phieu.id]);
+    return nhapCu?.tien ? { ...daLuu, ...nhapCu.tien } : daLuu;
   });
   const [loi, setLoi] = useState<string | null>(null);
   const [baoXong, setBaoXong] = useState<string | null>(null);
@@ -406,32 +403,75 @@ export function PhieuCa({
     };
   }, [phieu.loai]);
 
-  // Tự lưu nháp: checklist, vật tư, ghi chú lên server; tiền lưu ở máy và lên server (BOD 12/12).
+  // Tự lưu nháp (BOD 13/12, lib/ca/nhap-may): mỗi thay đổi ghi ngay vào máy; ngừng tay 10 giây,
+  // ẩn / đóng trang, rời phiếu, có mạng lại thì gửi lên server (vẫn là nháp, chưa hoàn tất).
   const daDoi = useRef(false);
-  useEffect(() => {
-    if (!laNhap || !cuaToi || !daDoi.current) return;
-    const t = window.setTimeout(async () => {
-      await actionLuuNhapPhieu(await layTokenNhanVien(), phieu.id, {
-        checklist,
-        vat_tu: vatTu,
-        ghi_chu: ghiChu,
-      });
-    }, 900);
-    return () => window.clearTimeout(t);
-  }, [checklist, vatTu, ghiChu, laNhap, cuaToi, phieu.id]);
-  useEffect(() => {
-    if (!laNhap || !cuaToi || !daDoi.current) return;
-    try {
-      window.localStorage.setItem(khoaNhap(phieu.id), JSON.stringify(tien));
-    } catch {
-      /* máy đầy bộ nhớ: bỏ qua nháp */
+  const nhapRef = useRef<NhapMay | null>(nhapCu && !nhapCu.daGui ? nhapCu : null);
+  const henGui = useRef<number | null>(null);
+  const tokenRef = useRef<string | null>(null);
+  const [daLuuNhap, setDaLuuNhap] = useState<{ luc: string; loi: boolean } | null>(null);
+
+  const guiNhap = useRef(async (keepalive: boolean) => {
+    if (henGui.current !== null) {
+      window.clearTimeout(henGui.current);
+      henGui.current = null;
     }
-    // BOD 12/12: tiền nháp cũng lưu lên server để 22:00 tự đóng có đủ số (lỗi nhập dở thì bỏ qua)
-    const t = window.setTimeout(async () => {
-      await actionLuuTien(await layTokenNhanVien(), phieu.id, tienGuiLen(tien, coTien));
-    }, 1500);
-    return () => window.clearTimeout(t);
-  }, [tien, laNhap, cuaToi, phieu.id, coTien]);
+    const n = nhapRef.current;
+    if (!n || n.daGui) return;
+    // Lúc trang sắp đóng không kịp chờ lấy token: dùng token lấy lần trước
+    if (!keepalive || !tokenRef.current) tokenRef.current = await layTokenNhanVien();
+    const cach = await guiNhapMay(tokenRef.current, n, keepalive);
+    if (nhapRef.current !== n) return; // đã có bản mới hơn, bản đó sẽ tự gửi
+    if (cach === null) {
+      setDaLuuNhap((x) => ({ luc: x?.luc ?? "", loi: true }));
+      return;
+    }
+    n.daGui = true;
+    ghiNhapMay(n);
+    setDaLuuNhap({ luc: new Date().toISOString(), loi: false });
+  });
+
+  useEffect(() => {
+    if (!laNhap || !cuaToi || !daDoi.current) return;
+    const n: NhapMay = {
+      phieuId: phieu.id,
+      luc: new Date().toISOString(),
+      daGui: false,
+      tien: tienGuiLen(tien, coTien),
+      checklist,
+      vat_tu: vatTu,
+      ghi_chu: ghiChu,
+    };
+    nhapRef.current = n;
+    ghiNhapMay(n);
+    if (henGui.current !== null) window.clearTimeout(henGui.current);
+    henGui.current = window.setTimeout(() => void guiNhap.current(false), CHO_GUI_MS);
+  }, [checklist, vatTu, ghiChu, tien, laNhap, cuaToi, phieu.id, coTien]);
+
+  useEffect(() => {
+    if (!laNhap || !cuaToi) return;
+    const gui = guiNhap.current;
+    void layTokenNhanVien().then((t) => {
+      tokenRef.current = t;
+      void gui(false); // nháp mở lại từ máy mà server chưa có
+    });
+    const khiAn = () => {
+      if (document.visibilityState === "hidden") void gui(true);
+    };
+    const khiDong = () => void gui(true);
+    const khiCoMang = () => void gui(false);
+    const thuLai = window.setInterval(() => void gui(false), THU_LAI_MS);
+    document.addEventListener("visibilitychange", khiAn);
+    window.addEventListener("pagehide", khiDong);
+    window.addEventListener("online", khiCoMang);
+    return () => {
+      window.clearInterval(thuLai);
+      document.removeEventListener("visibilitychange", khiAn);
+      window.removeEventListener("pagehide", khiDong);
+      window.removeEventListener("online", khiCoMang);
+      void gui(true); // rời màn phiếu: gửi luôn
+    };
+  }, [laNhap, cuaToi]);
 
   const doi = () => {
     daDoi.current = true;
@@ -472,6 +512,11 @@ export function PhieuCa({
     const loiTruoc = loiVT ?? kiemTien();
     if (loiTruoc) return setLoi(loiTruoc);
     setDangGui(true);
+    // Bản gửi chính thức dưới đây thay cho nháp đang chờ gửi
+    if (henGui.current !== null) {
+      window.clearTimeout(henGui.current);
+      henGui.current = null;
+    }
     try {
       const token = await layTokenNhanVien();
       const buoc: Array<() => Promise<KetQuaCa<unknown>>> = [
@@ -494,11 +539,8 @@ export function PhieuCa({
           return;
         }
       }
-      try {
-        window.localStorage.removeItem(khoaNhap(phieu.id));
-      } catch {
-        /* bỏ qua */
-      }
+      nhapRef.current = null;
+      xoaNhapMay(phieu.id);
       daDoi.current = false;
       await onDoi();
       setBaoXong(
@@ -621,11 +663,8 @@ export function PhieuCa({
     try {
       const kq = await actionHuyPhieuNhap(await layTokenNhanVien(), phieu.id, lyDoHuy.trim() || null);
       if (!kq.ok) return setLoi(kq.loi);
-      try {
-        window.localStorage.removeItem(khoaNhap(phieu.id));
-      } catch {
-        /* máy chặn localStorage: bỏ qua */
-      }
+      nhapRef.current = null;
+      xoaNhapMay(phieu.id);
       setMoHuy(false);
       await onDoi();
       setBaoXong("Đã huỷ phiếu nháp.");
@@ -1181,6 +1220,13 @@ export function PhieuCa({
               data-canh-bao-dem
             >
               Đếm quầy mới xác nhận {tienDoDem.xong}/{tienDoDem.tong} mã. Vẫn hoàn tất được, nhưng nên đếm đủ.
+            </p>
+          )}
+          {laNhap && cuaToi && daLuuNhap && (
+            <p className="m-0 text-[13px] text-xam" data-nhap-may={daLuuNhap.loi ? "loi" : "da-gui"}>
+              {daLuuNhap.loi
+                ? "Chưa gửi được nháp lên máy chủ. Số vẫn giữ trên máy này và sẽ tự gửi lại."
+                : `Đã tự lưu nháp lúc ${gioPhutVN(daLuuNhap.luc)}. Nhớ bấm nút dưới để chốt phiếu.`}
             </p>
           )}
           <button type="button" onClick={gui} disabled={dangGui || !duMuc} className={LOP_NUT_CHINH}>

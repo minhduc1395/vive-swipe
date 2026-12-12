@@ -24,6 +24,8 @@ import {
   type ThayDoiCot,
 } from "@/lib/ca/quan-ly/tinh";
 import { chiTietPhieu, linkAnh, type ChiTietPhieu } from "@/lib/ca/quan-ly/chi-tiet";
+import { locTienNhap, thieuCuaPhieu, tienKhacServer } from "@/lib/ca/nhap-may";
+import { laTuDong } from "@/lib/ca/tu-dong-dong";
 
 export interface LocLichSu {
   tu?: string;
@@ -88,6 +90,27 @@ export async function actionLichSu(
       0,
       SO_MUC_TOI_DA,
     );
+
+    // BOD 13/12: phiếu đã chốt mà thiếu tiền / mục bắt buộc / có số nháp từ máy thì hiện rõ
+    const idPhieu = muc.filter((m) => m.loai === "phieu").map((m) => m.id);
+    if (idPhieu.length > 0) {
+      const [tienDs, mucCl, nhapMayDs] = await Promise.all([
+        kho.layTienNhieuPhieu(idPhieu),
+        ql.layChecklistTatCa(),
+        kho.layNhapMay(idPhieu).catch(() => []),
+      ]);
+      const tienTheo = new Map(tienDs.map((t) => [t.phieu_id, t]));
+      const phieuTheo = new Map(phieu.map((p) => [p.id, p]));
+      for (const m of muc) {
+        const p = m.loai === "phieu" ? phieuTheo.get(m.id) : undefined;
+        if (!p) continue;
+        const tien = tienTheo.get(p.id) ?? null;
+        const coNhapMay = nhapMayDs.some(
+          (n) => n.phieu_id === p.id && (!n.du_lieu.tien || tienKhacServer(locTienNhap(n.du_lieu.tien) ?? {}, tien)),
+        );
+        m.thieu = thieuCuaPhieu(p, tien, mucCl, { tuDong: laTuDong(p), coNhapMay });
+      }
+    }
 
     const tenTatCa: Record<string, string> = {};
     for (const x of dsNv) tenTatCa[x.id] = x.ten;

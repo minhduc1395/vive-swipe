@@ -6,7 +6,9 @@ import type { KhoCa } from "@/lib/ca/kho-ca";
 import { laAnhDrive, linkAnhDrive } from "@/lib/ca/anh";
 import { MUC_VAT_TU, chuanHoaVatTu } from "@/lib/ca/hien-thi";
 import { tienGonTuKho, tongDoanhThuCa, type TienGon } from "@/lib/ca/tinh";
-import type { CaPhieu } from "@/lib/ca/types";
+import { thieuCuaPhieu } from "@/lib/ca/nhap-may";
+import { laTuDong } from "@/lib/ca/tu-dong-dong";
+import type { CaPhieu, CaTien } from "@/lib/ca/types";
 import type { KhoQuanLy } from "./kho";
 
 export interface DongChecklistXem {
@@ -29,6 +31,25 @@ export interface ChiTietPhieu {
   tien: (TienGon & { tongDoanhThu: number }) | null;
   anh: string[];
   binhLuan: Array<{ id: number; nguoi: string; noiDung: string; luc: string }>;
+  /** BOD 13/12: phần còn thiếu (chưa nhập tiền, thiếu mục bắt buộc, tự đóng...). */
+  thieu: string[];
+  /** BOD 13/12: số nháp gửi từ máy sau khi phiếu đã khoá, chưa xác nhận (chưa ghi vào phiếu). */
+  nhapMay: NhapMayXem[];
+}
+
+export interface NhapMayXem {
+  nguoi: string;
+  luuTrenMayLuc: string | null;
+  guiLuc: string;
+  /** Tiền trên máy (chỉ các ô có), kèm tổng doanh thu; null khi tiền giống phiếu. */
+  tien: (TienGon & { quy_dau: number | null; tongDoanhThu: number }) | null;
+  /** Ô tiền gốc gửi lên (để quản trị bấm dùng số này). */
+  tienGoc: Record<string, unknown> | null;
+  ghiChu: string | null;
+  /** Mục checklist trên máy khác phiếu. */
+  checklist: DongChecklistXem[];
+  /** Tiền trên máy đã giống tiền phiếu (quản trị đã dùng). */
+  daDung: boolean;
 }
 
 /** Link mở 1 ảnh: Drive → link Drive; ảnh cũ trong bucket → URL ký hạn 10 phút. */
@@ -56,11 +77,12 @@ export async function chiTietPhieu(
   p: CaPhieu,
   kemBinhLuan: boolean,
 ): Promise<ChiTietPhieu> {
-  const [mucTatCa, vatTuTatCa, tien, binhLuan] = await Promise.all([
+  const [mucTatCa, vatTuTatCa, tien, binhLuan, dsNhapMay] = await Promise.all([
     ql.layChecklistTatCa(),
     ql.layVatTuTatCa(),
     kho.layTien(p.id),
     kemBinhLuan ? ql.layBinhLuan(p.id) : Promise.resolve([]),
+    kho.layNhapMay([p.id]).catch(() => []),
   ]);
   const muc = mucTatCa.filter((m) => m.loai_phieu === p.loai).sort((a, b) => a.thu_tu - b.thu_tu);
   const daCo = new Set<string>();
@@ -107,8 +129,42 @@ export async function chiTietPhieu(
     if (l) anh.push(l);
   }
 
+  const tenMuc = new Map(mucTatCa.map((m) => [String(m.id), m.noi_dung]));
+  const nhapMay: NhapMayXem[] = dsNhapMay.map((n) => {
+    const t = n.du_lieu.tien ?? null;
+    const g = t ? tienGonTuKho(t as Partial<CaTien>) : null;
+    const daDung =
+      t !== null &&
+      Object.entries(t).every(([k, v]) => ((tien as unknown as Record<string, unknown> | null)?.[k] ?? 0) === (v ?? 0));
+    return {
+      nguoi: n.nguoi,
+      luuTrenMayLuc: n.luu_tren_may_luc,
+      guiLuc: n.gui_luc,
+      tien: g
+        ? { ...g, quy_dau: typeof t?.quy_dau === "number" ? t.quy_dau : null, tongDoanhThu: tongDoanhThuCa(g) }
+        : null,
+      tienGoc: t,
+      ghiChu: n.du_lieu.ghi_chu ?? null,
+      checklist: Object.entries(n.du_lieu.checklist ?? {})
+        .filter(([k, v]) => p.checklist[k] !== v)
+        .map(([k, v]) => ({
+          id: k,
+          noiDung: tenMuc.get(k) ?? `Mục #${k}`,
+          giaTri: giaTriChecklist(v),
+          link: null,
+        })),
+      daDung,
+    };
+  });
+  const thieu = thieuCuaPhieu(p, tien, mucTatCa, {
+    tuDong: laTuDong(p),
+    coNhapMay: nhapMay.some((n) => !n.daDung && (n.tien || n.ghiChu || n.checklist.length > 0)),
+  });
+
   const gon = tien ? tienGonTuKho(tien) : null;
   return {
+    thieu,
+    nhapMay,
     phieu: p,
     checklist,
     vatTu,

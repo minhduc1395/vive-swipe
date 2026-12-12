@@ -8,6 +8,7 @@ import { ngayVN } from "@/lib/ca/tinh";
 import { dinhDangTienGio } from "@/lib/dinh-dang";
 import { ChipThu } from "../HomNay";
 import { actionChiTietPhieu, actionNhatKy, type ChiTietPhieuXem, type DongNhatKyXem } from "./actions";
+import { actionQuanTriSuaPhieu, type TienNhap } from "../actions";
 import { BaoLoi, LOP_NUT_PHU } from "./KhungCa";
 
 export const TEN_TRANG_THAI: Record<string, string> = {
@@ -88,6 +89,21 @@ export function XemPhieu({
   const [ct, setCt] = useState<ChiTietPhieuXem | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const [moNhatKy, setMoNhatKy] = useState(false);
+  const [lanTai, setLanTai] = useState(0);
+  const [dangDung, setDangDung] = useState(false);
+  const [hoiDung, setHoiDung] = useState<number | null>(null);
+
+  /** Quản trị dùng số tiền nháp gửi từ máy cho phiếu (ghi như quản trị sửa, có nhật ký). */
+  const dungSoMay = async (tien: Record<string, unknown>) => {
+    if (!ct || dangDung) return;
+    setDangDung(true);
+    setLoi(null);
+    const kq = await actionQuanTriSuaPhieu(await layTokenNhanVien(), ct.phieu.id, { tien: tien as TienNhap });
+    setDangDung(false);
+    setHoiDung(null);
+    if (!kq.ok) return setLoi(kq.loi);
+    setLanTai((x) => x + 1);
+  };
 
   useEffect(() => {
     let huy = false;
@@ -100,7 +116,7 @@ export function XemPhieu({
     return () => {
       huy = true;
     };
-  }, [id]);
+  }, [id, lanTai]);
 
   const ten = (x: string | null) => (x ? ct?.ten[x] ?? "Nhân viên" : "—");
 
@@ -123,6 +139,17 @@ export function XemPhieu({
       {!ct && !loi && <p className="m-0 text-[14px] text-xam">Đang tải…</p>}
       {ct && (
         <>
+          {ct.thieu.length > 0 && (
+            <ul
+              data-phieu-thieu
+              aria-label="Phiếu còn thiếu"
+              className="m-0 list-none rounded-[14px] bg-loi-nen border border-loi-vien p-3 text-[14px] text-loi flex flex-col gap-1"
+            >
+              {ct.thieu.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
           <Muc tieuDe="Thông tin">
             <Dong
               nhan="Trạng thái"
@@ -188,6 +215,68 @@ export function XemPhieu({
               {ct.tien.hoa_don_do && <Dong nhan="Hoá đơn đỏ cần xuất" gia={ct.tien.hoa_don_do} />}
             </Muc>
           )}
+
+          {!ct.tien && ct.phieu.loai !== "mo_ca" && ct.phieu.trang_thai !== "nhap" && ct.phieu.trang_thai !== "huy" && (
+            <Muc tieuDe="Tiền">
+              <p className="m-0 text-[14px] text-loi">Chưa có số tiền nào được lưu.</p>
+            </Muc>
+          )}
+
+          {ct.nhapMay.map((n, i) => (
+            <Muc key={`${n.nguoi}-${n.guiLuc}`} tieuDe="Số nháp gửi từ máy (chưa xác nhận)">
+              <p className="m-0 text-[13px] text-xam" data-nhap-may-xem>
+                {ten(n.nguoi)} nhập trên máy
+                {n.luuTrenMayLuc && ` lúc ${gioPhutVN(n.luuTrenMayLuc)} ${ngayNgan(ngayVN(n.luuTrenMayLuc))}`}, gửi lên
+                lúc {gioPhutVN(n.guiLuc)} {ngayNgan(ngayVN(n.guiLuc))} sau khi phiếu đã đóng.
+                {n.daDung ? " Số tiền này đã được dùng cho phiếu." : " Chưa ghi vào phiếu."}
+              </p>
+              {n.tien && (
+                <>
+                  {n.tien.quy_dau !== null && <Dong nhan="Quỹ đầu ca" gia={dinhDangTienGio(n.tien.quy_dau)} />}
+                  {ct.phieu.loai !== "mo_ca" && (
+                    <>
+                      <Dong nhan="Tiền mặt POS" gia={dinhDangTienGio(n.tien.tien_mat_pos)} />
+                      <Dong nhan="Thẻ" gia={dinhDangTienGio(n.tien.the_pos)} />
+                      <Dong nhan="Chuyển khoản" gia={dinhDangTienGio(n.tien.chuyen_khoan_pos)} />
+                      <Dong nhan="Ví/khác" gia={dinhDangTienGio(n.tien.vi_khac_pos)} />
+                      <Dong nhan="Hoàn tiền" gia={dinhDangTienGio(n.tien.hoan_tien_pos)} />
+                      <Dong nhan="Tổng doanh thu" gia={<b>{dinhDangTienGio(n.tien.tongDoanhThu)}</b>} />
+                      <Dong nhan="Tổng tiền mặt hiện có" gia={dinhDangTienGio(n.tien.tien_mat_thuc)} />
+                      {n.tien.hoa_don_do && <Dong nhan="Hoá đơn đỏ cần xuất" gia={n.tien.hoa_don_do} />}
+                    </>
+                  )}
+                </>
+              )}
+              {n.ghiChu && <Dong nhan="Ghi chú" gia={n.ghiChu} />}
+              {n.checklist.map((c) => (
+                <Dong key={c.id} nhan={c.noiDung} gia={c.giaTri} />
+              ))}
+              {laQuanTri && n.tienGoc && !n.daDung && (
+                hoiDung === i ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[14px]">Ghi số tiền này vào phiếu?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (n.tienGoc) void dungSoMay(n.tienGoc);
+                      }}
+                      disabled={dangDung}
+                      className={LOP_NUT_PHU}
+                    >
+                      {dangDung ? "Đang lưu…" : "Xác nhận"}
+                    </button>
+                    <button type="button" onClick={() => setHoiDung(null)} disabled={dangDung} className={LOP_NUT_PHU}>
+                      Thôi
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setHoiDung(i)} className={LOP_NUT_PHU} data-dung-so-may>
+                    Dùng số tiền này cho phiếu
+                  </button>
+                )
+              )}
+            </Muc>
+          ))}
 
           {ct.anh.length > 0 && (
             <Muc tieuDe="Ảnh">
