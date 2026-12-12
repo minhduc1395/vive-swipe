@@ -6,7 +6,13 @@ import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
 import { donViDem, timSanPhamNhap, type CheDoNhap } from "@/lib/ca/nhap-hang";
 import { CAU_CHI_NGUOI_TRONG_CA } from "@/lib/ca/quyen";
-import { daDemTrongNgay, tonCua, type TonHangSp } from "@/lib/ca/ton-hang";
+import {
+  daDemTrongNgay,
+  demCuaNguoiKhacTrongCa,
+  lanDemTaiNoi,
+  tonCua,
+  type TonHangSp,
+} from "@/lib/ca/ton-hang";
 import { AnhSp, NhapHang } from "./NhapHang";
 import { DemTonRieng, XemDem, gioNgay } from "./DemTon";
 import { actionTonHang, type TonHangCa } from "./actions";
@@ -206,6 +212,17 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
               ngay={data.ngay}
               noi={viec === "dem-quay" ? "quay" : "kho"}
               ton={ton}
+              chiXem={
+                viec === "dem-quay"
+                  ? (id) =>
+                      demCuaNguoiKhacTrongCa(
+                        lanDemTaiNoi(tonCua(ton, id), "quay"),
+                        toi.id,
+                        data.batDauCa,
+                        laQuanTri,
+                      )
+                  : undefined
+              }
               tenNguoi={data.tenNguoi}
               onDaLuu={tai}
             />

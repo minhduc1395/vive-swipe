@@ -209,5 +209,27 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Khối nhập" })).toHaveCount(0);
     await expect(page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm")).toHaveCount(0);
+
+    // ===== BOD 12/12: quản trị đếm lại Ampoule → B (trong ca) chỉ xem dòng đó, dòng mình đếm vẫn sửa =====
+    await doiNguoi(page, "admin@vive.vn");
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
+    const demQt = page.locator('[data-dem-ton="quay"]');
+    await expect(demQt.locator("[data-chi-xem]")).toHaveCount(0);
+    await demMa(page, demQt, "", /Ampoule/, "3", false);
+    await expect(amp.locator('[data-o="quay"]')).toHaveText("3");
+
+    await doiNguoi(page, "kho@vive.vn");
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
+    const demB2 = page.locator('[data-dem-ton="quay"]');
+    const ampB2 = demB2.locator("[data-dem-sp]").filter({ hasText: /Ampoule/ });
+    await expect(ampB2.locator("[data-chi-xem]")).toContainText("3");
+    await expect(ampB2.locator("[data-chi-xem]")).toContainText("chỉ xem");
+    await expect(ampB2.getByRole("textbox")).toHaveCount(0);
+    await expect(ampB2.getByRole("button")).toHaveCount(0);
+    const cfB2 = demB2.locator("[data-dem-sp]").filter({ hasText: /Cleansing Foam/ });
+    await expect(cfB2.getByRole("textbox")).toBeVisible();
+    await expect(demB2.locator("[data-tien-do]")).toHaveText(/\/1$/);
   });
 });
