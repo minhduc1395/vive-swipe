@@ -77,16 +77,18 @@ export async function docThongBaoKho(): Promise<DuLieuThongBao> {
       .from("ca_thong_bao")
       .select("*")
       .order("ghim", { ascending: false })
-      .order("tao_luc", { ascending: false }),
+      .order("dang_luc", { ascending: false }),
     sb.from("ca_thong_bao_da_doc").select("thong_bao_id,nhan_vien_id,luc"),
-    sb.from("nhan_vien").select("id,la_tai_khoan_thu"),
+    sb.from("nhan_vien").select("id,ten,la_tai_khoan_thu"),
   ]);
   if (loiNv) console.error("docThongBaoKho: đọc nhan_vien lỗi", loiNv.message);
 
   const idThu = new Set<string>();
+  const tenTheoId = new Map<string, string>();
   let tongNhanVien = 0;
   for (const nv of nvs ?? []) {
-    const r = nv as { id: string; la_tai_khoan_thu?: boolean };
+    const r = nv as { id: string; ten?: string | null; la_tai_khoan_thu?: boolean };
+    if (r.ten) tenTheoId.set(r.id, r.ten);
     if (r.la_tai_khoan_thu) {
       idThu.add(r.id);
     } else {
@@ -102,7 +104,11 @@ export async function docThongBaoKho(): Promise<DuLieuThongBao> {
   }
 
   return {
-    danhSach: (tb ?? []) as CaThongBao[],
+    danhSach: ((tb ?? []) as CaThongBao[]).map((x) => ({
+      ...x,
+      dang_luc: x.dang_luc ?? x.tao_luc,
+      nguoi_dang_ten: tenTheoId.get(x.tao_boi) ?? null,
+    })),
     daDocIds: [],
     daDocTheoBai,
     tongNhanVien,
@@ -165,6 +171,8 @@ export async function luuThongBaoKho(input: {
   hien_tu: string | null;
   hien_den: string | null;
   dang_dung: boolean;
+  /** ISO; trống thì giữ nguyên (sửa) hoặc đăng ngay (mới). */
+  dang_luc?: string | null;
   nguoi_id: string;
 }): Promise<CaThongBao> {
   const sb = layAdmin();
@@ -183,6 +191,7 @@ export async function luuThongBaoKho(input: {
         hien_tu: input.hien_tu,
         hien_den: input.hien_den,
         dang_dung: input.dang_dung,
+        dang_luc: input.dang_luc ?? t.thongBao[idx].dang_luc,
         cap_nhat_luc: now,
       };
       t.thongBao[idx] = moi;
@@ -200,6 +209,7 @@ export async function luuThongBaoKho(input: {
       tao_boi: input.nguoi_id,
       tao_luc: now,
       cap_nhat_luc: now,
+      dang_luc: input.dang_luc ?? now,
     };
     t.thongBao.unshift(moi);
     return { ...moi };
@@ -216,6 +226,7 @@ export async function luuThongBaoKho(input: {
         hien_tu: input.hien_tu,
         hien_den: input.hien_den,
         dang_dung: input.dang_dung,
+        ...(input.dang_luc ? { dang_luc: input.dang_luc } : {}),
         cap_nhat_luc: now,
       })
       .eq("id", input.id)
@@ -235,6 +246,7 @@ export async function luuThongBaoKho(input: {
       hien_tu: input.hien_tu,
       hien_den: input.hien_den,
       dang_dung: input.dang_dung,
+      dang_luc: input.dang_luc ?? now,
       tao_boi: input.nguoi_id,
     })
     .select("*")

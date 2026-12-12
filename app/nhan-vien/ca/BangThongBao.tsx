@@ -5,6 +5,11 @@ import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import {
   LOAI_THONG_BAO,
   NHAN_LOAI_THONG_BAO,
+  daToiGioDang,
+  hienThiGioDang,
+  sangONhapGioVN,
+  tomTatMarkdown,
+  tuONhapGioVN,
   type CaThongBao,
   type LoaiThongBao,
 } from "@/lib/ca/thong-bao-so-tay";
@@ -28,8 +33,11 @@ interface FormState {
   noi_dung: string;
   loai: LoaiThongBao;
   ghim: boolean;
+  /** Giữ nguyên giá trị cũ (form không còn ô này, dùng Đăng lúc thay). */
   hien_tu: string;
   hien_den: string;
+  /** "YYYY-MM-DDTHH:mm" giờ Việt Nam; trống = đăng ngay. */
+  dang_luc: string;
   dang_dung: boolean;
 }
 
@@ -40,8 +48,12 @@ const FORM_RONG: FormState = {
   ghim: false,
   hien_tu: "",
   hien_den: "",
+  dang_luc: "",
   dang_dung: true,
 };
+
+const CHU_THICH_MARKDOWN =
+  "Viết kiểu Markdown: # tiêu đề, **đậm**, *nghiêng*, - danh sách, 1. đánh số, > lưu ý, | bảng |, --- kẻ ngang. Xuống dòng giữ nguyên.";
 
 export function BangThongBao({
   laQuanTri,
@@ -72,6 +84,14 @@ export function BangThongBao({
     void tai();
   }, [tai]);
 
+  // Bài hẹn giờ hoặc bài mới đăng (từ SQL/agent) tự hiện mà không cần tải lại trang
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void tai();
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [tai]);
+
   const moBai = async (tb: CaThongBao) => {
     setMoId((cu) => (cu === tb.id ? null : tb.id));
     if (duLieu && !duLieu.daDocIds.includes(tb.id)) {
@@ -95,6 +115,7 @@ export function BangThongBao({
       ghim: form.ghim,
       hien_tu: form.hien_tu || null,
       hien_den: form.hien_den || null,
+      dang_luc: tuONhapGioVN(form.dang_luc),
       dang_dung: form.dang_dung,
     });
     setDangLuu(false);
@@ -116,6 +137,7 @@ export function BangThongBao({
       ghim: tb.ghim,
       hien_tu: tb.hien_tu,
       hien_den: tb.hien_den,
+      dang_luc: tb.dang_luc,
       dang_dung: !tb.dang_dung,
     });
     setDangLuu(false);
@@ -189,11 +211,11 @@ export function BangThongBao({
               </select>
             </label>
             <label className="flex flex-col gap-1 text-[14px]">
-              <span className="font-medium">Hiện từ ngày</span>
+              <span className="font-medium">Đăng lúc (trống = đăng ngay)</span>
               <input
-                type="date"
-                value={form.hien_tu}
-                onChange={(e) => setForm({ ...form, hien_tu: e.target.value })}
+                type="datetime-local"
+                value={form.dang_luc}
+                onChange={(e) => setForm({ ...form, dang_luc: e.target.value })}
                 className="min-h-[44px] rounded-[12px] border border-vien bg-trang px-3 text-[15px]"
               />
             </label>
@@ -208,9 +230,10 @@ export function BangThongBao({
             </label>
           </div>
           <label className="flex flex-col gap-1 text-[14px]">
-            <span className="font-medium">Nội dung (hỗ trợ **đậm**, *nghiêng*, danh sách `- `)</span>
+            <span className="font-medium">Nội dung</span>
+            <span className="text-[12px] text-xam">{CHU_THICH_MARKDOWN}</span>
             <textarea
-              rows={4}
+              rows={8}
               value={form.noi_dung}
               onChange={(e) => setForm({ ...form, noi_dung: e.target.value })}
               className="rounded-[12px] border border-vien bg-trang p-3 text-[15px]"
@@ -258,12 +281,14 @@ export function BangThongBao({
             const hetHan =
               Boolean(tb.hien_den && tb.hien_den < duLieu.ngayHomNay);
             const soDaDoc = duLieu.daDocTheoBai[tb.id] ?? 0;
+            const henGio = !daToiGioDang(tb, Date.parse(duLieu.bayGio));
+            const tomTat = dangMo ? "" : tomTatMarkdown(tb.noi_dung);
 
             return (
               <li
                 key={tb.id}
                 className={`rounded-[20px] border p-4 flex flex-col gap-2 ${
-                  !tb.dang_dung || hetHan
+                  !tb.dang_dung || hetHan || henGio
                     ? "bg-nen-phu border-vien opacity-75"
                     : daDoc
                       ? "bg-trang border-vien"
@@ -277,7 +302,7 @@ export function BangThongBao({
                     aria-expanded={dangMo}
                     className="flex-1 min-h-[44px] text-left flex flex-wrap items-center gap-2 cursor-pointer"
                   >
-                    {!daDoc && tb.dang_dung && !hetHan && (
+                    {!daDoc && tb.dang_dung && !hetHan && !henGio && (
                       <span
                         aria-label="Chưa đọc"
                         className="inline-block w-2.5 h-2.5 rounded-full bg-bat-buoc shrink-0"
@@ -288,6 +313,11 @@ export function BangThongBao({
                     >
                       {NHAN_LOAI_THONG_BAO[tb.loai]}
                     </span>
+                    {henGio && (
+                      <span className="inline-flex items-center h-[24px] px-2 rounded-full bg-vang-nhat border border-soi text-den text-[11px] font-semibold">
+                        Hẹn đăng
+                      </span>
+                    )}
                     {tb.ghim && (
                       <span className="inline-flex items-center h-[24px] px-2 rounded-full bg-den text-trang text-[11px] font-semibold">
                         Ghim
@@ -314,6 +344,7 @@ export function BangThongBao({
                             ghim: tb.ghim,
                             hien_tu: tb.hien_tu ?? "",
                             hien_den: tb.hien_den ?? "",
+                            dang_luc: sangONhapGioVN(tb.dang_luc),
                             dang_dung: tb.dang_dung,
                           })
                         }
@@ -333,13 +364,25 @@ export function BangThongBao({
                   )}
                 </div>
 
-                {(tb.hien_tu || tb.hien_den || !tb.dang_dung || hetHan) && (
-                  <p className="m-0 text-[12px] text-xam">
-                    {tb.hien_tu && `Từ ${tb.hien_tu} `}
-                    {tb.hien_den && `đến ${tb.hien_den} `}
-                    {!tb.dang_dung && "· Đang ẩn "}
-                    {hetHan && "· Đã hết hạn"}
-                  </p>
+                <p className="m-0 text-[12px] text-xam">
+                  {henGio ? "Sẽ đăng " : "Đăng "}
+                  {hienThiGioDang(tb.dang_luc)}
+                  {tb.nguoi_dang_ten && ` · ${tb.nguoi_dang_ten}`}
+                  {tb.hien_den && ` · hiện đến ${tb.hien_den}`}
+                  {!tb.dang_dung && " · Đang ẩn"}
+                  {hetHan && " · Đã hết hạn"}
+                </p>
+
+                {tomTat && (
+                  <button
+                    type="button"
+                    onClick={() => void moBai(tb)}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="m-0 p-0 text-left text-[14px] text-xam line-clamp-2 cursor-pointer"
+                  >
+                    {tomTat}
+                  </button>
                 )}
 
                 {dangMo && (

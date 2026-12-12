@@ -26,6 +26,10 @@ export interface CaThongBao {
   tao_boi: string;
   tao_luc: string;
   cap_nhat_luc: string;
+  /** Thời gian đăng (ISO). Chỉ hiện với nhân viên khi đã tới giờ này. */
+  dang_luc: string;
+  /** Tên người đăng (đọc kèm từ nhan_vien, không có trong bảng). */
+  nguoi_dang_ten?: string | null;
 }
 
 export interface CaThongBaoDaDoc {
@@ -49,12 +53,27 @@ export type InlineToken =
   | { loai: "text"; noiDung: string }
   | { loai: "bold"; noiDung: string }
   | { loai: "italic"; noiDung: string }
+  | { loai: "strike"; noiDung: string }
+  | { loai: "code"; noiDung: string }
+  | { loai: "br" }
   | { loai: "link"; chu: string; url: string };
+
+export type CanhCot = "trai" | "giua" | "phai" | null;
 
 export type BlockToken =
   | { loai: "h"; cap: 2 | 3; inlines: InlineToken[] }
   | { loai: "p"; inlines: InlineToken[] }
-  | { loai: "ul"; muc: InlineToken[][] };
+  | { loai: "ul"; muc: InlineToken[][] }
+  | { loai: "ol"; batDau: number; muc: InlineToken[][] }
+  | { loai: "quote"; inlines: InlineToken[] }
+  | { loai: "hr" }
+  | { loai: "code"; noiDung: string }
+  | {
+      loai: "table";
+      dauBang: InlineToken[][];
+      canh: CanhCot[];
+      dong: InlineToken[][][];
+    };
 
 export function laUrlAnToan(raw: string): string | null {
   const s = raw.trim();
@@ -74,7 +93,7 @@ export function laUrlAnToan(raw: string): string | null {
 }
 
 const INLINE_RE =
-  /(\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\([^)\n]+\))/g;
+  /(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\([^)\s]+\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
 export function phanTichInline(line: string): InlineToken[] {
   const kq: InlineToken[] = [];
@@ -85,8 +104,12 @@ export function phanTichInline(line: string): InlineToken[] {
       kq.push({ loai: "text", noiDung: line.slice(last, idx) });
     }
     const raw = m[0];
-    if (raw.startsWith("**") && raw.endsWith("**")) {
+    if (raw.startsWith("`")) {
+      kq.push({ loai: "code", noiDung: raw.slice(1, -1) });
+    } else if (raw.startsWith("**") && raw.endsWith("**")) {
       kq.push({ loai: "bold", noiDung: raw.slice(2, -2) });
+    } else if (raw.startsWith("~~")) {
+      kq.push({ loai: "strike", noiDung: raw.slice(2, -2) });
     } else if (raw.startsWith("*") && raw.endsWith("*")) {
       kq.push({ loai: "italic", noiDung: raw.slice(1, -1) });
     } else if (raw.startsWith("[")) {
@@ -99,6 +122,13 @@ export function phanTichInline(line: string): InlineToken[] {
       } else {
         kq.push({ loai: "text", noiDung: chu });
       }
+    } else {
+      const safe = laUrlAnToan(raw);
+      if (safe) {
+        kq.push({ loai: "link", chu: raw, url: safe });
+      } else {
+        kq.push({ loai: "text", noiDung: raw });
+      }
     }
     last = idx + raw.length;
   }
@@ -108,40 +138,81 @@ export function phanTichInline(line: string): InlineToken[] {
   return kq;
 }
 
+/** Nhiều dòng liền nhau giữ xuống dòng (như tin nhắn), không gộp thành một dòng. */
+function inlineNhieuDong(lines: readonly string[]): InlineToken[] {
+  const kq: InlineToken[] = [];
+  lines.forEach((l, i) => {
+    if (i > 0) kq.push({ loai: "br" });
+    kq.push(...phanTichInline(l));
+  });
+  return kq;
+}
+
+function tachO(line: string): string[] {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|")) s = s.slice(0, -1);
+  return s.split("|").map((o) => o.trim());
+}
+
+const DONG_PHAN_CACH_RE = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
+
 /**
- * Phân tích markdown đơn giản (**đậm**, *nghiêng*, tiêu đề #, danh sách -, liên kết an toàn)
- * thành token có kiểu để render bằng React JSX (không HTML thô, chống XSS).
+ * Phân tích Markdown (kiểu file .md) thành token có kiểu để render bằng React JSX.
+ * Hỗ trợ: # tiêu đề, **đậm**, *nghiêng*, ~~gạch~~, `mã`, danh sách - và 1., > trích dẫn,
+ * --- kẻ ngang, bảng |, khối ``` mã, liên kết [chữ](url) và url trần.
+ * Không bao giờ sinh HTML thô (chống XSS); link chỉ nhận http(s) hoặc đường dẫn nội bộ.
  */
 export function phanTichMarkdown(src: string): BlockToken[] {
-  const lines = src.replace(/\r\n/g, "\n").split("\n");
+  const lines = src.replace(/\r\n?/g, "\n").split("\n");
   const blocks: BlockToken[] = [];
-  let listBuf: InlineToken[][] = [];
-  let paraBuf: string[] = [];
+  let ul: InlineToken[][] = [];
+  let ol: InlineToken[][] = [];
+  let olBatDau = 1;
+  let para: string[] = [];
+  let quote: string[] = [];
 
-  const flushList = () => {
-    if (listBuf.length > 0) {
-      blocks.push({ loai: "ul", muc: listBuf });
-      listBuf = [];
+  const flush = () => {
+    if (ul.length > 0) {
+      blocks.push({ loai: "ul", muc: ul });
+      ul = [];
+    }
+    if (ol.length > 0) {
+      blocks.push({ loai: "ol", batDau: olBatDau, muc: ol });
+      ol = [];
+    }
+    if (para.length > 0) {
+      blocks.push({ loai: "p", inlines: inlineNhieuDong(para) });
+      para = [];
+    }
+    if (quote.length > 0) {
+      blocks.push({ loai: "quote", inlines: inlineNhieuDong(quote) });
+      quote = [];
     }
   };
-  const flushPara = () => {
-    if (paraBuf.length > 0) {
-      blocks.push({ loai: "p", inlines: phanTichInline(paraBuf.join(" ")) });
-      paraBuf = [];
-    }
-  };
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
     if (!line) {
-      flushList();
-      flushPara();
+      flush();
       continue;
     }
-    const hm = line.match(/^(#{1,3})\s+(.+)$/);
+
+    if (line.startsWith("```")) {
+      flush();
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        code.push(lines[i]);
+        i++;
+      }
+      blocks.push({ loai: "code", noiDung: code.join("\n") });
+      continue;
+    }
+
+    const hm = line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
     if (hm) {
-      flushList();
-      flushPara();
+      flush();
       blocks.push({
         loai: "h",
         cap: hm[1].length <= 2 ? 2 : 3,
@@ -149,35 +220,128 @@ export function phanTichMarkdown(src: string): BlockToken[] {
       });
       continue;
     }
-    const lm = line.match(/^[-*•]\s+(.+)$/);
-    if (lm) {
-      flushPara();
-      listBuf.push(phanTichInline(lm[1]));
+
+    if (/^([-*_])(\s*\1){2,}$/.test(line)) {
+      flush();
+      blocks.push({ loai: "hr" });
       continue;
     }
-    flushList();
-    paraBuf.push(line);
+
+    if (line.startsWith("|") && i + 1 < lines.length && DONG_PHAN_CACH_RE.test(lines[i + 1].trim())) {
+      flush();
+      const dauBang = tachO(line);
+      const canh: CanhCot[] = tachO(lines[i + 1]).map((o) => {
+        const trai = o.startsWith(":");
+        const phai = o.endsWith(":");
+        return trai && phai ? "giua" : phai ? "phai" : trai ? "trai" : null;
+      });
+      const dong: InlineToken[][][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const o = tachO(lines[i]);
+        dong.push(dauBang.map((_, j) => phanTichInline(o[j] ?? "")));
+        i++;
+      }
+      i--;
+      blocks.push({
+        loai: "table",
+        dauBang: dauBang.map((o) => phanTichInline(o)),
+        canh: dauBang.map((_, j) => canh[j] ?? null),
+        dong,
+      });
+      continue;
+    }
+
+    const qm = line.match(/^>\s?(.*)$/);
+    if (qm) {
+      if (quote.length === 0) flush();
+      quote.push(qm[1]);
+      continue;
+    }
+    if (quote.length > 0) flush();
+
+    const lm = line.match(/^[-*+•]\s+(.+)$/);
+    if (lm) {
+      if (ul.length === 0) flush();
+      ul.push(phanTichInline(lm[1]));
+      continue;
+    }
+
+    const om = line.match(/^(\d{1,4})[.)]\s+(.+)$/);
+    if (om) {
+      if (ol.length === 0) {
+        flush();
+        olBatDau = Number(om[1]);
+      }
+      ol.push(phanTichInline(om[2]));
+      continue;
+    }
+
+    if (ul.length > 0 || ol.length > 0) flush();
+    para.push(line);
   }
-  flushList();
-  flushPara();
+  flush();
   return blocks;
+}
+
+/** Chữ thuần (bỏ ký hiệu Markdown) để xem trước 1 dòng. */
+export function tomTatMarkdown(src: string, toiDa = 120): string {
+  const chu = phanTichMarkdown(src)
+    .flatMap((b): InlineToken[][] => {
+      if (b.loai === "h" || b.loai === "p" || b.loai === "quote") return [b.inlines];
+      if (b.loai === "ul" || b.loai === "ol") return b.muc;
+      if (b.loai === "table") return [b.dauBang.flat()];
+      return [];
+    })
+    .map((ds) =>
+      ds
+        .map((t) => (t.loai === "br" ? " " : t.loai === "link" ? t.chu : t.noiDung))
+        .join(""),
+    )
+    .join(" · ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return chu.length > toiDa ? `${chu.slice(0, toiDa - 1).trimEnd()}…` : chu;
+}
+
+function mocMs(s: string | null | undefined): number {
+  if (!s) return Number.NaN;
+  return Date.parse(s);
+}
+
+/** Thông báo đã tới giờ đăng chưa (dang_luc trống coi như đã đăng). */
+export function daToiGioDang(tb: Pick<CaThongBao, "dang_luc">, bayGio: number): boolean {
+  const t = mocMs(tb.dang_luc);
+  return Number.isNaN(t) || t <= bayGio;
+}
+
+function mocSapXep(tb: CaThongBao): number {
+  const t = mocMs(tb.dang_luc);
+  return Number.isNaN(t) ? mocMs(tb.tao_luc) || 0 : t;
+}
+
+/** Ghim lên đầu, sau đó mới đăng trước. */
+export function sapXepThongBao(ds: readonly CaThongBao[]): CaThongBao[] {
+  return [...ds].sort((a, b) => {
+    if (a.ghim !== b.ghim) return a.ghim ? -1 : 1;
+    return mocSapXep(b) - mocSapXep(a);
+  });
 }
 
 export function thongBaoDangHien(
   ds: readonly CaThongBao[],
   ngayHomNay: string,
+  bayGio: number = Date.now(),
 ): CaThongBao[] {
-  return ds
-    .filter((tb) => {
+  return sapXepThongBao(
+    ds.filter((tb) => {
       if (!tb.dang_dung) return false;
+      if (!daToiGioDang(tb, bayGio)) return false;
       if (tb.hien_tu && tb.hien_tu > ngayHomNay) return false;
       if (tb.hien_den && tb.hien_den < ngayHomNay) return false;
       return true;
-    })
-    .sort((a, b) => {
-      if (a.ghim !== b.ghim) return a.ghim ? -1 : 1;
-      return b.tao_luc.localeCompare(a.tao_luc);
-    });
+    }),
+  );
 }
 
 export function demChuaDoc(
@@ -323,3 +487,43 @@ export const SO_TAY_KHUNG_MAC_DINH: CaSoTay[] = [
     cap_nhat_luc: "2026-12-09T00:00:00.000Z",
   },
 ];
+
+const PHAN_GIO_VN = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function phanGioVN(iso: string): Record<string, string> | null {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return null;
+  const kq: Record<string, string> = {};
+  for (const p of PHAN_GIO_VN.formatToParts(new Date(ms))) kq[p.type] = p.value;
+  if (kq.hour === "24") kq.hour = "00";
+  return kq;
+}
+
+/** ISO -> "YYYY-MM-DDTHH:mm" giờ Việt Nam, dùng cho ô datetime-local. */
+export function sangONhapGioVN(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const p = phanGioVN(iso);
+  return p ? `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}` : "";
+}
+
+/** "YYYY-MM-DDTHH:mm" (giờ Việt Nam) -> ISO có múi giờ +07:00. Sai dạng trả null. */
+export function tuONhapGioVN(s: string | null | undefined): string | null {
+  const m = (s ?? "").trim().match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?$/);
+  if (!m) return null;
+  return `${m[1]}T${m[2]}${m[3] ?? ":00"}+07:00`;
+}
+
+/** "08:30 · 13/12/2026" theo giờ Việt Nam. */
+export function hienThiGioDang(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const p = phanGioVN(iso);
+  return p ? `${p.hour}:${p.minute} · ${p.day}/${p.month}/${p.year}` : "";
+}

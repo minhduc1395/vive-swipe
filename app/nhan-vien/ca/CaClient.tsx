@@ -11,7 +11,7 @@ import {
 import { DangNhapNhanVien } from "../DangNhapNhanVien";
 import { TabNhanVien } from "../TabNhanVien";
 import { actionHomNayCa, actionTaoPhieu, type HomNayCa } from "./actions";
-import { actionDanhSachThongBao } from "./actions-thong-bao";
+import { actionDanhSachThongBao, type DuLieuBangThongBao } from "./actions-thong-bao";
 import type { LoaiPhieu } from "@/lib/ca/types";
 import {
   thongBaoDangHien,
@@ -135,6 +135,13 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
   const [loi, setLoi] = useState<string | null>(null);
   const [dangTao, setDangTao] = useState(false);
 
+  const apDungThongBao = useCallback((d: DuLieuBangThongBao) => {
+    const dangHien = thongBaoDangHien(d.danhSach, d.ngayHomNay, Date.parse(d.bayGio));
+    setDaDocIds(d.daDocIds);
+    setChuaDoc(d.chuaDoc);
+    setTbNoiBat(thongBaoNoiBatHomNay(dangHien, new Set(d.daDocIds), 2));
+  }, []);
+
   const tai = useCallback(async () => {
     const token = await layTokenNhanVien();
     const [kq, kqTb] = await Promise.all([
@@ -148,16 +155,8 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
       setLoi(kq.loi);
       if (kq.ma === "chua_dang_nhap") dangXuatNhanVienLocal();
     }
-    if (kqTb.ok) {
-      const dangHien = thongBaoDangHien(
-        kqTb.data.danhSach,
-        kqTb.data.ngayHomNay,
-      );
-      setDaDocIds(kqTb.data.daDocIds);
-      setChuaDoc(kqTb.data.chuaDoc);
-      setTbNoiBat(thongBaoNoiBatHomNay(dangHien, new Set(kqTb.data.daDocIds), 2));
-    }
-  }, []);
+    if (kqTb.ok) apDungThongBao(kqTb.data);
+  }, [apDungThongBao]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -172,6 +171,16 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
     document.addEventListener("visibilitychange", khiHien);
     return () => document.removeEventListener("visibilitychange", khiHien);
   }, [tai]);
+
+  // Thông báo mới (đăng từ SQL/agent hoặc tới giờ hẹn) tự hiện chấm đỏ, không cần tải lại trang
+  useEffect(() => {
+    const id = window.setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const kq = await actionDanhSachThongBao(await layTokenNhanVien());
+      if (kq.ok) apDungThongBao(kq.data);
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [apDungThongBao]);
 
   const moPhieu = (id: string | null) =>
     router.push(id ? `${pathname}?p=${encodeURIComponent(id)}` : pathname);

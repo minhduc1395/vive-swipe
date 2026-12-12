@@ -18,6 +18,7 @@ import { ngayVN } from "@/lib/ca/tinh";
 import {
   LOAI_THONG_BAO,
   demChuaDoc,
+  sapXepThongBao,
   thongBaoDangHien,
   type CaSoTay,
   type CaThongBao,
@@ -67,6 +68,8 @@ export interface DuLieuBangThongBao {
   daDocTheoBai: Record<number, number>;
   tongNhanVien: number;
   ngayHomNay: string;
+  /** Mốc giờ máy chủ lúc đọc (ISO), để lọc bài hẹn giờ đồng nhất ở máy khách. */
+  bayGio: string;
 }
 
 export async function actionDanhSachThongBao(
@@ -78,10 +81,12 @@ export async function actionDanhSachThongBao(
       docThongBaoKho(),
       docDaDocCuaNguoi(nv.id),
     ]);
-    const dangHien = thongBaoDangHien(duLieu.danhSach, ngayHomNay);
+    const bayGio = Date.now();
+    const dangHien = thongBaoDangHien(duLieu.danhSach, ngayHomNay, bayGio);
     const chuaDoc = demChuaDoc(dangHien, new Set(daDocIds));
+    // Quản trị thấy cả bài hẹn giờ, đã ẩn, hết hạn; nhân viên chỉ thấy bài đang hiện
     const danhSach =
-      nv.vaiTro === "quan_tri" ? duLieu.danhSach : dangHien;
+      nv.vaiTro === "quan_tri" ? sapXepThongBao(duLieu.danhSach) : dangHien;
     return {
       ok: true,
       data: {
@@ -91,6 +96,7 @@ export async function actionDanhSachThongBao(
         daDocTheoBai: nv.vaiTro === "quan_tri" ? duLieu.daDocTheoBai : {},
         tongNhanVien: nv.vaiTro === "quan_tri" ? duLieu.tongNhanVien : 0,
         ngayHomNay,
+        bayGio: new Date(bayGio).toISOString(),
       },
     };
   });
@@ -119,6 +125,8 @@ export async function actionLuuThongBao(
     ghim: boolean;
     hien_tu?: string | null;
     hien_den?: string | null;
+    /** Thời gian đăng ISO (có múi giờ). Trống: bài mới đăng ngay, bài cũ giữ nguyên. */
+    dang_luc?: string | null;
     dang_dung: boolean;
   },
 ): Promise<KetQuaTbSt<CaThongBao>> {
@@ -139,8 +147,18 @@ export async function actionLuuThongBao(
         loi: "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.",
       };
     }
+    const dangLucRaw = input.dang_luc?.trim() || null;
+    let dangLuc: string | null = null;
+    if (dangLucRaw) {
+      const ms = Date.parse(dangLucRaw);
+      if (Number.isNaN(ms)) {
+        return { ok: false, ma: "loi_du_lieu", loi: "Thời gian đăng không hợp lệ." };
+      }
+      dangLuc = new Date(ms).toISOString();
+    }
     const kq = await luuThongBaoKho({
       id: input.id,
+      dang_luc: dangLuc,
       tieu_de: tieuDe,
       noi_dung: input.noi_dung,
       loai: input.loai,
