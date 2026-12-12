@@ -20,10 +20,13 @@ test.describe("#216 · deal hết hạn trên /new-arrival, ảnh 404 ở /danh-
     await page.goto("/new-arrival");
     const pink = page.locator('#dang-chay a[data-deal="COMBO-PINK"]');
     await expect(pink).toBeAttached({ timeout: 30000 });
-    await expect(page.locator('a[href^="/deal?id="]')).toHaveCount(0);
+    // BOD 12/12: Uniura mua 4 tặng 1 (DC-05) chạy tiếp tới 03/01/2027, nên chỉ còn liên kết deal của DC-05
+    for (const href of await page.locator('a[href^="/deal?id="]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))) {
+      expect(href).toBe("/deal?id=DC-05");
+    }
     await expect(pink).toHaveAttribute("href", "/danh-muc?thuong-hieu=Medicube");
     await expect(pink).toHaveAttribute("aria-label", /Xem sản phẩm/);
-    await expect(page.locator('#dang-chay a[data-deal="DC-05"]')).toHaveAttribute("href", "/danh-muc?thuong-hieu=Uniura");
+    await expect(page.locator('#dang-chay a[data-deal="DC-05"]')).toHaveAttribute("href", "/deal?id=DC-05");
   });
 
   test("trong hạn deal: /new-arrival quay lại Xem deal", async ({ page }) => {

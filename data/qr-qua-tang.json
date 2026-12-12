@@ -1,5 +1,5 @@
 {
-  "_nguon": "QD-SALE-016 (RUEM + JEEARA tặng mặt nạ Ruem Peptide; combo Nước thần + Kem lười 1.150.000 tặng 4 miếng) và QD-SALE-017 (4 máy Beaund tặng 1 Tiela Body Cream Pure), phiếu F09 đợt 2 ngày 11/12/2026, hiệu lực 11/12/2026 – 03/01/2027. Quà Laluseed Peeling Gel (máy Lashcurl, Eyebrow Trimmer, 2 sản phẩm Tiela từ 600.000): BOD 12/12 cho ghi lên web; F09 ghi quà chưa có mã POS, số công bố (OPB hỏi Hansung). Chỉ WEB sửa file này, theo quyết định SALE. Dạng: {\"san_pham\": {\"<id>\": [{\"vi\": \"...\", \"en\": \"...\"}]}}",
+  "_nguon": "QD-SALE-016 (RUEM + JEEARA tặng mặt nạ Ruem Peptide; combo Nước thần + Kem lười 1.150.000 tặng 4 miếng) và QD-SALE-017 (4 máy Beaund tặng 1 Tiela Body Cream Pure), phiếu F09 đợt 2 ngày 11/12/2026, hiệu lực 11/12/2026 – 03/01/2027. Quà Laluseed Peeling Gel (máy Lashcurl, Eyebrow Trimmer, 2 sản phẩm Tiela từ 600.000): BOD 12/12 cho ghi lên web; F09 ghi quà chưa có mã POS, số công bố (OPB hỏi Hansung). Uniura mua 4 tặng 1 (DC-05): BOD 12/12 cho chạy tiếp đợt 2. Chỉ WEB sửa file này, theo quyết định SALE. Dạng: {\"san_pham\": {\"<id>\": [{\"vi\": \"...\", \"en\": \"...\"}]}}",
   "san_pham": {
     "8809953160081": [
       {
@@ -109,6 +109,30 @@
       {
         "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
         "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800274071278": [
+      {
+        "vi": "Mua 4 tặng 1: 5 miếng 396.000đ.",
+        "en": "Buy 4, get 1 free: 5 sheets for 396,000đ."
+      }
+    ],
+    "8800274071247": [
+      {
+        "vi": "Mua 4 tặng 1: 5 miếng 396.000đ.",
+        "en": "Buy 4, get 1 free: 5 sheets for 396,000đ."
+      }
+    ],
+    "8800274071285": [
+      {
+        "vi": "Mua 4 tặng 1: 5 miếng 396.000đ.",
+        "en": "Buy 4, get 1 free: 5 sheets for 396,000đ."
+      }
+    ],
+    "8800274071292": [
+      {
+        "vi": "Mua 4 tặng 1: 5 miếng 396.000đ.",
+        "en": "Buy 4, get 1 free: 5 sheets for 396,000đ."
       }
     ]
   }

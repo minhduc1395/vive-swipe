@@ -115,7 +115,8 @@ describe("lớp dữ liệu tĩnh (W007)", () => {
   });
 
   it("ngày 30/11/2026 không deal pop-up nào hiện", () => {
-    expect(layDealHienThi(DEALS, "2026-11-30")).toEqual([]);
+    // BOD 12/12: Uniura mua 4 tặng 1 (DC-05) nối tới 03/01/2027; deal đợt 1 khác hết hạn 29/11
+    expect(layDealHienThi(DEALS, "2026-11-30").map((d) => d.id)).toEqual(["DC-05"]);
     expect(layDealHienThi(DEALS, "2026-11-13")).toEqual([]);
     expect(layDealHienThi(DEALS, "2026-11-17").length).toBeGreaterThan(0);
   });

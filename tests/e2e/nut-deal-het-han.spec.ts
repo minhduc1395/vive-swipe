@@ -16,24 +16,28 @@ test.describe("#202 · nút deal trang chủ theo ngày", () => {
     await page.addInitScript(() => localStorage.setItem("vive_da_khao_sat", "true"));
   });
 
-  test("deal hết hạn: không còn liên kết /deal?id=, 7 nút Xem sản phẩm, thẻ combo về danh mục", async ({ page }) => {
+  test("deal hết hạn: chỉ còn liên kết deal Uniura (DC-05), 6 nút Xem sản phẩm, thẻ combo hết hạn về danh mục", async ({ page }) => {
     test.skip(!HET_HAN, "cần NEXT_PUBLIC_NGAY_GIA_LAP trong 30/11–10/12");
     await page.goto("/");
     await expect(page.locator("#hang-combo")).toBeAttached({ timeout: 30000 });
-    await expect(page.locator('a[href^="/deal?id="]')).toHaveCount(0);
-    const oDeal = ["combo-lopoe-bo3", "combo-lopoe-kem-amp", "deal-pdrn", "combo-vampire-glow", "combo-lopoe-2srm", "deal-mat-na", "qua-lopoe"];
+    // BOD 12/12: Uniura mua 4 tặng 1 (DC-05) chạy tiếp tới 03/01/2027
+    for (const href of await page.locator('a[href^="/deal?id="]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))) {
+      expect(href).toBe("/deal?id=DC-05");
+    }
+    await expect(page.locator("#deal-mat-na a.tc-btn")).toHaveText("Xem deal");
+    const oDeal = ["combo-lopoe-bo3", "combo-lopoe-kem-amp", "deal-pdrn", "combo-vampire-glow", "combo-lopoe-2srm", "qua-lopoe"];
     for (const id of oDeal) await expect(page.locator(`#${id} a.tc-btn`)).toHaveText("Xem sản phẩm");
     const the = page.locator("#hang-combo a.the-combo");
     await expect(the).toHaveCount(7);
     for (const href of await the.evaluateAll((els) => els.map((e) => e.getAttribute("href")))) {
-      expect(href).toMatch(/^\/danh-muc\?thuong-hieu=/);
+      expect(href).toMatch(/^\/danh-muc\?thuong-hieu=|^\/deal\?id=DC-05$/);
     }
     await expect(the.first()).toHaveAttribute("aria-label", /Xem sản phẩm/);
   });
 
-  test("bấm Xem sản phẩm: Bộ 3 LOPOE chỉ ra sản phẩm LOPOE; Mua 4 tặng 1 ra Uniura", async ({ page }) => {
+  test("bấm Xem sản phẩm: Bộ 3 LOPOE chỉ ra sản phẩm LOPOE", async ({ page }) => {
     test.skip(!HET_HAN, "cần NEXT_PUBLIC_NGAY_GIA_LAP trong 30/11–10/12");
-    for (const [oId, nhan] of [["combo-lopoe-bo3", "LOPOE"], ["deal-mat-na", "Uniura"]] as const) {
+    for (const [oId, nhan] of [["combo-lopoe-bo3", "LOPOE"]] as const) {
       await page.goto("/");
       const nut = page.locator(`#${oId} a.tc-btn`);
       await nut.scrollIntoViewIfNeeded();

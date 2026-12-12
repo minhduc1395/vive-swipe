@@ -133,4 +133,11 @@ describe("data/qr-qua-tang.json đợt 2 (QD-SALE-016/017, 11/12 – 03/01)", ()
     expect(tatCa).not.toContain("Laluseed");
     expect(tatCa).not.toContain("25%");
   });
+
+  it("BOD 12/12: Uniura mua 4 tặng 1 chạy tiếp đợt 2, ghi trên trang /q/", () => {
+    for (const id of ["8800274071278", "8800274071247", "8800274071285", "8800274071292"]) {
+      expect(layQuaTangQr(id, "vi")).toEqual(["Mua 4 tặng 1: 5 miếng 396.000đ."]);
+      expect(layQuaTangQr(id, "en")).toEqual(["Buy 4, get 1 free: 5 sheets for 396,000đ."]);
+    }
+  });
 });

@@ -14,8 +14,10 @@ describe("#216 nutCuaDeal (landing)", () => {
       chu: "Xem sản phẩm",
       loai: "san-pham",
     });
-    expect(nutCuaDeal(dc05, timSanPhamTheoId, "vi", "2026-12-09").den).toBe("/danh-muc?thuong-hieu=Uniura");
-    expect(nutCuaDeal(dc05, timSanPhamTheoId, "en", "2026-12-09").chu).toBe("View products");
+    // DC-05 (Uniura mua 4 tặng 1) chạy tiếp đợt 2 tới 03/01/2027 (BOD 12/12): hết hạn từ 04/01/2027
+    expect(nutCuaDeal(dc05, timSanPhamTheoId, "vi", "2026-12-09").den).toBe("/deal?id=DC-05");
+    expect(nutCuaDeal(dc05, timSanPhamTheoId, "vi", "2027-01-04").den).toBe("/danh-muc?thuong-hieu=Uniura");
+    expect(nutCuaDeal(dc05, timSanPhamTheoId, "en", "2027-01-04").chu).toBe("View products");
   });
 
   it("trong hạn deal (25/11): quay lại Xem deal", () => {
