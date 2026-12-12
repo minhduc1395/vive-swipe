@@ -11,6 +11,8 @@ export interface ThongTinNhacDongCa {
   /** "dd/MM" */
   ngay: string;
   viec: string[];
+  /** Mail thử (quản trị bấm ở Quản lý): tiêu đề thêm "[THỬ]". */
+  thu?: boolean;
 }
 
 function linkApp(): string {
@@ -19,7 +21,7 @@ function linkApp(): string {
 }
 
 export function taoEmailNhacDongCa(t: ThongTinNhacDongCa): { subject: string; html: string; text: string } {
-  const subject = `[VIVE] Nhắc đóng ca ${t.ngay}`;
+  const subject = `${t.thu ? "[THỬ] " : ""}[VIVE] Nhắc đóng ca ${t.ngay}`;
   const link = linkApp();
   const text = [
     `Chào ${t.ten},`,

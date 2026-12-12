@@ -1,6 +1,7 @@
 /** BOD 12/12 · 21:15 nhắc đóng ca qua email, 22:00 tự đóng phiếu nháp, sau đó chỉ quản trị sửa (kho tạm). */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as A from "@/app/nhan-vien/ca/actions";
+import { actionGuiMailNhacThu } from "@/app/nhan-vien/ca/quan-ly/actions";
 import { datLaiKhoCaTam, layKhoCa } from "@/lib/ca/kho-ca";
 import { dongPhieuQuaHan, guiNhacDongCa } from "@/lib/ca/chay-tu-dong";
 import { canNhac, keHoachTuDong, laTuDong, mocVN, quaGioTuDong, trongKhungNhac } from "@/lib/ca/tu-dong-dong";
@@ -197,5 +198,19 @@ describe("Chạy trên kho tạm", () => {
     expect(cua("kho@vive.vn").text).toContain("- Chưa lập phiếu Kết ca");
     expect(cua("kho@vive.vn").text).not.toContain("Mở ca chưa hoàn tất");
     expect(mail.some((m) => m.to === "admin@vive.vn")).toBe(false);
+  });
+});
+
+describe("Quản trị gửi mail nhắc thử cho chính mình", () => {
+  it("chỉ gửi tới email người bấm, đúng tên; nhân viên không dùng được", async () => {
+    const kq = await actionGuiMailNhacThu(QT);
+    expect(kq).toMatchObject({ ok: true, data: { to: "admin@vive.vn", dev: true } });
+    const mail = layDanhSachEmailDev();
+    expect(mail).toHaveLength(1);
+    expect(mail[0].to).toBe("admin@vive.vn");
+    expect(mail[0].subject).toBe("[THỬ] [VIVE] Nhắc đóng ca 12/12");
+    expect(mail[0].text).toContain("Chào Quản trị VIVE (thử),");
+    expect(await actionGuiMailNhacThu(NV_A)).toMatchObject({ ok: false, ma: "khong_quyen" });
+    expect(layDanhSachEmailDev()).toHaveLength(1);
   });
 });

@@ -8,6 +8,7 @@ import { SAN_PHAM } from "@/lib/data";
 import { layAdmin } from "@/lib/supabase/admin";
 import { dichLoiDoiMatKhauSupabase, kiemMatKhauDatLai } from "@/lib/nhan-vien/auth";
 import { ngayVN } from "@/lib/ca/tinh";
+import { guiEmailNhacDongCa } from "@/lib/email/nhac-dong-ca";
 import { congNgay, laNgayHopLe } from "@/lib/ca/lich-truc";
 import { timSanPhamNhap } from "@/lib/ca/nhap-hang";
 import { LOAI_PHIEU, type CaMucChecklist, type CaVatTu, type KieuMucChecklist, type KieuVatTu, type LoaiPhieu } from "@/lib/ca/types";
@@ -137,6 +138,30 @@ export async function actionCaiDat(token: string | null): Promise<KetQuaCa<CaiDa
   return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
     const [checklist, vatTu] = await Promise.all([ql.layChecklistTatCa(), ql.layVatTuTatCa()]);
     return xongCa({ checklist, vatTu, homNay: ngayVN() });
+  });
+}
+
+/**
+ * BOD 12/12: quản trị gửi 1 mail nhắc đóng ca mẫu tới chính email của mình (không gửi ai khác),
+ * để kiểm khoá Resend trên máy chủ. Lời chào dùng đúng tên của người bấm.
+ */
+export async function actionGuiMailNhacThu(
+  token: string | null,
+): Promise<KetQuaCa<{ to: string; dev: boolean }>> {
+  return chayQuanLy(token, "quan_tri", async (nv, kho) => {
+    const [email, ten] = await Promise.all([kho.layEmailNhanVien([nv.id]), kho.layTenNhanVien([nv.id])]);
+    const to = email[nv.id];
+    if (!to) throw new LoiNhapQuanLy("Không tìm thấy email của tài khoản này");
+    const n = ngayVN();
+    const kq = await guiEmailNhacDongCa({
+      to,
+      ten: ten[nv.id] ?? "bạn",
+      ngay: `${n.slice(8, 10)}/${n.slice(5, 7)}`,
+      viec: ["Phiếu Kết ca chưa hoàn tất", "Phiếu Kết ca chưa có tiền (đang là 0đ)"],
+      thu: true,
+    });
+    if (!kq.ok) throw new LoiNhapQuanLy(`Resend từ chối: ${kq.error ?? "không rõ lỗi"}`);
+    return xongCa({ to, dev: kq.dev === true });
   });
 }
 

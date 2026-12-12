@@ -153,4 +153,6 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Sau 22:00 nhân viên không sửa / lập phiếu của ngày đó; chỉ quản trị sửa ("Sửa (quản trị)").
 - Tiền nháp giờ tự lưu lên server (trước chỉ lưu ở máy) để 22:00 có đủ số.
 - Chạy: cron `/api/cron/dong-ca` (Cloud Scheduler, mỗi 15 phút, `Authorization: Bearer <CRON_SECRET>`) + dự phòng khi mở màn Ca / mở phiếu (chỉ đóng, không gửi mail).
+- Quản lý → Cài đặt → "Email nhắc đóng ca": nút "Gửi mail nhắc thử cho tôi" (chỉ quản trị, chỉ gửi tới email người bấm, tiêu đề "[THỬ]") để kiểm khoá Resend trên máy chủ.
+- Deploy: `RESEND_API_KEY` lấy từ Secret Manager (`--set-secrets`), `EMAIL_FROM` trong `--set-env-vars` (cloudbuild.yaml).
 - Test/e2e: `NEXT_PUBLIC_CA_TAT_TU_DONG=1` tắt tự đóng (vitest, playwright). Test: `tests/ca-tu-dong-dong.test.ts`.

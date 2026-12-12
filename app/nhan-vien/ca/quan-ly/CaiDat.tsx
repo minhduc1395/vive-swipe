@@ -26,6 +26,7 @@ import {
   actionLuuChecklist,
   actionLuuVatTu,
   actionTimCauHinhSanPham,
+  actionGuiMailNhacThu,
   type CaiDat,
   type SanPhamCauHinh,
 } from "./actions";
@@ -673,6 +674,9 @@ export function CaiDatMan({ onKhongQuyen }: { onKhongQuyen: () => void }) {
       <Khoi tieuDe="Tài khoản nhân viên">
         <TaiKhoanNhanVien onKhongQuyen={onKhongQuyen} bao={baoCau} />
       </Khoi>
+      <Khoi tieuDe="Email nhắc đóng ca">
+        <GuiMailThu bao={baoCau} />
+      </Khoi>
       <Khoi tieuDe="Lịch trực">
         <p className="m-0 text-[14px] text-xam">Xếp lịch mở ca / kết ca theo tuần.</p>
         <Link href="/nhan-vien/ca?m=lich" className={`${LOP_NUT_PHU} self-start inline-flex items-center`}>
@@ -680,5 +684,32 @@ export function CaiDatMan({ onKhongQuyen }: { onKhongQuyen: () => void }) {
         </Link>
       </Khoi>
     </div>
+  );
+}
+
+/** BOD 12/12: gửi 1 mail nhắc mẫu tới chính mình để kiểm khoá Resend trên máy chủ. */
+function GuiMailThu({ bao }: { bao: Bao }) {
+  const [dangGui, setDangGui] = useState(false);
+  const gui = async () => {
+    setDangGui(true);
+    const kq = await actionGuiMailNhacThu(await layTokenNhanVien());
+    setDangGui(false);
+    if (!kq.ok) return bao(kq.loi, true);
+    bao(
+      kq.data.dev
+        ? `Máy chủ chưa có khoá Resend: chưa gửi thật (chỉ lưu bản xem trước).`
+        : `Đã gửi mail thử tới ${kq.data.to}. Kiểm tra hộp thư (cả mục Spam).`,
+      kq.data.dev,
+    );
+  };
+  return (
+    <>
+      <p className="m-0 text-[14px] text-xam">
+        21:15 hệ thống tự nhắc người chưa đóng ca. Bấm để gửi 1 mail mẫu tới email của bạn (không gửi ai khác).
+      </p>
+      <button type="button" onClick={gui} disabled={dangGui} className={`${LOP_NUT_PHU} self-start`}>
+        {dangGui ? "Đang gửi…" : "Gửi mail nhắc thử cho tôi"}
+      </button>
+    </>
   );
 }
