@@ -4,7 +4,6 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import {
   layPhienNhanVienLocal,
-  dangXuatNhanVienLocal,
   type PhienNhanVien,
 } from "@/lib/nhan-vien/auth";
 import { DangNhapNhanVien } from "./DangNhapNhanVien";
@@ -67,7 +66,7 @@ export function NhanVienClient() {
         </div>
       }
     >
-      <BangNhanVien phien={phien} onDangXuat={() => dangXuatNhanVienLocal()} />
+      <BangNhanVien phien={phien} />
     </Suspense>
     </>
   );
