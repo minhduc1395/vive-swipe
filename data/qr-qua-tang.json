@@ -1,5 +1,5 @@
 {
-  "_nguon": "QD-SALE-016 (RUEM + JEEARA tặng mặt nạ Ruem Peptide; combo Nước thần + Kem lười 1.150.000 tặng 4 miếng) và QD-SALE-017 (4 máy Beaund tặng 1 Tiela Body Cream Pure), phiếu F09 đợt 2 ngày 11/12/2026, hiệu lực 11/12/2026 – 03/01/2027. CHƯA ghi quà Laluseed Peeling Gel (máy Lashcurl, Eyebrow Trimmer, combo 2 Tiela từ 600.000): F09 ghi quà chưa có mã POS, số công bố. Chỉ WEB sửa file này, theo quyết định SALE. Dạng: {\"san_pham\": {\"<id>\": [{\"vi\": \"...\", \"en\": \"...\"}]}}",
+  "_nguon": "QD-SALE-016 (RUEM + JEEARA tặng mặt nạ Ruem Peptide; combo Nước thần + Kem lười 1.150.000 tặng 4 miếng) và QD-SALE-017 (4 máy Beaund tặng 1 Tiela Body Cream Pure), phiếu F09 đợt 2 ngày 11/12/2026, hiệu lực 11/12/2026 – 03/01/2027. Quà Laluseed Peeling Gel (máy Lashcurl, Eyebrow Trimmer, 2 sản phẩm Tiela từ 600.000): BOD 12/12 cho ghi lên web; F09 ghi quà chưa có mã POS, số công bố (OPB hỏi Hansung). Chỉ WEB sửa file này, theo quyết định SALE. Dạng: {\"san_pham\": {\"<id>\": [{\"vi\": \"...\", \"en\": \"...\"}]}}",
   "san_pham": {
     "8809953160081": [
       {
@@ -61,6 +61,54 @@
       {
         "vi": "Tặng 1 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
         "en": "1 free Ruem Peptide Moisture Deep Mask sheet (while stocks last)."
+      }
+    ],
+    "8809953160012": [
+      {
+        "vi": "Tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8809953160043": [
+      {
+        "vi": "Tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800282110006": [
+      {
+        "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800282110143": [
+      {
+        "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800282110150": [
+      {
+        "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800282110167": [
+      {
+        "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800282110174": [
+      {
+        "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
+      }
+    ],
+    "8800282110181": [
+      {
+        "vi": "Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn).",
+        "en": "Buy 2 Tiela products from 600,000đ: free Laluseed Peeling Gel (while stocks last)."
       }
     ]
   }
