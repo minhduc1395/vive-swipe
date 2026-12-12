@@ -67,4 +67,14 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     expect(docBanLuu("[1]")).toBeNull();
     expect(docBanLuu('{"A":{"ten":"x","dong":{}}}')).toEqual({ A: { ten: "x", dong: {} } });
   });
+  it("sản phẩm chỉ có trên Supabase (RUEM) hiện tên + nhãn khi truyền danh sách đầy đủ", () => {
+    const mau = SAN_PHAM[0];
+    const them = [
+      { ...mau, id: "RUEM-TONER-110", barcode: null, thuong_hieu: "RUEM", ten_hien_thi: "Nước cân bằng Vital Hydrating Toner" },
+      { ...mau, id: "RUEM-SUN-50", barcode: null, thuong_hieu: "RUEM", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen" },
+    ];
+    const t = the(nhomKhuyenMai(DEALS, [...SAN_PHAM, ...them], HOM_NAY), "MIND-CB2");
+    expect(t?.nhan).toBe("RUEM");
+    expect(t?.dong.apDung).toBe("Nước cân bằng Vital Hydrating Toner + Kem chống nắng Tone-up UV Sunscreen");
+  });
 });
