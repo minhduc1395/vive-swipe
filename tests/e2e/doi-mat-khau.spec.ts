@@ -10,7 +10,7 @@ async function dangNhap(page: Page, duong: string) {
   await page.locator("input#staff-password").fill("1234");
   await page.getByRole("button", { name: "Đăng nhập quầy" }).click();
   await expect(
-    page.getByRole("heading", { name: duong === "/nhan-vien" ? "Giữ hàng hôm nay" : "Hôm nay" }),
+    page.getByRole("heading", { name: duong.startsWith("/nhan-vien?") ? "Giữ hàng hôm nay" : "Hôm nay" }),
   ).toBeVisible({ timeout: 15_000 });
 }
 
@@ -82,7 +82,7 @@ test.describe("#198 · Đổi mật khẩu nhân viên", () => {
 
   test("tab Giữ hàng: có nút, đóng hộp thoại bằng Esc và nút Hủy", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await dangNhap(page, "/nhan-vien");
+    await dangNhap(page, "/nhan-vien?xem=giu-hang");
     await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toBeVisible();
     await page.getByRole("button", { name: "Đổi mật khẩu" }).click();
     const hop = page.getByRole("dialog", { name: "Đổi mật khẩu" });

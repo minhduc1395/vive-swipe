@@ -135,7 +135,7 @@ test.describe("W033 · Landing là trang đầu, menu thống nhất, nút quay 
 
     // /nhan-vien không dùng menu khách
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
     await expect(
       page.getByRole("navigation", { name: "Điều hướng máy tính" })
     ).toHaveCount(0);

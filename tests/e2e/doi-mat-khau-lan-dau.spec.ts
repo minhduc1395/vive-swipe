@@ -29,7 +29,7 @@ test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => 
     // Tải lại trang: vẫn chưa vào được app
     await page.reload();
     await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
     await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toHaveCount(0);
 
     await page.goto("/nhan-vien/ca");
@@ -60,7 +60,7 @@ test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => 
   });
 
   test("tài khoản không có cờ: đăng nhập như cũ", async ({ page }) => {
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
     await page.locator("input#staff-email").fill("booth@vive.vn");
     await page.locator("input#staff-password").fill("1234");
     await page.getByRole("button", { name: "Đăng nhập quầy" }).click();
@@ -98,7 +98,7 @@ test.describe("#208 · Mật khẩu lần đầu và quên mật khẩu", () => 
     await page.reload();
     await expect(page.getByRole("alert").filter({ hasText: "Link đã hết hạn hoặc không đúng" })).toBeVisible();
 
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
     await page.goto("/nhan-vien/dat-lai-mat-khau#thu-recovery");
     await expect(page.getByLabel("Mật khẩu mới", { exact: true })).toBeVisible();
     // Dấu trên link bị xoá khỏi thanh địa chỉ

@@ -8,7 +8,7 @@
  * - Trả `{ ok: true, data }` hoặc `{ ok: false, ma, loi }`; không ném lỗi ra client.
  */
 import { cookies } from "next/headers";
-import { SAN_PHAM } from "@/lib/data";
+import { laySanPhamCaServer } from "@/lib/ca/san-pham-server";
 import {
   xacThucNhanVien,
   xacThucQuanTri,
@@ -453,7 +453,7 @@ export async function actionTimSanPhamCa(
     if (typeof chuoiTim !== "string" || chuoiTim.length > 100)
       throw new LoiNhap("Chuỗi tìm không hợp lệ");
     return xong(
-      timSanPhamNhap(SAN_PHAM, chuoiTim).map((sp) => ({
+      timSanPhamNhap(await laySanPhamCaServer(), chuoiTim).map((sp) => ({
         id: sp.id,
         ten: sp.ten_hien_thi,
         nhan: sp.thuong_hieu,

@@ -552,7 +552,8 @@
     ],
     "dieu_kien": "5 miếng giá 396.000 (giá 99.000 là giá 1 miếng)",
     "dieu_kien_en": "5 masks for 396,000 (unit price 99,000)",
-    "gia_combo": 396000
+    "gia_combo": 396000,
+    "ma_pos": "CB01–CB04"
   },
   {
     "id": "DC-06",
@@ -815,6 +816,37 @@
     "can_xac_nhan": "F09: quà Laluseed Peeling Gel (QT-LALU01) chưa có mã POS, tên đầy đủ, số công bố. OPB hỏi Hansung"
   },
   {
+    "id": "MIND-CB1",
+    "ten": "Combo JEEARA: Nước cân bằng + Kem chống nắng",
+    "ten_en": "JEEARA Combo: Hydrating Balancer Toner + Tone-up UV Sunscreen",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "Quà theo combo, không cộng quà mua lẻ từng món. Số lượng quà có hạn",
+    "dieu_kien_en": "The combo gift replaces the single-item gifts. While stocks last",
+    "hook": "Combo JEEARA Nước cân bằng + Kem chống nắng 1.100.000đ, tặng 4 miếng mặt nạ Ruem Peptide",
+    "hook_en": "JEEARA Toner + Sunscreen combo 1,100,000đ with 4 free Ruem Peptide mask sheets",
+    "thanh_phan": [
+      {
+        "id": "8809254249782",
+        "so_luong": 1
+      },
+      {
+        "id": "8809254381345",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 1100000,
+    "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB1"
+  },
+  {
     "id": "MIND-CB2",
     "ten": "Combo RUEM: Nước cân bằng + Kem chống nắng",
     "ten_en": "RUEM Combo: Hydrating Toner + Tone-up UV Sunscreen",
@@ -842,7 +874,39 @@
     ],
     "gia_combo": 1150000,
     "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
-    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets"
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB2"
+  },
+  {
+    "id": "MIND-CB3",
+    "ten": "Cặp RUEM: Dầu gội + Dầu xả 400ml",
+    "ten_en": "RUEM Pair: Shampoo + Conditioner 400ml",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "Mua cặp dầu gội + dầu xả mới có quà, chai lẻ không quà. Số lượng quà có hạn",
+    "dieu_kien_en": "The gift comes with the shampoo + conditioner pair only, single bottles have no gift. While stocks last",
+    "hook": "Cặp dầu gội + dầu xả RUEM 400ml 600.000đ, tặng 4 miếng mặt nạ Ruem Peptide",
+    "hook_en": "RUEM Shampoo + Conditioner pair 600,000đ with 4 free Ruem Peptide mask sheets",
+    "thanh_phan": [
+      {
+        "id": "8809722452683",
+        "so_luong": 1
+      },
+      {
+        "id": "8809722452690",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 600000,
+    "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB3"
   },
   {
     "id": "MIND-QUA-2",
@@ -861,10 +925,12 @@
       "RUEM-TONER-110",
       "RUEM-SUN-50",
       "RUEM-TXA-50",
-      "JEEARA-SERUM-50"
+      "JEEARA-SERUM-50",
+      "8809254249782",
+      "8809254381345"
     ],
-    "dieu_kien": "Mua Nước cân bằng RUEM Vital Hydrating Toner, Kem chống nắng RUEM Tone-up UV, Kem dưỡng RUEM TXA Niacinamide hoặc Tinh chất JEEARA Age Control Serum: mỗi sản phẩm tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Mua combo thì nhận quà theo combo. Số lượng quà có hạn",
-    "dieu_kien_en": "Buy RUEM Vital Hydrating Toner, RUEM Tone-up UV Sunscreen, RUEM TXA Niacinamide Brightening Cream or JEEARA Age Control Serum: 2 free Ruem Peptide Moisture Deep Mask sheets per item. Combos get the combo gift instead. While stocks last",
+    "dieu_kien": "Mua Nước cân bằng RUEM Vital Hydrating Toner, Kem chống nắng RUEM Tone-up UV, Kem dưỡng RUEM TXA Niacinamide, Tinh chất JEEARA Age Control Serum, Nước cân bằng JEEARA Vital Hydrating Balancer hoặc Kem chống nắng JEEARA Tone-up UV: mỗi sản phẩm tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Mua combo thì nhận quà theo combo. Số lượng quà có hạn",
+    "dieu_kien_en": "Buy RUEM Vital Hydrating Toner, RUEM Tone-up UV Sunscreen, RUEM TXA Niacinamide Brightening Cream, JEEARA Age Control Serum, JEEARA Vital Hydrating Balancer Toner or JEEARA Tone-up UV Sunscreen: 2 free Ruem Peptide Moisture Deep Mask sheets per item. Combos get the combo gift instead. While stocks last",
     "hook": "Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide",
     "hook_en": "Buy RUEM or JEEARA, get 2 free Ruem Peptide mask sheets",
     "qua": "2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",

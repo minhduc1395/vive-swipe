@@ -34,7 +34,7 @@ test.describe("Ca làm việc · J2", () => {
     await datDaKhaoSat(page);
   });
 
-  test("chưa đăng nhập thì hiện màn đăng nhập; vào được Hôm nay; tab Giữ hàng như cũ", async ({ page }) => {
+  test("chưa đăng nhập thì hiện màn đăng nhập; vào được Hôm nay; nhân viên không có tab Giữ hàng", async ({ page }) => {
     await page.goto("/nhan-vien/ca");
     await expect(page.getByRole("heading", { name: "Quầy nhân viên VIVE" })).toBeVisible();
     await dangNhap(page, "booth@vive.vn");
@@ -44,10 +44,8 @@ test.describe("Ca làm việc · J2", () => {
     }
     await expect(page.getByRole("link", { name: "Ca làm việc" })).toHaveAttribute("aria-current", "page");
 
-    await page.getByRole("link", { name: "Giữ hàng" }).click();
-    await expect(page).toHaveURL(/\/nhan-vien$/);
-    await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ca làm việc" })).toBeVisible();
+    // BOD 12/12: nhân viên bỏ qua Giữ hàng (chỉ quản trị thấy)
+    await expect(page.getByRole("navigation", { name: "Khu nhân viên" }).getByRole("link", { name: "Giữ hàng" })).toHaveCount(0);
   });
 
   test("#205: 3 thẻ Hôm nay cùng kích thước ở 390, 820, 1440px; không còn dòng chú thích", async ({ page }) => {

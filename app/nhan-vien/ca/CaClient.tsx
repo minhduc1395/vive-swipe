@@ -197,7 +197,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
 
   return (
     <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den">
-      <TabNhanVien dangChon="ca" />
+      <TabNhanVien dangChon={manThongBao && !phieuId ? "thong_bao" : "ca"} />
       <ThanhTabCa
         dangChon={dangChonTab}
         chuaDoc={chuaDoc}

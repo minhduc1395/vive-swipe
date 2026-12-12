@@ -276,6 +276,7 @@ deals:
     hien_thi: true
     <<: *popup
     ket_thuc: 2027-01-03   # BOD 12/12: Uniura mua 4 tặng 1 chạy tiếp đợt 2 (đến hết Christmas Square)
+    ma_pos: CB01–CB04   # KiotViet: CB01 Hydro Boost, CB02 Deep Collagen, CB03 Vita-C, CB04 Cica (5 miếng 396.000)
     ap_dung_cho: ["8800274071278", "8800274071247", "8800274071285", "8800274071292"]
     dieu_kien: 5 miếng giá 396.000 (giá 99.000 là giá 1 miếng)
     dieu_kien_en: 5 masks for 396,000 (unit price 99,000)
@@ -334,7 +335,7 @@ deals:
   # Nguồn: QD-SALE-018 (LOPOE), QD-SALE-017 (Hansung: Beaund, Tiela), QD-SALE-016 (Mind: RUEM, JEEARA),
   # phiếu F09 đợt 2 v3 (11/12/2026). BOD 12/12: đưa lên web. Id deal LOPOE và combo RUEM = mã combo trên POS.
   # Không ghi gioi_han / gioi_han_qua vì chưa có số thật ("theo tồn"); chữ "số lượng có hạn" nằm trong dieu_kien.
-  # BOD 12/12: đợt 2 chỉ chạy 9 deal dưới đây + Uniura mua 4 tặng 1 (DC-05, đã nối ngày kết thúc tới 03/01/2027).
+  # BOD 12/12: đợt 2 chỉ chạy 9 deal dưới đây (+ MIND-CB1, MIND-CB3 chốt sau) + Uniura mua 4 tặng 1 (DC-05, đã nối ngày kết thúc tới 03/01/2027).
   # Chương trình đợt 1 còn lại (combo LOPOE 349K/725K/911K, quà theo hóa đơn, voucher, vòng quay, combo Medicube/SKINFOOD)
   # KHÔNG chạy đợt 2: giữ nguyên ngày kết thúc 29/11, không bật lại.
   - id: LP-SRM-2T1
@@ -438,10 +439,31 @@ deals:
     hook_en: Buy 2 Tiela products from 600K, get a free Laluseed Peeling Gel
     can_xac_nhan: "F09: quà Laluseed Peeling Gel (QT-LALU01) chưa có mã POS, tên đầy đủ, số công bố. OPB hỏi Hansung"
 
-  - id: MIND-CB2   # POS MIND-CB2: Nước thần (MIND013) + Kem lười (MIND004)
+  # BOD 12/12 "chốt luôn 2 combo đó": thêm MIND-CB1 (JEEARA) và MIND-CB3 (gội + xả RUEM) theo F09-MIND-01 /
+  # file VIVE_Ma_POS_khuyen_mai_dot2. Mã combo MIND-CB1/2/3 do WEB đặt, OPI tạo đúng mã này trên KiotViet.
+  - id: MIND-CB1
+    ten: "Combo JEEARA: Nước cân bằng + Kem chống nắng"
+    ten_en: "JEEARA Combo: Hydrating Balancer Toner + Tone-up UV Sunscreen"
+    loai: combo
+    ma_pos: MIND-CB1   # KiotViet: MIN012 + MIN003
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    thanh_phan: [{id: "8809254249782", so_luong: 1}, {id: "8809254381345", so_luong: 1}]
+    gia_combo: 1100000
+    qua: 4 miếng mặt nạ Ruem Peptide Moisture Deep Mask
+    qua_en: 4 Ruem Peptide Moisture Deep Mask sheets
+    dieu_kien: Quà theo combo, không cộng quà mua lẻ từng món. Số lượng quà có hạn
+    dieu_kien_en: The combo gift replaces the single-item gifts. While stocks last
+    hook: "Combo JEEARA Nước cân bằng + Kem chống nắng 1.100.000đ, tặng 4 miếng mặt nạ Ruem Peptide"
+    hook_en: "JEEARA Toner + Sunscreen combo 1,100,000đ with 4 free Ruem Peptide mask sheets"
+
+  - id: MIND-CB2
     ten: "Combo RUEM: Nước cân bằng + Kem chống nắng"
     ten_en: "RUEM Combo: Hydrating Toner + Tone-up UV Sunscreen"
     loai: combo
+    ma_pos: MIND-CB2   # KiotViet: MIN013 + MIN004
     trang_thai: DA_DUYET
     may_rui: false
     hien_thi: true
@@ -455,6 +477,24 @@ deals:
     hook: "Combo RUEM Nước cân bằng + Kem chống nắng 1.150.000đ, tặng 4 miếng mặt nạ Ruem Peptide"
     hook_en: "RUEM Toner + Sunscreen combo 1,150,000đ with 4 free Ruem Peptide mask sheets"
 
+  - id: MIND-CB3
+    ten: "Cặp RUEM: Dầu gội + Dầu xả 400ml"
+    ten_en: "RUEM Pair: Shampoo + Conditioner 400ml"
+    loai: combo
+    ma_pos: MIND-CB3   # KiotViet: MIN001 + MIN002
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    thanh_phan: [{id: "8809722452683", so_luong: 1}, {id: "8809722452690", so_luong: 1}]
+    gia_combo: 600000
+    qua: 4 miếng mặt nạ Ruem Peptide Moisture Deep Mask
+    qua_en: 4 Ruem Peptide Moisture Deep Mask sheets
+    dieu_kien: Mua cặp dầu gội + dầu xả mới có quà, chai lẻ không quà. Số lượng quà có hạn
+    dieu_kien_en: The gift comes with the shampoo + conditioner pair only, single bottles have no gift. While stocks last
+    hook: "Cặp dầu gội + dầu xả RUEM 400ml 600.000đ, tặng 4 miếng mặt nạ Ruem Peptide"
+    hook_en: "RUEM Shampoo + Conditioner pair 600,000đ with 4 free Ruem Peptide mask sheets"
+
   - id: MIND-QUA-2
     ten: Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide
     ten_en: Buy RUEM or JEEARA, get 2 Ruem Peptide mask sheets
@@ -464,9 +504,9 @@ deals:
     may_rui: false
     hien_thi: true
     <<: *dot2
-    ap_dung_cho: [RUEM-TONER-110, RUEM-SUN-50, RUEM-TXA-50, JEEARA-SERUM-50]
-    dieu_kien: "Mua Nước cân bằng RUEM Vital Hydrating Toner, Kem chống nắng RUEM Tone-up UV, Kem dưỡng RUEM TXA Niacinamide hoặc Tinh chất JEEARA Age Control Serum: mỗi sản phẩm tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Mua combo thì nhận quà theo combo. Số lượng quà có hạn"
-    dieu_kien_en: "Buy RUEM Vital Hydrating Toner, RUEM Tone-up UV Sunscreen, RUEM TXA Niacinamide Brightening Cream or JEEARA Age Control Serum: 2 free Ruem Peptide Moisture Deep Mask sheets per item. Combos get the combo gift instead. While stocks last"
+    ap_dung_cho: [RUEM-TONER-110, RUEM-SUN-50, RUEM-TXA-50, JEEARA-SERUM-50, "8809254249782", "8809254381345"]   # BOD 13/12: thêm JEEARA toner MIN012, kem chống nắng MIN003
+    dieu_kien: "Mua Nước cân bằng RUEM Vital Hydrating Toner, Kem chống nắng RUEM Tone-up UV, Kem dưỡng RUEM TXA Niacinamide, Tinh chất JEEARA Age Control Serum, Nước cân bằng JEEARA Vital Hydrating Balancer hoặc Kem chống nắng JEEARA Tone-up UV: mỗi sản phẩm tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Mua combo thì nhận quà theo combo. Số lượng quà có hạn"
+    dieu_kien_en: "Buy RUEM Vital Hydrating Toner, RUEM Tone-up UV Sunscreen, RUEM TXA Niacinamide Brightening Cream, JEEARA Age Control Serum, JEEARA Vital Hydrating Balancer Toner or JEEARA Tone-up UV Sunscreen: 2 free Ruem Peptide Moisture Deep Mask sheets per item. Combos get the combo gift instead. While stocks last"
     qua: 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm
     qua_en: 2 Ruem Peptide Moisture Deep Mask sheets per item
     hook: Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide

@@ -15,7 +15,9 @@ const ID_DOT_2 = [
   "HAN-BEAUND-TIELA",
   "HAN-BEAUND-LALU",
   "HAN-TIELA-600",
+  "MIND-CB1",
   "MIND-CB2",
+  "MIND-CB3",
   "MIND-QUA-2",
   "MIND-QUA-1",
 ];
@@ -25,12 +27,16 @@ const spMau = SAN_PHAM[0];
 const SP_MIND: SanPham[] = [
   { ...spMau, id: "RUEM-TONER-110", thuong_hieu: "RUEM", ten_hien_thi: "Nước cân bằng Vital Hydrating Toner", gia_ban: 620_000, gia_goc: 620_000, hien_thi: true },
   { ...spMau, id: "RUEM-SUN-50", thuong_hieu: "RUEM", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 620_000, gia_goc: 620_000, hien_thi: true },
+  { ...spMau, id: "8809254249782", thuong_hieu: "JEEARA", ten_hien_thi: "Nước cân bằng Vital Hydrating Balancer Toner", gia_ban: 600_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809254381345", thuong_hieu: "JEEARA", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 600_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809722452683", thuong_hieu: "RUEM", ten_hien_thi: "Dầu gội RUEM Shampoo", gia_ban: 310_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809722452690", thuong_hieu: "RUEM", ten_hien_thi: "Dầu xả RUEM Conditioner", gia_ban: 310_000, gia_goc: null, hien_thi: true },
   { ...spMau, id: "JEEARA-FOAM-120", thuong_hieu: "JEEARA", ten_hien_thi: "Sữa rửa mặt Creamy & Pure Cleansing Foam", gia_ban: 190_000, gia_goc: 190_000, hien_thi: true },
 ];
 const SP = [...SAN_PHAM, ...SP_MIND];
 
 describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
-  it("ngày 12/12 hiện đúng 9 deal đợt 2 + Uniura mua 4 tặng 1 (BOD 12/12); deal đợt 1 khác không hiện", () => {
+  it("ngày 12/12 hiện đúng 11 deal đợt 2 (9 + MIND-CB1, MIND-CB3 chốt sau) + Uniura mua 4 tặng 1 (BOD 12/12); deal đợt 1 khác không hiện", () => {
     const hien = layDealHienThi(DEALS, NGAY_DOT_2).map((d) => d.id).sort();
     expect(hien).toEqual([...ID_DOT_2, "DC-05"].sort());
     expect(hien).not.toContain("LOPOE-25");
@@ -38,7 +44,7 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
 
   it("trước 11/12 và sau 03/01 không hiện deal đợt 2", () => {
     expect(layDealHienThi(DEALS, "2026-12-10").map((d) => d.id)).toEqual(["DC-05"]);
-    expect(layDealHienThi(DEALS, "2027-01-03")).toHaveLength(10);
+    expect(layDealHienThi(DEALS, "2027-01-03")).toHaveLength(12);
     expect(layDealHienThi(DEALS, "2027-01-04")).toEqual([]);
   });
 
@@ -143,6 +149,14 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
       NGAY_DOT_2
     );
     expect(le.tong_tam_tinh).toBe(810_000);
+
+    // BOD 13/12: JEEARA toner MIN012, kem chống nắng MIN003 mua lẻ cũng tặng 2 miếng
+    const jeeara = tinhGio([{ san_pham_id: "8809254249782", so_luong: 1 }, { san_pham_id: "8809254381345", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect(jeeara.tong_tam_tinh).toBe(1_200_000);
+    expect(jeeara.qua_cong_them).toEqual(["2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm"]);
+    // Dầu gội lẻ không quà
+    const goi = tinhGio([{ san_pham_id: "8809722452683", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect(goi.qua_cong_them).toEqual([]);
     expect(le.qua_cong_them).toEqual([
       "2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",
       "1 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",
@@ -154,6 +168,14 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
     expect(combo.tiet_kiem).toBe(90_000);
     expect(combo.qua_du_kien).toBe("4 miếng mặt nạ Ruem Peptide Moisture Deep Mask");
     expect(combo.qua_cong_them).toEqual([]);
+
+    // BOD 12/12: MIND-CB1 (JEEARA 600K + 600K → 1.100.000), MIND-CB3 (gội + xả 310K + 310K → 600.000)
+    const cb1 = tinhGio([{ loai: "combo", deal_id: "MIND-CB1", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect([cb1.tong_le, cb1.tong_tam_tinh, cb1.tiet_kiem]).toEqual([1_200_000, 1_100_000, 100_000]);
+    expect(cb1.qua_du_kien).toBe("4 miếng mặt nạ Ruem Peptide Moisture Deep Mask");
+    const cb3 = tinhGio([{ loai: "combo", deal_id: "MIND-CB3", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect([cb3.tong_le, cb3.tong_tam_tinh, cb3.tiet_kiem]).toEqual([620_000, 600_000, 20_000]);
+    expect(cb3.qua_du_kien).toBe("4 miếng mặt nạ Ruem Peptide Moisture Deep Mask");
   });
 
   it("deal đợt 2 đủ bản tiếng Anh và không ghi số giới hạn khi chưa có số thật", () => {
@@ -168,12 +190,16 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
       expect(d.ket_thuc).toBe("2027-01-03");
     }
   });
-  it("mã POS theo KiotViet thật (OPI 12/12): 3 combo LOPOE; combo RUEM chưa có trên POS", () => {
+  it("mã POS: 3 combo LOPOE (KiotViet thật), Uniura CB01–CB04, 3 combo Mind MIND-CB1/2/3 (BOD 12/12)", () => {
     const coMa = DEALS.filter((d) => d.ma_pos).map((d) => [d.id, d.ma_pos]);
     expect(coMa).toEqual([
+      ["DC-05", "CB01–CB04"],
       ["LP-SRM-2T1", "CB_LOPOE_L1"],
       ["LP-AMP-2T1", "CB_LOPOE_L2"],
       ["LP-KEM-2T1", "CB_LOPOE_L3"],
+      ["MIND-CB1", "MIND-CB1"],
+      ["MIND-CB2", "MIND-CB2"],
+      ["MIND-CB3", "MIND-CB3"],
     ]);
   });
 });
