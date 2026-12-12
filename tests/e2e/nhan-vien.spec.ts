@@ -16,7 +16,7 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
       window.localStorage.removeItem(key);
     }, KHOA_NHAN_VIEN_SESSION);
 
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
 
     // Phải thấy form đăng nhập nhân viên
     await expect(
@@ -36,7 +36,7 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
 
     // Đăng nhập nhanh bằng tài khoản ca trực
     await page
@@ -140,7 +140,7 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
       );
     }, KHOA_NHAN_VIEN_SESSION);
 
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
 
     // Tìm kiếm theo 4 số cuối SĐT của đơn VIVE-3307 (SĐT che thành ******2112, tìm bằng 2112)
     const inputTim = page.locator("input#tim");
@@ -166,7 +166,7 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
     await page.getByRole("button", { name: /Đăng nhập thử/i }).click();
     const tieuDe = page.getByRole("heading", { name: "Giữ hàng hôm nay" });
     await expect(tieuDe).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/nhan-vien");
+    await page.goto("/nhan-vien?xem=giu-hang");
     await page.getByRole("button", { name: /Đăng nhập thử/i }).click();
     await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toBeVisible();
     await expect(page.locator("[data-don]").first()).toBeVisible();

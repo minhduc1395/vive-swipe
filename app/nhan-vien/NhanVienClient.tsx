@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
+import { useRouter } from "next/navigation";
 import {
   layPhienNhanVienLocal,
   dangXuatNhanVienLocal,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/nhan-vien/auth";
 import { DangNhapNhanVien } from "./DangNhapNhanVien";
 import { BangNhanVien } from "./BangNhanVien";
-import { TabNhanVien } from "./TabNhanVien";
+import { TRANG_DAU_NHAN_VIEN, TabNhanVien } from "./TabNhanVien";
 
 export function NhanVienClient() {
   const [phien, setPhien] = useState<PhienNhanVien | null>(null);
@@ -31,7 +32,15 @@ export function NhanVienClient() {
     };
   }, []);
 
-  if (!daKiemTra) {
+  // BOD 12/12: vào /nhan-vien không kèm gì (không mã QR, không chọn tab Giữ hàng) thì mở Thông báo.
+  // Nhân viên bỏ qua Giữ hàng; quét QR đơn giữ hàng (?ma=) vẫn mở như cũ.
+  const router = useRouter();
+  const veTrangDau = Boolean(phien) && typeof window !== "undefined" && window.location.search === "";
+  useEffect(() => {
+    if (veTrangDau) router.replace(TRANG_DAU_NHAN_VIEN);
+  }, [veTrangDau, router]);
+
+  if (!daKiemTra || veTrangDau) {
     return (
       <div className="w-full min-h-[500px] flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-den" />
