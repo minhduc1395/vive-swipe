@@ -29,3 +29,4 @@ Trang nhân viên (tra mã giữ hàng tại booth) và trang quản trị; cron
 - Khác so với trước: máy lưu bản tóm tắt thẻ (`localStorage` `vive_khuyen_mai_da_nam`) khi bấm "Đã nắm" (lần đầu tự lưu). Lần sau thấy khung "Có N thay đổi": deal mới, dòng đã đổi (kèm "Trước: …"), deal đã kết thúc.
 - Hàm thuần `lib/nhan-vien/khuyen-mai.ts`; test `tests/nhan-vien-khuyen-mai.test.ts`, e2e `nhan-vien-khuyen-mai.spec.ts`.
 - Quà theo sản phẩm của trang /q/ (`data/qr-qua-tang.json`) không đọc ở đây; quà đã nằm trong deal.
+- 12/12 (sau #246, BOD): thẻ gọn. Đóng: tên + 1 dòng tóm tắt (`tomTatDeal`: giá / số sp, "Tặng …", "Từ X tặng …") + ô mã POS; bấm mở chi tiết theo mẫu cố định. Mã POS lấy từ trường tuỳ chọn `ma_pos` của deal (`DealSchema`, nằm trong `du_lieu` jsonb, không cần migration); trống thì không hiện ô. Tab đọc thêm bảng `san_pham` (đè bản tĩnh, `gopSanPham`) để mã chỉ có trên DB (vd RUEM) vẫn ra tên và nhãn.
