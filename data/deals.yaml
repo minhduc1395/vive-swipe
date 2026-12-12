@@ -450,7 +450,7 @@ deals:
     may_rui: false
     hien_thi: true
     <<: *dot2
-    thanh_phan: [{id: JEEARA-TONER-145, so_luong: 1}, {id: JEEARA-SUN-50, so_luong: 1}]
+    thanh_phan: [{id: "8809254249782", so_luong: 1}, {id: "8809254381345", so_luong: 1}]
     gia_combo: 1100000
     qua: 4 miếng mặt nạ Ruem Peptide Moisture Deep Mask
     qua_en: 4 Ruem Peptide Moisture Deep Mask sheets
@@ -486,7 +486,7 @@ deals:
     may_rui: false
     hien_thi: true
     <<: *dot2
-    thanh_phan: [{id: RUEM-SHAMPOO-400, so_luong: 1}, {id: RUEM-COND-400, so_luong: 1}]
+    thanh_phan: [{id: "8809722452683", so_luong: 1}, {id: "8809722452690", so_luong: 1}]
     gia_combo: 600000
     qua: 4 miếng mặt nạ Ruem Peptide Moisture Deep Mask
     qua_en: 4 Ruem Peptide Moisture Deep Mask sheets

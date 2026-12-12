@@ -27,10 +27,10 @@ const spMau = SAN_PHAM[0];
 const SP_MIND: SanPham[] = [
   { ...spMau, id: "RUEM-TONER-110", thuong_hieu: "RUEM", ten_hien_thi: "Nước cân bằng Vital Hydrating Toner", gia_ban: 620_000, gia_goc: 620_000, hien_thi: true },
   { ...spMau, id: "RUEM-SUN-50", thuong_hieu: "RUEM", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 620_000, gia_goc: 620_000, hien_thi: true },
-  { ...spMau, id: "JEEARA-TONER-145", thuong_hieu: "JEEARA", ten_hien_thi: "Nước cân bằng Vital Hydrating Balancer Toner", gia_ban: 600_000, gia_goc: null, hien_thi: false },
-  { ...spMau, id: "JEEARA-SUN-50", thuong_hieu: "JEEARA", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 600_000, gia_goc: null, hien_thi: false },
-  { ...spMau, id: "RUEM-SHAMPOO-400", thuong_hieu: "RUEM", ten_hien_thi: "Dầu gội RUEM Shampoo", gia_ban: 310_000, gia_goc: null, hien_thi: false },
-  { ...spMau, id: "RUEM-COND-400", thuong_hieu: "RUEM", ten_hien_thi: "Dầu xả RUEM Conditioner", gia_ban: 310_000, gia_goc: null, hien_thi: false },
+  { ...spMau, id: "8809254249782", thuong_hieu: "JEEARA", ten_hien_thi: "Nước cân bằng Vital Hydrating Balancer Toner", gia_ban: 600_000, gia_goc: null, hien_thi: false },
+  { ...spMau, id: "8809254381345", thuong_hieu: "JEEARA", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 600_000, gia_goc: null, hien_thi: false },
+  { ...spMau, id: "8809722452683", thuong_hieu: "RUEM", ten_hien_thi: "Dầu gội RUEM Shampoo", gia_ban: 310_000, gia_goc: null, hien_thi: false },
+  { ...spMau, id: "8809722452690", thuong_hieu: "RUEM", ten_hien_thi: "Dầu xả RUEM Conditioner", gia_ban: 310_000, gia_goc: null, hien_thi: false },
   { ...spMau, id: "JEEARA-FOAM-120", thuong_hieu: "JEEARA", ten_hien_thi: "Sữa rửa mặt Creamy & Pure Cleansing Foam", gia_ban: 190_000, gia_goc: 190_000, hien_thi: true },
 ];
 const SP = [...SAN_PHAM, ...SP_MIND];
