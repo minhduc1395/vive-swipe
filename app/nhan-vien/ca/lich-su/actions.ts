@@ -5,7 +5,7 @@
  * - Staff: phiếu + các lần nhập hàng 7 ngày gần nhất, chỉ xem; không thấy dữ liệu tài khoản thử.
  * - Quản trị: mọi ngày (lọc ngày, người, loại), nhật ký sửa, bình luận.
  */
-import { SAN_PHAM } from "@/lib/data";
+import { laySanPhamCaServer } from "@/lib/ca/san-pham-server";
 import { ngayVN } from "@/lib/ca/tinh";
 import { congNgay, laNgayHopLe } from "@/lib/ca/lich-truc";
 import { laPhieuThu, thayDuLieuThu } from "@/lib/ca/tai-khoan-thu";
@@ -95,7 +95,7 @@ export async function actionLichSu(
     const ten: Record<string, string> = {};
     const tenSp: Record<string, string> = {};
     const anh: Record<string, string> = {};
-    const spTheoId = new Map(SAN_PHAM.map((s) => [s.id, s]));
+    const spTheoId = new Map((await laySanPhamCaServer()).map((s) => [s.id, s]));
     for (const m of muc) {
       ten[m.nguoi] = tenTatCa[m.nguoi] ?? "Nhân viên";
       if (m.sanPhamId && !tenSp[m.sanPhamId]) {

@@ -4,7 +4,7 @@
  * Server Actions màn Quản lý (#195 J4): doanh thu + Excel, cài đặt, ca trễ.
  * Mọi action chỉ cho quản trị (`quan_tri`), kiểm ở server; trả `{ ok, data }` / `{ ok: false, ma, loi }`.
  */
-import { SAN_PHAM } from "@/lib/data";
+import { laySanPhamCaServer } from "@/lib/ca/san-pham-server";
 import { layAdmin } from "@/lib/supabase/admin";
 import { dichLoiDoiMatKhauSupabase, kiemMatKhauDatLai } from "@/lib/nhan-vien/auth";
 import { ngayVN } from "@/lib/ca/tinh";
@@ -307,7 +307,7 @@ export async function actionTimCauHinhSanPham(
   return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
     if (typeof chuoiTim !== "string" || chuoiTim.length > 100)
       throw new LoiNhapQuanLy("Chuỗi tìm không hợp lệ");
-    const sp = timSanPhamNhap(SAN_PHAM, chuoiTim);
+    const sp = timSanPhamNhap(await laySanPhamCaServer(), chuoiTim);
     const ch = new Map((await ql.layCauHinh(sp.map((x) => x.id))).map((c) => [c.san_pham_id, c]));
     return xongCa(
       sp.map((x) => ({
@@ -336,7 +336,8 @@ export async function actionLuuCauHinhSanPham(
   return chayQuanLy(token, "quan_tri", async (_nv, _kho, ql) => {
     if (typeof c !== "object" || c === null) throw new LoiNhapQuanLy("Dữ liệu không hợp lệ");
     const id = chuoiBatBuocQL(c.san_pham_id, "sản phẩm", 100);
-    if (!SAN_PHAM.some((x) => x.id === id)) throw new LoiNhapQuanLy("Không có sản phẩm này");
+    const dsSp = await laySanPhamCaServer();
+    if (!dsSp.some((x) => x.id === id)) throw new LoiNhapQuanLy("Không có sản phẩm này");
     return xongCa(
       await ql.luuCauHinh({
         san_pham_id: id,
@@ -405,18 +406,19 @@ async function taiDoiChieuPos(
   ql: KhoQuanLy,
   kemThu: boolean,
 ): Promise<DoiChieuPosKq> {
-  const [loPos, dsCauHinh, dem, xuatNhap, loi, { ten, idThu }] = await Promise.all([
+  const [loPos, dsCauHinh, dem, xuatNhap, loi, { ten, idThu }, dsSp] = await Promise.all([
     ql.layLoTonPosMoiNhat(),
     ql.layCauHinhTatCa(),
     kho.layDongTatCa("ca_dem_hang"),
     kho.layDongTatCa("ca_xuat_nhap_kho"),
     kho.layDongTatCa("ca_hang_loi"),
     tenVaThu(kho),
+    laySanPhamCaServer(),
   ]);
 
   const tonApp = tonHang({ dem, xuatNhap, loi }, { idThu, kemThu });
   const mapCauHinh = new Map(dsCauHinh.map((c) => [c.san_pham_id, c]));
-  const { dong, khongKhop } = tinhDoiChieuPos(loPos, tonApp, mapCauHinh, SAN_PHAM);
+  const { dong, khongKhop } = tinhDoiChieuPos(loPos, tonApp, mapCauHinh, dsSp);
   const thuongHieu = [...new Set(dong.map((d) => d.thuong_hieu))].sort((a, b) =>
     a.localeCompare(b, "vi"),
   );
@@ -471,7 +473,7 @@ export async function actionTaiLenTonPos(
       throw new LoiNhapQuanLy("File quá lớn (tối đa 5 MB).");
     }
 
-    const parsed = await docFileTonPos(tenFile, duoi.endsWith(".csv") ? buf.toString("utf-8") : buf, SAN_PHAM);
+    const parsed = await docFileTonPos(tenFile, duoi.endsWith(".csv") ? buf.toString("utf-8") : buf, await laySanPhamCaServer());
     if (!parsed.thanhCong) {
       throw new LoiNhapQuanLy(parsed.loi ?? "Không đọc được dữ liệu tồn kho.");
     }
