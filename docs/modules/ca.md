@@ -145,3 +145,12 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Tiến độ "Đã xác nhận X/Y" và số trong ô của phiếu tính theo `demPhieu` của đúng phiếu đó.
 - Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
 - Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
+
+## Tự đóng phiếu 22:00 + email nhắc 21:15 (BOD 12/12)
+
+- Quầy đóng 21:00 (`lib/ca/tu-dong-dong.ts`). **21:15–21:59**: email nhắc người còn phiếu nháp, người trực kết ca chưa lập Kết ca, hoặc Kết ca có tổng tiền 0 (thường do quên). Email tự động, ghi rõ không trả lời; gửi qua Resend (`EMAIL_FROM`), không đi qua hộp thư của ai.
+- **22:00**: mọi phiếu còn nháp (Mở ca, Giao ca, Kết ca) tự chuyển "xong" với dữ liệu đã lưu trên server. Giao ca chưa ai bấm Nhận: mặc định đồng ý, người nhận = người trực kết ca theo lịch (không có thì người lập Kết ca, cuối cùng là người giao). Phiếu hiện dòng "Hệ thống tự đóng lúc 22:00".
+- Sau 22:00 nhân viên không sửa / lập phiếu của ngày đó; chỉ quản trị sửa ("Sửa (quản trị)").
+- Tiền nháp giờ tự lưu lên server (trước chỉ lưu ở máy) để 22:00 có đủ số.
+- Chạy: cron `/api/cron/dong-ca` (Cloud Scheduler, mỗi 15 phút, `Authorization: Bearer <CRON_SECRET>`) + dự phòng khi mở màn Ca / mở phiếu (chỉ đóng, không gửi mail).
+- Test/e2e: `NEXT_PUBLIC_CA_TAT_TU_DONG=1` tắt tự đóng (vitest, playwright). Test: `tests/ca-tu-dong-dong.test.ts`.

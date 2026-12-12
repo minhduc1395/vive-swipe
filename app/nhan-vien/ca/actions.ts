@@ -45,6 +45,8 @@ import {
 } from "@/lib/ca/quyen";
 import { demCuaNguoiKhacTrongCa, raKeVuotKho, tonCua, tonHang, type TonHangSp } from "@/lib/ca/ton-hang";
 import { demTheoPhieu, type DemPhieu } from "@/lib/ca/dem-nhap";
+import { quaGioTuDong, GIO_TU_DONG } from "@/lib/ca/tu-dong-dong";
+import { dongPhieuQuaHan } from "@/lib/ca/chay-tu-dong";
 import {
   laPhieuThu,
   locDongChoNguoiXem,
@@ -354,6 +356,7 @@ async function quyenHomNay(kho: KhoCa, bc: BoiCanhNguoi, ngay: string, phieuNgay
 
 export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<HomNayCa>> {
   return chay(token, "nhan_vien", async (nv, kho) => {
+    await dongQuaHan(kho);
     const ngay = ngayVN();
     const [tatCaPhieu, ngayCa, vatTu, bc, lich] = await Promise.all([
       kho.layPhieuTheoNgay(ngay),
@@ -480,6 +483,8 @@ export async function actionTaoPhieu(
 ): Promise<KetQuaCa<CaPhieu>> {
   return chay(token, "nhan_vien", async (nv, kho) => {
     if (!laDoiTuong(vao)) throw new LoiNhap("Dữ liệu phiếu không hợp lệ");
+    if (nv.vaiTro !== "quan_tri" && quaGioTuDong(ngayVN()))
+      return loi("khong_quyen", `Đã quá ${GIO_TU_DONG}, không lập phiếu mới cho hôm nay.`);
     const loai = trongDs(vao.loai, LOAI_PHIEU, "Loại phiếu");
     const thayCho = chuoi(vao.thay_cho, "Phiếu cũ", 64);
     if (thayCho) {
@@ -515,7 +520,20 @@ async function layPhieuCuaToi(
   const p = await kho.layPhieu(id);
   if (!p) return loi("khong_tim_thay", "Không tìm thấy phiếu");
   if (p.nguoi_lap !== nv.id) return loi("khong_quyen", "Chỉ người lập phiếu được sửa phiếu");
+  if (quaGioTuDong(p.ngay)) return loi("khong_quyen", CAU_DA_TU_DONG);
   return p;
+}
+
+/** BOD 12/12: sau 22:00 phiếu của ngày đó tự đóng, nhân viên không sửa nữa. */
+const CAU_DA_TU_DONG = `Đã quá ${GIO_TU_DONG}, phiếu đã tự đóng. Chỉ quản trị sửa được.`;
+
+/** Đóng phiếu quá hạn trước khi đọc (dự phòng khi cron chưa chạy); lỗi thì bỏ qua. */
+async function dongQuaHan(kho: KhoCa): Promise<void> {
+  try {
+    await dongPhieuQuaHan(kho);
+  } catch (e) {
+    console.error("[Ca] Tự đóng khi mở app lỗi", e);
+  }
 }
 
 export async function actionLuuNhapPhieu(
@@ -656,6 +674,7 @@ async function nhanPhieu(
     if (!p || !thayPhieu(bc, p)) return loi("khong_tim_thay", "Không tìm thấy phiếu");
     if (p.loai !== "giao_ca" || p.trang_thai !== "cho_nhan")
       throw new LoiNhap("Phiếu không ở trạng thái chờ nhận");
+    if (quaGioTuDong(p.ngay)) return loi("khong_quyen", CAU_DA_TU_DONG);
     if (!cungTheGioi(bc, p)) return loi("khong_quyen", "Tài khoản thử không nhận ca thật");
     // #207: nhận ca = bất kỳ nhân viên nào khác người giao (lịch không cấp quyền)
     const q = quyenNhanCa(p, bc.nguoi);
@@ -1265,6 +1284,7 @@ export async function actionLayPhieuCa(
 ): Promise<KetQuaCa<{ phieu: CaPhieu; tien: CaTien | null; tenNguoi: Record<string, string> }>> {
   return chay(token, "nhan_vien", async (nv, kho) => {
     if (typeof id !== "string" || !id || id.length > 64) throw new LoiNhap("Mã phiếu không hợp lệ");
+    await dongQuaHan(kho);
     const [p, bc] = await Promise.all([kho.layPhieu(id), boiCanhNguoi(kho, nv)]);
     if (!p || !thayPhieu(bc, p)) return loi("khong_tim_thay", "Không tìm thấy phiếu");
     const tenNguoi: Record<string, string> = {};

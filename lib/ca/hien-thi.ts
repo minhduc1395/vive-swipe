@@ -3,6 +3,7 @@
  * quỹ đầu ca gợi ý, người đang trực, quyền sửa trong 15 phút. Không đọc DB.
  */
 import { conSuaDuoc, dongMoiNhat } from "./tinh";
+import { quaGioTuDong } from "./tu-dong-dong";
 import type {
   CaPhieu,
   CaTien,
@@ -250,6 +251,8 @@ export function phieuConSua(
   bayGio: Date | string | number = Date.now(),
 ): boolean {
   if (p.nguoi_lap !== toiId) return false;
+  // BOD 12/12: quá 22:00 phiếu tự đóng, chỉ quản trị sửa
+  if (quaGioTuDong(p.ngay, bayGio)) return false;
   if (p.trang_thai === "nhap") return true;
   const moc = mocDongHo(p);
   return moc !== null && conSuaDuoc(moc, bayGio);
