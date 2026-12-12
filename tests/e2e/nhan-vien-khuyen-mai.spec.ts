@@ -55,7 +55,11 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
     await expect(srm.locator("[data-ma-pos]")).toHaveText("CB_LOPOE_L1");
     await expect(srm.locator("[data-chi-tiet-km]")).toHaveCount(0);
     await expect(page.locator('[data-the-km="LP-AMP-2T1"] [data-ma-pos]')).toHaveText("CB_LOPOE_L2");
-    await expect(page.locator('[data-the-km="MIND-CB2"] [data-ma-pos]')).toHaveCount(0); // combo RUEM chưa có trên POS
+    // BOD 12/12: mã combo Mind và Uniura
+    await expect(page.locator('[data-the-km="MIND-CB1"] [data-ma-pos]')).toHaveText("MIND-CB1");
+    await expect(page.locator('[data-the-km="MIND-CB2"] [data-ma-pos]')).toHaveText("MIND-CB2");
+    await expect(page.locator('[data-the-km="MIND-CB3"] [data-ma-pos]')).toHaveText("MIND-CB3");
+    await expect(page.locator('[data-the-km="DC-05"] [data-ma-pos]')).toHaveText("CB01–CB04");
     await expect(page.locator('[data-the-km="HAN-TIELA-600"] [data-ma-pos]')).toHaveCount(0);
     await expect(page.locator('[data-the-km="LOPOE-25"]')).toHaveCount(0); // đợt 1 đã hết
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
