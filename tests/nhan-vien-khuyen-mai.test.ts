@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DEALS, SAN_PHAM } from "@/lib/data";
 import type { Deal } from "@/lib/data/types";
 import {
-  banLuuTu,
-  docBanLuu,
   giaiDoan,
   nhomKhuyenMai,
-  soKhacBiet,
-  soSanhGiaTri,
   tomTatDeal,
 } from "@/lib/nhan-vien/khuyen-mai";
 import { gopSanPham } from "@/lib/nhan-vien/tai-khuyen-mai";
@@ -50,20 +46,6 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     expect(n[0].the[0]).toMatchObject({ sapHet: true, moiBatDau: false });
   });
 
-  it("so khác biệt với bản đã nắm: mới, đổi (kèm giá trị cũ), đã hết", () => {
-    expect(soKhacBiet(nhom, null).tong).toBe(0); // lần đầu: không báo
-    const truoc = banLuuTu(nhom);
-    expect(soKhacBiet(nhom, truoc).tong).toBe(0);
-    truoc["LP-SRM-2T1"] = { ...truoc["LP-SRM-2T1"], dong: { ...truoc["LP-SRM-2T1"].dong, gia: "299.000đ" } };
-    delete truoc["DC-05"];
-    truoc["CU"] = { ten: "Deal cũ", dong: truoc["LP-AMP-2T1"].dong };
-    const k = soKhacBiet(nhom, truoc);
-    expect([...k.moi]).toEqual(["DC-05"]);
-    expect(k.doi.get("LP-SRM-2T1")).toEqual([{ truong: "gia", truoc: "299.000đ", sau: "249.000đ cho 2 sản phẩm" }]);
-    expect(k.daHet).toEqual([{ id: "CU", ten: "Deal cũ" }]);
-    expect(k.tong).toBe(3);
-  });
-
   it("thẻ đóng: tóm tắt giá + quà; mã POS lấy từ ma_pos", () => {
     const d = (id: string) => DEALS.find((x) => x.id === id) as Deal;
     expect(tomTatDeal(d("LP-SRM-2T1"))).toBe("249.000đ / 2 sp");
@@ -75,15 +57,6 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     );
     expect(the(nhom, "HAN-TIELA-600")?.dong.maPos).toBe("");
     expect(the(nhom, "LP-SRM-2T1")?.dong.maPos).toBe("CB_LOPOE_L1"); // mã combo thật trên KiotViet
-    // Bản đã nắm cũ (chưa có maPos) không bị báo đổi ở deal chưa có mã POS
-    const khongMa = nhomKhuyenMai(
-      DEALS.map((x) => ({ ...x, ma_pos: undefined })),
-      SAN_PHAM,
-      HOM_NAY,
-    );
-    const cu = JSON.parse(JSON.stringify(banLuuTu(khongMa))) as ReturnType<typeof banLuuTu>;
-    for (const v of Object.values(cu)) delete (v.dong as Partial<typeof v.dong>).maPos;
-    expect(soKhacBiet(khongMa, cu).tong).toBe(0);
   });
 
   it("sản phẩm DB đè bản tĩnh; mã chỉ có trên DB vẫn ra tên", () => {
@@ -96,12 +69,6 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     expect(n[0].the[0].dong.apDung).toContain("Nước thần RUEM");
   });
 
-  it("đọc bản đã nắm hỏng thì bỏ qua", () => {
-    expect(docBanLuu(null)).toBeNull();
-    expect(docBanLuu("{hỏng")).toBeNull();
-    expect(docBanLuu("[1]")).toBeNull();
-    expect(docBanLuu('{"A":{"ten":"x","dong":{}}}')).toEqual({ A: { ten: "x", dong: {} } });
-  });
   it("sản phẩm chỉ có trên Supabase (RUEM) hiện tên + nhãn khi truyền danh sách đầy đủ", () => {
     const mau = SAN_PHAM[0];
     const them = [
@@ -111,34 +78,5 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     const t = the(nhomKhuyenMai(DEALS, [...SAN_PHAM, ...them], HOM_NAY), "MIND-CB2");
     expect(t?.nhan).toBe("RUEM");
     expect(t?.dong.apDung).toBe("Nước cân bằng Vital Hydrating Toner + Kem chống nắng Tone-up UV Sunscreen");
-  });
-});
-
-describe("Tóm tắt thay đổi: từ gì sang gì (BOD 12/12)", () => {
-  it("giá trị đơn: cũ → mới", () => {
-    expect(soSanhGiaTri("249.000đ cho 2 sản phẩm", "259.000đ cho 2 sản phẩm")).toEqual({
-      kieu: "thay",
-      truoc: "249.000đ cho 2 sản phẩm",
-      sau: "259.000đ cho 2 sản phẩm",
-    });
-  });
-
-  it("danh sách áp dụng còn chung mục: chỉ nổi mục thêm, mục bỏ", () => {
-    expect(soSanhGiaTri("Toner A, Serum B, Kem C", "Toner A, Kem C, Sữa rửa mặt D")).toEqual({
-      kieu: "danh-sach",
-      noi: ", ",
-      muc: [
-        { chu: "Toner A", trangThai: "giu" },
-        { chu: "Kem C", trangThai: "giu" },
-        { chu: "Sữa rửa mặt D", trangThai: "them" },
-        { chu: "Serum B", trangThai: "bo" },
-      ],
-    });
-    expect(soSanhGiaTri("Toner A + Kem C", "2 × Toner A + Kem C").kieu).toBe("danh-sach");
-  });
-
-  it("danh sách không còn mục chung, hoặc trống: hiện cũ → mới", () => {
-    expect(soSanhGiaTri("Toner A, Kem C", "Serum B, Sữa D").kieu).toBe("thay");
-    expect(soSanhGiaTri("", "Toner A")).toEqual({ kieu: "thay", truoc: "", sau: "Toner A" });
   });
 });

@@ -2,9 +2,7 @@
  * Tab "Khuyến mãi" của khu nhân viên (BOD 12/12): mọi deal đang chạy hôm nay, trình bày theo
  * 1 mẫu thẻ cố định để mỗi lần dữ liệu đổi không thành 1 kiểu trình bày khác. Dữ liệu đọc thẳng
  * bảng `deal` (Supabase), nên quản lý sửa deal là tab tự đổi theo.
- *
- * "Khác so với trước": máy lưu bản tóm tắt các thẻ lúc nhân viên bấm "Đã nắm"; lần sau mở tab
- * thấy rõ deal mới, deal đã hết và từng dòng đã đổi (kèm giá trị cũ).
+
  */
 import type { Deal, LoaiDeal, SanPham } from "@/lib/data/types";
 import { dinhDangTienGio } from "@/lib/dinh-dang";
@@ -229,101 +227,4 @@ export function giaiDoan(nhom: readonly NhomNhan[]): string[] {
   const ds = new Set<string>();
   for (const n of nhom) for (const t of n.the) if (t.dong.thoiGian) ds.add(t.dong.thoiGian);
   return [...ds].sort();
-}
-
-// ===================== Khác so với lần trước =====================
-
-/** Bản tóm tắt lưu ở máy: id → tên + các dòng của thẻ. */
-export type BanLuuKhuyenMai = Record<string, { ten: string; dong: DongThe }>;
-
-export const KHOA_BAN_LUU = "vive_khuyen_mai_da_nam";
-
-export function banLuuTu(nhom: readonly NhomNhan[]): BanLuuKhuyenMai {
-  const ban: BanLuuKhuyenMai = {};
-  for (const n of nhom) for (const t of n.the) ban[t.id] = { ten: t.ten, dong: t.dong };
-  return ban;
-}
-
-export function docBanLuu(chuoi: string | null): BanLuuKhuyenMai | null {
-  if (!chuoi) return null;
-  try {
-    const v = JSON.parse(chuoi) as unknown;
-    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
-    return v as BanLuuKhuyenMai;
-  } catch {
-    return null;
-  }
-}
-
-export interface DongDoi {
-  truong: keyof DongThe;
-  truoc: string;
-  sau: string;
-}
-
-export interface KhacBiet {
-  /** id deal mới có so với lần trước. */
-  moi: Set<string>;
-  /** id → các dòng đã đổi. */
-  doi: Map<string, DongDoi[]>;
-  /** Deal lần trước có mà nay không còn. */
-  daHet: Array<{ id: string; ten: string }>;
-  tong: number;
-}
-
-/** So thẻ hiện tại với bản đã nắm. Chưa từng nắm (`truoc` null) → không báo khác. */
-export function soKhacBiet(nhom: readonly NhomNhan[], truoc: BanLuuKhuyenMai | null): KhacBiet {
-  const kq: KhacBiet = { moi: new Set(), doi: new Map(), daHet: [], tong: 0 };
-  if (!truoc) return kq;
-  const nay = banLuuTu(nhom);
-  for (const [id, t] of Object.entries(nay)) {
-    const cu = truoc[id];
-    if (!cu) {
-      kq.moi.add(id);
-      continue;
-    }
-    const doi = THU_TU_DONG.filter((k) => (cu.dong?.[k] ?? "") !== t.dong[k]).map((k) => ({
-      truong: k,
-      truoc: cu.dong?.[k] ?? "",
-      sau: t.dong[k],
-    }));
-    if (doi.length > 0) kq.doi.set(id, doi);
-  }
-  for (const [id, cu] of Object.entries(truoc)) if (!nay[id]) kq.daHet.push({ id, ten: cu.ten });
-  kq.tong = kq.moi.size + kq.doi.size + kq.daHet.length;
-  return kq;
-}
-
-// ===================== Hiện 1 dòng đã đổi: từ gì sang gì =====================
-
-/** 1 mục khi so 2 danh sách: giữ nguyên, mới thêm, hoặc đã bỏ. */
-export interface MucSoSanh {
-  chu: string;
-  trangThai: "giu" | "them" | "bo";
-}
-
-export type SoSanhGiaTri =
-  | { kieu: "danh-sach"; noi: string; muc: MucSoSanh[] }
-  | { kieu: "thay"; truoc: string; sau: string };
-
-const NOI_DANH_SACH = ["; ", " + ", ", "] as const;
-
-/**
- * So giá trị cũ và mới của 1 dòng (BOD 12/12: tóm tắt thay đổi phải ghi rõ đổi từ gì sang gì).
- * Dòng dạng danh sách (sản phẩm áp dụng, quà theo mốc...) mà còn chung mục thì so từng mục,
- * để chỉ phần thêm / bỏ nổi lên; còn lại hiện nguyên giá trị cũ → mới.
- */
-export function soSanhGiaTri(truoc: string, sau: string): SoSanhGiaTri {
-  for (const noi of NOI_DANH_SACH) {
-    const cu = truoc ? truoc.split(noi) : [];
-    const moi = sau ? sau.split(noi) : [];
-    if (cu.length < 2 && moi.length < 2) continue;
-    const boCu = new Set(cu);
-    const boMoi = new Set(moi);
-    if (!moi.some((m) => boCu.has(m))) continue;
-    const muc: MucSoSanh[] = moi.map((m) => ({ chu: m, trangThai: boCu.has(m) ? "giu" : "them" }));
-    for (const c of cu) if (!boMoi.has(c)) muc.push({ chu: c, trangThai: "bo" });
-    return { kieu: "danh-sach", noi, muc };
-  }
-  return { kieu: "thay", truoc, sau };
 }

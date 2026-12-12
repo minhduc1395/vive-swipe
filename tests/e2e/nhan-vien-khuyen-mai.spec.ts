@@ -38,7 +38,7 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
     await datDaKhaoSat(page);
   });
 
-  test("thẻ gọn bấm mở chi tiết, mã POS riêng; quản lý sửa giá thì báo thay đổi, Đã nắm thì ẩn", async ({ page }) => {
+  test("thẻ gọn bấm mở chi tiết, mã POS riêng; quản lý sửa giá thì thẻ tự đổi, không có khối so sánh", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await giaLapSupabase(page, 249000);
     await page.goto("/nhan-vien/ca");
@@ -82,30 +82,12 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
     await expect(ruem.locator('[data-dong="apDung"]')).toContainText("Nước thần RUEM");
     await expect(page.getByRole("region", { name: "Thay đổi so với lần trước" })).toHaveCount(0);
 
-    // Quản lý sửa giá trên Supabase → mở lại tab thấy thay đổi
+    // Quản lý sửa giá trên Supabase → thẻ tự đổi, không hiện khối so sánh cũ/mới
     await giaLapSupabase(page, 259000);
     await page.reload();
-    const bao = page.getByRole("region", { name: "Thay đổi so với lần trước" });
-    await expect(bao).toContainText("Có 1 thay đổi");
-    // Ghi rõ đổi từ gì sang gì, phần mới nổi bật, phần cũ gạch ngang
-    const dongGia = bao.locator('[data-doi-km="LP-SRM-2T1"] [data-dong-doi="gia"]');
-    await expect(bao.locator('[data-doi-km="LP-SRM-2T1"]')).toContainText("Đổi: Sữa rửa mặt LOPOE");
-    await expect(dongGia.locator("[data-cu]")).toHaveText("249.000đ cho 2 sản phẩm");
-    await expect(dongGia.locator("[data-moi]")).toHaveText("259.000đ cho 2 sản phẩm");
-    expect(await dongGia.locator("[data-cu]").evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain(
-      "line-through",
-    );
-    await bao.screenshot({ path: test.info().outputPath("tom-tat-thay-doi.png") });
-    await expect(srm.locator("[data-nhan-doi]")).toBeVisible();
     await expect(srm.locator("[data-tom-tat-km]")).toHaveText("259.000đ / 2 sp");
-    await srm.getByRole("button").click();
-    await expect(srm.locator("[data-truoc]")).toHaveText("Trước: 249.000đ cho 2 sản phẩm");
-
-    await bao.getByRole("button", { name: "Đã nắm" }).click();
-    await expect(bao).toHaveCount(0);
-    await expect(srm.locator("[data-nhan-doi]")).toHaveCount(0);
-    await page.reload();
-    await expect(srm).toBeVisible();
     await expect(page.getByRole("region", { name: "Thay đổi so với lần trước" })).toHaveCount(0);
+    await expect(page.locator("[data-nhan-doi], [data-cu], [data-moi]")).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath("khuyen-mai-gon.png"), fullPage: true });
   });
 });
