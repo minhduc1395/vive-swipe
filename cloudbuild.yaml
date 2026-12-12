@@ -49,10 +49,9 @@ steps:
       - "0"
       - "--max-instances"
       - "10"
-      # RESEND_API_KEY: thêm ",RESEND_API_KEY=RESEND_API_KEY:latest" vào dòng dưới SAU KHI secret đã tạo trong
-      # Secret Manager và cấp quyền cho service account Cloud Run (#256). Thiếu secret thì deploy hỏng.
+      # RESEND_API_KEY: anh Đức tạo trong Secret Manager 13/12 (#256, email nhắc đóng ca + xác nhận giữ hàng)
       - "--set-secrets"
-      - "SUPABASE_SERVICE_ROLE_KEY=SUPABASE_SERVICE_ROLE_KEY:latest,CRON_SECRET=CRON_SECRET:latest"
+      - "SUPABASE_SERVICE_ROLE_KEY=SUPABASE_SERVICE_ROLE_KEY:latest,CRON_SECRET=CRON_SECRET:latest,RESEND_API_KEY=RESEND_API_KEY:latest"
       - "--set-env-vars"
       - "^;^GIO_MO_CUA=10:00-21:00;GIU_HANG_DEN_GIO=21:00;GIU_HANG_SO_NGAY=1;EMAIL_FROM=VIVE <no-reply@viveshop.com.vn>"
 

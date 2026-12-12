@@ -161,5 +161,5 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Tiền nháp giờ tự lưu lên server (trước chỉ lưu ở máy) để 22:00 có đủ số.
 - Chạy: cron `/api/cron/dong-ca` (Cloud Scheduler, mỗi 15 phút, `Authorization: Bearer <CRON_SECRET>`) + dự phòng khi mở màn Ca / mở phiếu (chỉ đóng, không gửi mail).
 - Quản lý → Cài đặt → "Email nhắc đóng ca": nút "Gửi mail nhắc thử cho tôi" (chỉ quản trị, chỉ gửi tới email người bấm, tiêu đề "[THỬ]") để kiểm khoá Resend trên máy chủ.
-- Deploy: `EMAIL_FROM` trong `--set-env-vars` (cloudbuild.yaml). `RESEND_API_KEY` CHƯA nối (WEB tạm bỏ khi gộp #256 vì chưa xác minh secret trên Secret Manager): tạo secret + cấp quyền service account, rồi thêm `RESEND_API_KEY=RESEND_API_KEY:latest` vào `--set-secrets`. Chưa có khoá thì email nhắc không gửi thật (lưu /dev/email), tự đóng 22:00 vẫn chạy.
+- Deploy: `RESEND_API_KEY` lấy từ Secret Manager (`--set-secrets`, anh Đức tạo 13/12), `EMAIL_FROM` trong `--set-env-vars` (cloudbuild.yaml). Tên miền viveshop.com.vn đã xác minh trên Resend.
 - Test/e2e: `NEXT_PUBLIC_CA_TAT_TU_DONG=1` tắt tự đóng (vitest, playwright). Test: `tests/ca-tu-dong-dong.test.ts`.
