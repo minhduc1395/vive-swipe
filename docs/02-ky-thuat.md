@@ -269,3 +269,5 @@ Gợi ý "người thích A cũng thích B" từ ma trận cùng thích khi có 
 **Kiểm sau mỗi lần đưa lên:** `/` trả 200; `/dev/email` trả 404; `/quet` đọc được sản phẩm; gọi cron không có khóa trả 401.
 
 **Tên miền (sau, chủ dự án):** Cloud Run → Manage custom domains (hoặc Firebase Hosting/Load Balancer nếu vùng chưa hỗ trợ), thêm bản ghi DNS theo hướng dẫn; đổi `NEXT_PUBLIC_SITE_URL` và Site URL của Supabase; xác thực tên miền trên Resend để gửi email thật.
+
+**Tên miền hiện tại (12/12/2026):** `https://viveshop.com.vn` (chưa có bản www). `_NEXT_PUBLIC_SITE_URL` trong `cloudbuild.yaml` trỏ về đây (dùng cho `metadataBase`, ảnh xem trước khi chia sẻ). Link Cloud Run `https://vive-swipe-5byasgvzsa-an.a.run.app` vẫn chạy song song, QR đã in không đổi. Code dùng link tương đối và `window.location.origin`, không cố định domain. Việc tay của chủ dự án: Supabase Site URL = tên miền mới, Redirect URLs thêm `https://viveshop.com.vn/**` (giữ link Cloud Run, localhost); trigger Cloud Build nếu có ghi đè `_NEXT_PUBLIC_SITE_URL` thì đổi theo; Resend khi bật email.

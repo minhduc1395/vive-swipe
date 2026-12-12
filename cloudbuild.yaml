@@ -64,7 +64,8 @@ substitutions:
   _IMAGE_NAME: vive-swipe
   _NEXT_PUBLIC_SUPABASE_URL: https://dsrejhghgbvnwgxpdhee.supabase.co
   _NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_raSxSwCRoU2n97n82YbhVA_Ci2eP_gn
-  _NEXT_PUBLIC_SITE_URL: https://vive-swipe-5byasgvzsa-an.a.run.app
+  # Tên miền chính (DUc map 12/12). Link Cloud Run cũ vẫn chạy song song.
+  _NEXT_PUBLIC_SITE_URL: https://viveshop.com.vn
 
 options:
   logging: CLOUD_LOGGING_ONLY
