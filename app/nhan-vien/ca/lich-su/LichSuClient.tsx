@@ -6,6 +6,7 @@ import { TEN_PHIEU, gioPhutVN } from "@/lib/ca/hien-thi";
 import { ngayNgan } from "@/lib/ca/lich-truc";
 import { TEN_CHE_DO_DEM, TEN_CHIEU, TEN_LOAI_LOI } from "@/lib/ca/nhap-hang";
 import { LOAI_LICH_SU, TEN_LOAI_LICH_SU, type LoaiLichSu, type MucLichSu } from "@/lib/ca/quan-ly/tinh";
+import { gomLichSu, type NhomLichSu } from "@/lib/ca/quan-ly/gom-lich-su";
 import type { CheDoDem, ChieuXuatNhap, LoaiHangLoi, LoaiPhieu } from "@/lib/ca/types";
 import { ChipThu } from "../HomNay";
 import { actionLichSu, type LichSu, type LocLichSu } from "./actions";
@@ -90,6 +91,59 @@ function DongLichSu({
   );
 }
 
+/** Nhóm cùng người + loại + ngày (BOD 12/12): thu gọn 1 dòng, bấm mở chi tiết. */
+function DongNhom({
+  nhom,
+  ls,
+  onMoPhieu,
+}: {
+  nhom: NhomLichSu;
+  ls: LichSu;
+  onMoPhieu: (id: string) => void;
+}) {
+  const [mo, setMo] = useState(false);
+  const m0 = nhom.muc[0];
+  const soDong = nhom.muc.length;
+  const gioDau = gioPhutVN(nhom.dau);
+  const gioCuoi = gioPhutVN(nhom.cuoi);
+  const soLuong =
+    nhom.soSanPham === soDong
+      ? `${soDong} sản phẩm`
+      : nhom.soSanPham > 0
+        ? `${soDong} dòng · ${nhom.soSanPham} sản phẩm`
+        : `${soDong} dòng`;
+  return (
+    <li data-nhom-lich-su={m0.loai} className="rounded-[14px] border border-vien flex flex-col text-[14px]">
+      <button
+        type="button"
+        aria-expanded={mo}
+        onClick={() => setMo((x) => !x)}
+        className="min-h-[44px] w-full p-3 flex flex-col gap-1 text-left rounded-[14px] hover:bg-kem"
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-xam tabular-nums">{gioDau === gioCuoi ? gioDau : `${gioDau}–${gioCuoi}`}</span>
+          <span>
+            <span className="font-semibold">{kieuMuc(m0)}</span> · <b data-so-dong>{soLuong}</b>
+          </span>
+          {m0.laThu && <ChipThu />}
+        </span>
+        <span className="flex flex-wrap items-center gap-2 text-[13px] text-xam w-full">
+          <span>{ls.ten[m0.nguoi] ?? "Nhân viên"}</span>
+          {nhom.soBiThay > 0 && <span>· {nhom.soBiThay} dòng đã có bản mới</span>}
+          <span className="ml-auto font-semibold text-den">{mo ? "Thu gọn" : "Xem chi tiết"}</span>
+        </span>
+      </button>
+      {mo && (
+        <ul aria-label={`Chi tiết ${kieuMuc(m0)}`} className="m-0 px-3 pb-3 list-none flex flex-col gap-2">
+          {nhom.muc.map((m) => (
+            <DongLichSu key={`${m.bang}-${m.id}`} m={m} ls={ls} onMoPhieu={onMoPhieu} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 function ManLichSu({ phien }: { phien: PhienNhanVien }) {
   const laQuanTriMay = phien.vaiTro === "quan_tri";
   const [loc, setLoc] = useState<LocLichSu>({});
@@ -124,6 +178,10 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
     theoNgay.set(m.ngay, ds);
   }
   const ngay = [...theoNgay.keys()].sort((a, b) => b.localeCompare(a));
+  const moPhieu = (id: string) => {
+    setPhieuMo(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="flex flex-col gap-4 min-w-0">
@@ -205,12 +263,13 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
           <section key={n} aria-label={`Ngày ${ngayNgan(n)}`} className="flex flex-col gap-2">
             <h2 className="m-0 px-1 text-[16px] font-semibold">{ngayNgan(n)}</h2>
             <ul className="m-0 p-0 list-none flex flex-col gap-2">
-              {theoNgay.get(n)!.map((m) => (
-                <DongLichSu key={`${m.bang}-${m.id}`} m={m} ls={ls} onMoPhieu={(id) => {
-                  setPhieuMo(id);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }} />
-              ))}
+              {gomLichSu(theoNgay.get(n)!).map((d) =>
+                d.loai === "nhom" ? (
+                  <DongNhom key={d.nhom.khoa} nhom={d.nhom} ls={ls} onMoPhieu={moPhieu} />
+                ) : (
+                  <DongLichSu key={`${d.muc.bang}-${d.muc.id}`} m={d.muc} ls={ls} onMoPhieu={moPhieu} />
+                ),
+              )}
             </ul>
           </section>
         ))
