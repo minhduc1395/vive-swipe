@@ -293,7 +293,7 @@ export function QuanTriClient() {
   const [tieuDeEmail, setTieuDeEmail] = useState("Ưu đãi K-Beauty cuối tuần tại VIVE Booth");
   const [emailNhanThu, setEmailNhanThu] = useState("admin@vive.vn");
   const [noiDungEmail, setNoiDungEmail] = useState(
-    "Chào bạn, booth VIVE tại LL2 Union Square đang có ưu đãi LOPOE giảm 25% khi mua kèm và quà tặng theo hóa đơn.",
+    "Chào bạn, booth VIVE tại LL2 Union Square đang có ưu đãi LOPOE mua 2 tính tiền 1 (số lượng có hạn).",
   );
 
   useEffect(() => {

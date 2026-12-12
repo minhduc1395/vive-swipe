@@ -80,11 +80,11 @@ CATEGORY_LABEL = {
 # Ghi đè tay: barcode -> dict cột
 OVERRIDES = {
     "8809953160067": {"ten_hien_thi": "Máy nâng cơ D-Therma"},
-    "8809953160258": {"ten_hien_thi": "Máy massage mắt Eye Rejuv"},
-    "8809953160043": {"ten_hien_thi": "Máy tỉa lông mày Eyebrow Trimmer"},
-    "9880201379621": {"ten_hien_thi": "Máy rửa mặt Foincle"},
-    "8809953160012": {"ten_hien_thi": "Máy uốn mi Lashcurl"},
-    "8809953160081": {"ten_hien_thi": "Máy nâng cơ N Mode Pro"},
+    "8809953160258": {"ten_hien_thi": "Máy massage mắt Eye Rejuv", "gia_ban": 2590000, "giam_tren_tag": "-41%"},   # QD-SALE-017 (11/12), F09-HANSUNG-02
+    "8809953160043": {"ten_hien_thi": "Máy tỉa lông mày Eyebrow Trimmer", "gia_ban": 839000, "giam_tren_tag": "giảm 60.000"},   # QD-SALE-017
+    "9880201379621": {"ten_hien_thi": "Máy rửa mặt Foincle", "gia_ban": 2690000, "giam_tren_tag": "-32%"},   # QD-SALE-017
+    "8809953160012": {"ten_hien_thi": "Máy uốn mi Lashcurl", "gia_ban": 839000, "giam_tren_tag": "giảm 60.000"},   # QD-SALE-017
+    "8809953160081": {"ten_hien_thi": "Máy nâng cơ N Mode Pro", "gia_ban": 2990000, "giam_tren_tag": "-14%"},   # QD-SALE-017
     "8800289468759": {"ten_hien_thi": "Máy chăm sóc da Age-R Booster Pro X2 · Hồng"},
     "8800289468674": {"ten_hien_thi": "Máy chăm sóc da Age-R Booster Pro X2 · Trắng"},
     "8809467634177": {"danh_muc": "trang-diem", "ten_hien_thi": "Xịt khóa nền Essential Mool Micro Fitting Mist"},
