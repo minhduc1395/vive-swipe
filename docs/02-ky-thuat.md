@@ -259,7 +259,7 @@ Gợi ý "người thích A cũng thích B" từ ma trận cùng thích khi có 
 
 **Tự đưa lên:** Cloud Build trigger nối repo GitHub, chạy khi có commit vào `main` (tức là sau khi Claude QA và merge). File `cloudbuild.yaml` trong repo: build → đẩy ảnh lên Artifact Registry (`asia-northeast1-docker.pkg.dev/<project>/vive/vive-swipe`) → `gcloud run deploy`.
 
-**Lịch chạy (Cloud Scheduler, múi giờ Asia/Ho_Chi_Minh):** `het-han-giu-hang` mỗi 15 phút, `pho-bien` 3:00 hằng đêm; gọi POST tới URL dịch vụ, header `Authorization: Bearer <CRON_SECRET>`.
+**Lịch chạy (Cloud Scheduler, múi giờ Asia/Ho_Chi_Minh):** `het-han-giu-hang` mỗi 15 phút, `dong-ca` mỗi 15 phút (tự đóng phiếu 22:00, nhắc 21:15), `pho-bien` 3:00 hằng đêm; gọi POST tới URL dịch vụ, header `Authorization: Bearer <CRON_SECRET>`.
 
 **Liên kết Supabase:**
 - Server và trình duyệt dùng cùng `NEXT_PUBLIC_SUPABASE_URL` và publishable key (đã có trong `.env.example`); server action giữ hàng dùng `SUPABASE_SERVICE_ROLE_KEY` từ Secret Manager.
