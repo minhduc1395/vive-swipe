@@ -28,4 +28,5 @@ Trang nhân viên (tra mã giữ hàng tại booth) và trang quản trị; cron
 - Dữ liệu: `lib/nhan-vien/tai-khuyen-mai.ts` đọc thẳng bảng `deal` (không cache, tải lại khi mở tab, quay lại tab và mỗi 5 phút). Quản lý sửa deal trên Supabase là tab tự đổi, không cần sửa mã. Lỗi kết nối → `lib/data/deals.json` + dòng báo "bản dự phòng".
 - Khác so với trước: máy lưu bản tóm tắt thẻ (`localStorage` `vive_khuyen_mai_da_nam`) khi bấm "Đã nắm" (lần đầu tự lưu). Lần sau thấy khung "Có N thay đổi": deal mới, dòng đã đổi (kèm "Trước: …"), deal đã kết thúc.
 - Hàm thuần `lib/nhan-vien/khuyen-mai.ts`; test `tests/nhan-vien-khuyen-mai.test.ts`, e2e `nhan-vien-khuyen-mai.spec.ts`.
+- Tên + nhãn sản phẩm lấy từ bảng `san_pham` (`taiSanPhamTuSupabase`), lỗi thì bản tĩnh; nhờ vậy sản phẩm chỉ có trên Supabase (RUEM, JEEARA) không hiện mã thô.
 - Quà theo sản phẩm của trang /q/ (`data/qr-qua-tang.json`) không đọc ở đây; quà đã nằm trong deal.

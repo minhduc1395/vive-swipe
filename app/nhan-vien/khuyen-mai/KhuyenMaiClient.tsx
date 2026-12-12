@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SAN_PHAM } from "@/lib/data";
+import type { SanPham } from "@/lib/data/types";
 import { chuanHoaNgay } from "@/lib/deals/hien-thi";
 import { layPhienNhanVienLocal, type PhienNhanVien } from "@/lib/nhan-vien/auth";
 import {
@@ -19,6 +20,7 @@ import {
   type TheKhuyenMai,
 } from "@/lib/nhan-vien/khuyen-mai";
 import { taiDealKhuyenMai, type DealTai } from "@/lib/nhan-vien/tai-khuyen-mai";
+import { taiSanPhamTuSupabase } from "@/lib/supabase/du-lieu";
 import { DangNhapNhanVien } from "../DangNhapNhanVien";
 import { TabNhanVien } from "../TabNhanVien";
 
@@ -108,8 +110,12 @@ function ManKhuyenMai() {
   const [daNam, setDaNam] = useState<BanLuuKhuyenMai | null>(null);
   const [homNay, setHomNay] = useState(() => chuanHoaNgay(new Date()));
 
+  // Sản phẩm chỉ có trên Supabase (vd RUEM, JEEARA) cũng cần tên + nhãn; lỗi thì dùng bản tĩnh
+  const [sanPham, setSanPham] = useState<readonly SanPham[]>(SAN_PHAM);
+
   const taiLai = useCallback(async () => {
-    const kq = await taiDealKhuyenMai();
+    const [kq, sp] = await Promise.all([taiDealKhuyenMai(), taiSanPhamTuSupabase()]);
+    setSanPham(sp);
     setTai(kq);
     setLuc(new Date());
     setHomNay(chuanHoaNgay(new Date()));
@@ -134,7 +140,7 @@ function ManKhuyenMai() {
     };
   }, [taiLai]);
 
-  const nhom = useMemo(() => (tai ? nhomKhuyenMai(tai.deals, SAN_PHAM, homNay) : []), [tai, homNay]);
+  const nhom = useMemo(() => (tai ? nhomKhuyenMai(tai.deals, sanPham, homNay) : []), [tai, sanPham, homNay]);
   const khac = useMemo(() => soKhacBiet(nhom, daNam), [nhom, daNam]);
   const soThe = nhom.reduce((s, n) => s + n.the.length, 0);
   const dot = giaiDoan(nhom);
