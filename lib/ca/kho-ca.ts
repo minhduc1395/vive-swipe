@@ -115,6 +115,8 @@ export interface KhoCa {
   coDongThayCho(bang: BangDong, id: number): Promise<boolean>;
   /** Mọi nhân viên (id, tên, vai trò, cờ tài khoản thử). */
   layNhanVien(): Promise<NhanVienCa[]>;
+  /** Email đăng nhập của nhân viên (để gửi nhắc đóng ca), khóa = id. */
+  layEmailNhanVien(ids: string[]): Promise<Record<string, string>>;
   /** Lịch trực từ ngày tới ngày (gồm 2 đầu). */
   layLichTruc(tuNgay: string, denNgay: string): Promise<CaLichTruc[]>;
   /** Thay lịch của các ngày trong `ngay` bằng `lich` (ngày không có dòng nào thì thành trống). */
@@ -345,6 +347,15 @@ export class KhoCaSupabase implements KhoCa {
     }));
   }
 
+  async layEmailNhanVien(ids: string[]) {
+    const kq: Record<string, string> = {};
+    for (const id of ids) {
+      const { data, error } = await this.db.auth.admin.getUserById(id);
+      if (!error && data.user?.email) kq[id] = data.user.email;
+    }
+    return kq;
+  }
+
   async layLichTruc(tuNgay: string, denNgay: string) {
     const { data, error } = await this.db
       .from("ca_lich_truc")
@@ -460,6 +471,11 @@ const NHAN_VIEN_DEV: Array<Omit<NhanVienCa, "la_tai_khoan_thu">> = [
   { id: "dev-kho", ten: "Kho VIVE (thử)", vai_tro: "kho" },
   { id: "dev", ten: "Quản trị VIVE (thử)", vai_tro: "quan_tri" },
 ];
+const EMAIL_NHAN_VIEN_DEV: Record<string, string> = {
+  "dev-nv": "booth@vive.vn",
+  "dev-kho": "kho@vive.vn",
+  dev: "admin@vive.vn",
+};
 const TEN_NHAN_VIEN_THU: Record<string, string> = Object.fromEntries(
   NHAN_VIEN_DEV.map((nv) => [nv.id, nv.ten]),
 );
@@ -841,6 +857,12 @@ export class KhoCaTam implements KhoCa {
   async layNhanVien() {
     const thu = new Set([...duLieuTam(this.khoang).taiKhoanThu, ...this.thuThem]);
     return NHAN_VIEN_DEV.map((nv) => ({ ...nv, la_tai_khoan_thu: thu.has(nv.id) }));
+  }
+
+  async layEmailNhanVien(ids: string[]) {
+    const kq: Record<string, string> = {};
+    for (const id of ids) if (EMAIL_NHAN_VIEN_DEV[id]) kq[id] = EMAIL_NHAN_VIEN_DEV[id];
+    return kq;
   }
 
   async layLichTruc(tuNgay: string, denNgay: string) {

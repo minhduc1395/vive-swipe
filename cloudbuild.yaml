@@ -49,10 +49,12 @@ steps:
       - "0"
       - "--max-instances"
       - "10"
+      # RESEND_API_KEY: thêm ",RESEND_API_KEY=RESEND_API_KEY:latest" vào dòng dưới SAU KHI secret đã tạo trong
+      # Secret Manager và cấp quyền cho service account Cloud Run (#256). Thiếu secret thì deploy hỏng.
       - "--set-secrets"
       - "SUPABASE_SERVICE_ROLE_KEY=SUPABASE_SERVICE_ROLE_KEY:latest,CRON_SECRET=CRON_SECRET:latest"
       - "--set-env-vars"
-      - "GIO_MO_CUA=10:00-21:00,GIU_HANG_DEN_GIO=21:00,GIU_HANG_SO_NGAY=1"
+      - "^;^GIO_MO_CUA=10:00-21:00;GIU_HANG_DEN_GIO=21:00;GIU_HANG_SO_NGAY=1;EMAIL_FROM=VIVE <no-reply@viveshop.com.vn>"
 
 images:
   - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE_NAME}:$COMMIT_SHA"
