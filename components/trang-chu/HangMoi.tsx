@@ -48,7 +48,7 @@ export function HangMoi({
         if (conGan) setSanPham(chonHangMoi(danhSach, nhanKey.split("|"), cauHinh.so_the));
       })
       .catch((err) => {
-        console.warn("[HangMoi] Không tải được sản phẩm mới:", err);
+        console.warn("[HangMoi] Could not load new arrivals:", err);
       });
     return () => {
       conGan = false;
