@@ -54,7 +54,8 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
     await expect(srm.locator("[data-tom-tat-km]")).toHaveText("249.000đ / 2 sp");
     await expect(srm.locator("[data-ma-pos]")).toHaveText("LP-SRM-2T1");
     await expect(srm.locator("[data-chi-tiet-km]")).toHaveCount(0);
-    await expect(page.locator('[data-the-km="LP-AMP-2T1"] [data-ma-pos]')).toHaveCount(0);
+    await expect(page.locator('[data-the-km="LP-AMP-2T1"] [data-ma-pos]')).toHaveText("LP-AMP-2T1");
+    await expect(page.locator('[data-the-km="HAN-TIELA-600"] [data-ma-pos]')).toHaveCount(0);
     await expect(page.locator('[data-the-km="LOPOE-25"]')).toHaveCount(0); // đợt 1 đã hết
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 

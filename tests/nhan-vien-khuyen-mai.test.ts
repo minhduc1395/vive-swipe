@@ -72,13 +72,17 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     expect(tomTatDeal({ ...d("LP-SRM-2T1"), gia_combo: undefined, thanh_phan: undefined, hook: "Câu hook" })).toBe(
       "Câu hook",
     );
-    expect(the(nhom, "LP-SRM-2T1")?.dong.maPos).toBe("");
-    const coMa = nhomKhuyenMai([{ ...d("LP-SRM-2T1"), ma_pos: "LP-SRM-2T1" }], SAN_PHAM, HOM_NAY);
-    expect(coMa[0].the[0].dong.maPos).toBe("LP-SRM-2T1");
-    // Bản đã nắm cũ (chưa có maPos) không bị báo đổi
-    const cu = JSON.parse(JSON.stringify(banLuuTu(nhom))) as ReturnType<typeof banLuuTu>;
+    expect(the(nhom, "HAN-TIELA-600")?.dong.maPos).toBe("");
+    expect(the(nhom, "LP-SRM-2T1")?.dong.maPos).toBe("LP-SRM-2T1"); // phiếu F09 đợt 2
+    // Bản đã nắm cũ (chưa có maPos) không bị báo đổi ở deal chưa có mã POS
+    const khongMa = nhomKhuyenMai(
+      DEALS.map((x) => ({ ...x, ma_pos: undefined })),
+      SAN_PHAM,
+      HOM_NAY,
+    );
+    const cu = JSON.parse(JSON.stringify(banLuuTu(khongMa))) as ReturnType<typeof banLuuTu>;
     for (const v of Object.values(cu)) delete (v.dong as Partial<typeof v.dong>).maPos;
-    expect(soKhacBiet(nhom, cu).tong).toBe(0);
+    expect(soKhacBiet(khongMa, cu).tong).toBe(0);
   });
 
   it("sản phẩm DB đè bản tĩnh; mã chỉ có trên DB vẫn ra tên", () => {

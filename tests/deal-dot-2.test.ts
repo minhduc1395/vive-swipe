@@ -168,4 +168,13 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
       expect(d.ket_thuc).toBe("2027-01-03");
     }
   });
+  it("mã POS theo phiếu F09 đợt 2: chỉ 3 combo LOPOE và combo RUEM", () => {
+    const coMa = DEALS.filter((d) => d.ma_pos).map((d) => [d.id, d.ma_pos]);
+    expect(coMa).toEqual([
+      ["LP-SRM-2T1", "LP-SRM-2T1"],
+      ["LP-AMP-2T1", "LP-AMP-2T1"],
+      ["LP-KEM-2T1", "LP-KEM-2T1"],
+      ["MIND-CB2", "MIND-CB2"],
+    ]);
+  });
 });

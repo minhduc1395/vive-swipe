@@ -681,7 +681,8 @@
         "so_luong": 2
       }
     ],
-    "gia_combo": 249000
+    "gia_combo": 249000,
+    "ma_pos": "LP-SRM-2T1"
   },
   {
     "id": "LP-AMP-2T1",
@@ -705,7 +706,8 @@
         "so_luong": 2
       }
     ],
-    "gia_combo": 419000
+    "gia_combo": 419000,
+    "ma_pos": "LP-AMP-2T1"
   },
   {
     "id": "LP-KEM-2T1",
@@ -729,7 +731,8 @@
         "so_luong": 2
       }
     ],
-    "gia_combo": 549000
+    "gia_combo": 549000,
+    "ma_pos": "LP-KEM-2T1"
   },
   {
     "id": "HAN-BEAUND-TIELA",
@@ -839,7 +842,8 @@
     ],
     "gia_combo": 1150000,
     "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
-    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets"
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB2"
   },
   {
     "id": "MIND-QUA-2",
