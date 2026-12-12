@@ -28,6 +28,7 @@ import {
   thuTuGoiYDem,
   tienDoDangDem,
   type BanNhapDem,
+  type DemPhieu,
 } from "@/lib/ca/dem-nhap";
 import { AnhSp } from "./NhapHang";
 import { actionThemDong } from "./actions";
@@ -105,6 +106,8 @@ interface Props {
   doiBan: (sua: (cu: BanNhapDem) => BanNhapDem) => void;
   /** BOD 12/12: mã người khác đã đếm trong ca hiện tại → chỉ xem, không đếm đè. */
   chiXem?: (id: string) => boolean;
+  /** BOD 12/12: số đã đếm trong phiếu này (tiến độ, số đã nhập không bị phiếu sau che). */
+  demPhieu?: DemPhieu;
 }
 
 /** Đếm quầy / Kiểm kê kho tự giữ bản nhập tạm (mở riêng từ Tồn hàng). */
@@ -120,7 +123,7 @@ export function DemTonRieng(
  * (kể cả người khác đếm), ô số để trống cho nhập từ đầu; bấm "Nhập" → hộp xác nhận → lưu 1 dòng
  * đếm. Số đang gõ, mã thêm / bỏ lưu tạm ở máy. Thêm mã đã có thì nhắc sửa ở dòng đã có.
  */
-export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiXem }: Props) {
+export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiXem, demPhieu }: Props) {
   const [nhacTrung, setNhacTrung] = useState<string | null>(null);
   const [hoi, setHoi] = useState<string | null>(null);
   const [moThem, setMoThem] = useState(false);
@@ -132,11 +135,14 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiX
 
   const daXacNhan = useMemo(() => new Set(ban.xong), [ban.xong]);
   // Thứ tự gợi ý: như lần đếm trước ở nơi này (kể cả người khác đếm)
-  const thuTuGoiY = useMemo(() => thuTuGoiYDem(ton, noi, phieuId), [ton, noi, phieuId]);
+  const thuTuGoiY = useMemo(
+    () => [...new Set([...thuTuGoiYDem(ton, noi, phieuId), ...Object.keys(demPhieu ?? {})])],
+    [ton, noi, phieuId, demPhieu],
+  );
   const ds = useMemo(() => danhSachDangDem(ban, thuTuGoiY), [ban, thuTuGoiY]);
   const tienDo = useMemo(
-    () => tienDoDangDem(ton, noi, chiXem ? ds.filter((id) => !chiXem(id)) : ds, { phieuId, daXacNhan }),
-    [ton, noi, ds, phieuId, daXacNhan, chiXem],
+    () => tienDoDangDem(ton, noi, chiXem ? ds.filter((id) => !chiXem(id)) : ds, { phieuId, daXacNhan, demPhieu }),
+    [ton, noi, ds, phieuId, daXacNhan, chiXem, demPhieu],
   );
   const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [q]);
 
@@ -147,6 +153,7 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiX
   /** Số đã xác nhận trong lần đếm này (để sửa cộng / bớt), chưa thì để trống. */
   const soDaNhap = (id: string) => {
     if (!tienDo.ma.has(id)) return "";
+    if (phieuId && demPhieu) return demPhieu[id] ? String(demPhieu[id].so) : "";
     const lan = lanDemTaiNoi(tonCua(ton, id), noi);
     return lan ? String(lan.so) : "";
   };
@@ -495,5 +502,54 @@ export function XemDem({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Số đã đếm trong 1 phiếu, chỉ xem (BOD 12/12): phiếu đã khoá vẫn xem lại được, kể cả quản trị
+ * và người không lập phiếu. Mỗi mã: số, giờ, người nhập.
+ */
+export function XemDemPhieu({
+  demPhieu,
+  tenNguoi,
+}: {
+  demPhieu: DemPhieu;
+  tenNguoi: Readonly<Record<string, string>>;
+}) {
+  const ds = useMemo(
+    () => Object.entries(demPhieu).sort((a, b) => a[1].luc.localeCompare(b[1].luc) || a[0].localeCompare(b[0])),
+    [demPhieu],
+  );
+  if (ds.length === 0) {
+    return (
+      <p className="m-0 text-[15px]" data-chua-dem>
+        Phiếu này chưa đếm mã nào.
+      </p>
+    );
+  }
+  return (
+    <ul aria-label="Số đã đếm trong phiếu" className="m-0 p-0 list-none flex flex-col gap-2" data-xem-dem-phieu>
+      {ds.map(([id, d]) => {
+        const sp = SP_THEO_ID.get(id);
+        const ten = sp?.ten_hien_thi ?? id;
+        return (
+          <li key={id} data-xem-sp={id} aria-label={ten} className="flex items-center gap-3 rounded-[14px] bg-trang p-3">
+            <AnhSp sp={sp} co={48} />
+            <div className="flex-1 min-w-0 text-[14px] leading-snug">
+              <div className="text-[15px] font-medium">{ten}</div>
+              <div className="text-xam">
+                {gioNgay(d.luc)} · {tenNguoi[d.nguoi] ?? "Nhân viên"}
+              </div>
+            </div>
+            <div className="text-right">
+              <span className="text-[20px] font-bold tabular-nums" data-so-xem>
+                {d.so}
+              </span>{" "}
+              <span className="text-[14px] font-semibold">{sp ? donViDem(sp) : "sp"}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

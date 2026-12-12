@@ -4,6 +4,7 @@ import {
   banNhapDemRong,
   boMaDem,
   danhSachDangDem,
+  demTheoPhieu,
   docBanNhapDem,
   khoaNhapDem,
   themMaDem,
@@ -155,5 +156,43 @@ describe("Đếm quầy · bản nhập tạm", () => {
   it("danh sách đã chốt: mã mới phát sinh sau đó nối vào cuối", () => {
     const ban = { ...banNhapDemRong("2026-12-11"), thuTu: ["B", "A"], them: ["C"] };
     expect(danhSachDangDem(ban, ["A", "B", "D"])).toEqual(["B", "A", "D", "C"]);
+  });
+});
+
+describe("Đếm quầy · số theo phiếu (BOD 12/12: Mở ca 120/120 tụt còn 1/120)", () => {
+  const moCa = [
+    dem("A", 5, 12, 1, { phieu_id: "mo", nguoi: "y" }),
+    dem("B", 3, 12, 2, { phieu_id: "mo", nguoi: "y" }),
+    dem("C", 2, 12, 3, { phieu_id: "mo", nguoi: "y" }),
+  ];
+  const ketCa = [
+    dem("A", 4, 12, 50, { phieu_id: "ket", nguoi: "h" }),
+    dem("B", 2, 12, 51, { phieu_id: "ket", nguoi: "h" }),
+  ];
+
+  it("phiếu sau đếm lại không làm tụt tiến độ phiếu trước", () => {
+    const ds = [...moCa, ...ketCa];
+    const ton = tonHang({ dem: ds, xuatNhap: [], loi: [] });
+    // Cách cũ (lần đếm mới nhất): Mở ca chỉ còn C
+    expect(tienDoDangDem(ton, "quay", ["A", "B", "C"], { phieuId: "mo" }).xong).toBe(1);
+    const theoPhieu = demTheoPhieu(ds);
+    expect(tienDoDangDem(ton, "quay", ["A", "B", "C"], { phieuId: "mo", demPhieu: theoPhieu.mo })).toMatchObject({
+      xong: 3,
+      tong: 3,
+    });
+    expect(tienDoDangDem(ton, "quay", ["A", "B", "C"], { phieuId: "ket", demPhieu: theoPhieu.ket }).xong).toBe(2);
+    expect(theoPhieu.mo.A).toMatchObject({ so: 5, nguoi: "y" });
+    expect(theoPhieu.ket.A).toMatchObject({ so: 4, nguoi: "h" });
+  });
+
+  it("lấy dòng mới nhất trong phiếu, bỏ dòng bị thay, bỏ kho và đếm ngoài phiếu", () => {
+    const cu = dem("A", 1, 12, 1, { phieu_id: "mo" });
+    const moi = dem("A", 9, 12, 2, { phieu_id: "mo", thay_cho: cu.id });
+    const ds = [cu, moi, dem("B", 2, 12, 3, { phieu_id: "mo" }), dem("B", 7, 12, 4, { phieu_id: "mo" })];
+    const kq = demTheoPhieu([...ds, dem("K", 1, 12, 5, { che_do: "kho", phieu_id: "mo" }), dem("D", 1, 12, 6)]);
+    expect(Object.keys(kq)).toEqual(["mo"]);
+    expect(kq.mo.A.so).toBe(9);
+    expect(kq.mo.B.so).toBe(7);
+    expect(kq.mo.K).toBeUndefined();
   });
 });

@@ -290,6 +290,8 @@ interface Props {
   khoiDem?: React.ReactNode;
   /** Màn đếm đang mở (nút đổi thành "Thu gọn"). */
   dangDem?: boolean;
+  /** BOD 12/12: số đã đếm trong phiếu, chỉ xem — hiện khi phiếu đã khoá (kể cả quản trị). */
+  xemDem?: React.ReactNode;
 }
 
 /** Khối 1 bước của phiếu Mở ca: số to ("01"), tiêu đề, chip trạng thái. */
@@ -330,6 +332,7 @@ export function PhieuCa({
   tienDoDem,
   onBatDauDem,
   khoiDem,
+  xemDem,
   dangDem,
 }: Props) {
   const coTien = phieu.loai !== "mo_ca";
@@ -693,18 +696,35 @@ export function PhieuCa({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          disabled={!onBatDauDem}
-          onClick={onBatDauDem}
-          aria-expanded={onBatDauDem ? Boolean(dangDem) : undefined}
-          className={LOP_NUT_PHU}
-        >
-          {dangDem ? "Thu gọn" : "Đếm quầy"}
-        </button>
+        {!(xemDem && !duocSua) && (
+          <button
+            type="button"
+            disabled={!onBatDauDem}
+            onClick={onBatDauDem}
+            aria-expanded={onBatDauDem ? Boolean(dangDem) : undefined}
+            className={LOP_NUT_PHU}
+          >
+            {dangDem ? "Thu gọn" : "Đếm quầy"}
+          </button>
+        )}
         {!onBatDauDem && <span className="text-[13px] text-xam">Sắp có</span>}
       </div>
-      {khoiDem}
+      {xemDem && !duocSua ? (
+        // Phiếu khoá: <summary> không bị fieldset disabled khoá nên vẫn mở xem được
+        <details className="rounded-[14px] bg-trang p-3" data-xem-dem-phieu-khoi>
+          <summary className="min-h-[44px] flex items-center cursor-pointer text-[15px] font-semibold">
+            Xem số đã đếm
+          </summary>
+          <div className="flex flex-col gap-2 pt-2">
+            {duocMoQT && (
+              <p className="m-0 text-[13px] text-xam">Muốn sửa số: bấm “Sửa (quản trị)” ở trên.</p>
+            )}
+            {xemDem}
+          </div>
+        </details>
+      ) : (
+        khoiDem
+      )}
     </>
   );
 

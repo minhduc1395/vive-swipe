@@ -132,3 +132,11 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 ## Đã nhập: hiện ai nhập (BOD 12/12)
 - `NhapHang.tsx` (Lấy ra kệ, Nhận hàng, Hàng lỗi, đếm theo phiếu): mỗi dòng "Đã nhập" hiện "số · giờ · Tên người nhập" (`[data-nguoi-nhap]`).
 - Tên lấy qua `actionTenNguoi(token, ids)` (tối đa 200 id; id lạ → "Nhân viên"). Không đổi `actionDongHomNay`.
+
+## Tiến độ đếm theo phiếu + xem số trong phiếu khoá (BOD 12/12)
+
+- Sự cố: Mở ca đã đếm 120/120, tối tụt còn 1/120 vì tiến độ tính theo lần đếm quầy MỚI NHẤT của từng mã; người kết ca đếm lại 119 mã nên Mở ca chỉ còn 1. Dữ liệu không mất.
+- `demTheoPhieu` (lib/ca/dem-nhap.ts): gom dòng đếm quầy hôm nay theo `phieu_id` (dòng mới nhất mỗi mã, bỏ dòng bị thay). `actionTonHang` trả thêm `demPhieu`.
+- Tiến độ "Đã xác nhận X/Y" và số trong ô của phiếu tính theo `demPhieu` của đúng phiếu đó.
+- Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
+- Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
