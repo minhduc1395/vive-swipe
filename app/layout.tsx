@@ -4,6 +4,8 @@ import "./globals.css";
 import { KhoiTaoSupabase } from "@/components/KhoiTaoSupabase";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import { layMuaLe } from "@/lib/mua-le";
+import { XemThuMuaLe } from "@/components/mua-le/XemThuMuaLe";
 
 // #131: cả 4 độ đậm đều đang dùng (font-normal/medium/semibold/bold, tests/font-icon.test.ts kiểm). Bỏ độ đậm nào là đổi giao diện.
 const beVietnamPro = Be_Vietnam_Pro({
@@ -52,12 +54,15 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const ngonNgu = await getLocale();
+  // Giao diện mùa lễ (Giáng sinh…): bật/tắt ở lib/mua-le.ts, CSS chỉ ăn khi có data-mua.
+  const muaLe = layMuaLe();
   return (
-    <html lang={ngonNgu}>
+    <html lang={ngonNgu} data-mua={muaLe ?? undefined}>
       <body className="font-sans antialiased bg-trang text-den">
         <KhoiTaoSupabase
           fontClasses={[beVietnamPro.variable, playfairDisplay.variable]}
         />
+        <XemThuMuaLe />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

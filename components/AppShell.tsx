@@ -13,6 +13,7 @@ import { ThanhTab } from "./ThanhTab";
 import { ChanTrang } from "./ChanTrang";
 import { Toast, hienToast } from "./ui/Toast";
 import { LinkTaiKhoan } from "./tai-khoan/LinkTaiKhoan";
+import { DayThong, TuyetRoi } from "./mua-le/TrangTriMuaLe";
 
 function docSoLuongLocal(khoa: string, tinhTongSoLuong: boolean): number {
   try {
@@ -88,6 +89,9 @@ export function AppShell({
   const tongGio = propSoLuongGio ?? soGio;
 
   const isLanding = pathname === "/new-arrival";
+  // Giao diện mùa lễ chỉ khoác lên trang khách (không đụng trang nội bộ, không đụng landing chiến dịch).
+  const coMuaLe = coHienDieuHuong && !isLanding;
+  const tenDuong = pathname.split("/")[1] || "trang-chu";
 
   const isFixedH =
     khoaChieuCao ||
@@ -101,6 +105,8 @@ export function AppShell({
 
   return (
     <div
+      data-vung={coMuaLe ? "khach" : undefined}
+      data-duong={tenDuong}
       className={`w-full bg-trang text-den flex flex-col ${
         isFixedH ? "h-dvh overflow-hidden" : "min-h-dvh"
       } ${className}`}
@@ -154,6 +160,10 @@ export function AppShell({
       {coHienDieuHuong && (
         <ThanhTrenDesktop soLuongThich={tongThich} soLuongGio={tongGio} />
       )}
+
+      {/* 1b. Trang trí mùa lễ: ẩn sẵn, chỉ hiện khi <html data-mua> (lib/mua-le.ts) */}
+      {coMuaLe && <DayThong className="shrink-0" />}
+      {coMuaLe && <TuyetRoi />}
 
       {/* 2. Thân trang: bố cục hàng ngang ở tablet (768–1023px) để chứa thanh rail bên trái */}
       <div className="w-full flex-1 min-h-0 flex flex-col md:flex-row">
