@@ -52,15 +52,28 @@ export function tinhDoiChieuPos(
   sanPham: readonly SanPham[],
 ): KetQuaDoiChieuPos {
   const mapSp = new Map<string, SanPham>(sanPham.map((sp) => [sp.id, sp]));
+  // Dòng lô cũ lưu lúc danh sách sản phẩm chưa có mã (vd RUEM, JEEARA chỉ có trên bảng `san_pham`)
+  // có `san_pham_id` rỗng: khớp lại theo mã hàng = id hoặc mã vạch, như lúc đọc file.
+  const mapMa = new Map<string, string>();
+  for (const sp of sanPham) {
+    mapMa.set(chuanHoaTimKiem(sp.id), sp.id);
+    if (sp.barcode && !mapMa.has(chuanHoaTimKiem(sp.barcode)))
+      mapMa.set(chuanHoaTimKiem(sp.barcode), sp.id);
+  }
   const mapPos = new Map<string, TonPosDong>();
   const khongKhop: MaPosKhongKhop[] = [];
 
   for (const row of loPos) {
-    if (!row.san_pham_id || !mapSp.has(row.san_pham_id)) {
+    let id = row.san_pham_id && mapSp.has(row.san_pham_id) ? row.san_pham_id : undefined;
+    if (!row.san_pham_id) {
+      const khop = mapMa.get(chuanHoaTimKiem(row.ma_hang));
+      if (khop && !mapPos.has(khop)) id = khop;
+    }
+    if (!id) {
       khongKhop.push({ ma_hang: row.ma_hang, ton: row.ton });
       continue;
     }
-    mapPos.set(row.san_pham_id, row);
+    mapPos.set(id, row);
   }
 
   const tatCaId = new Set<string>(mapPos.keys());
