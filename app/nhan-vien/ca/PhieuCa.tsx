@@ -5,6 +5,7 @@ import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { giayConSua, tienGonTuKho, tongDoanhThuCa, type TienGon } from "@/lib/ca/tinh";
 import { SO_ANH_SAI_SOT_TOI_DA, linkAnhDrive } from "@/lib/ca/anh";
 import { nenAnh } from "@/lib/ca/nen-anh";
+import { GIO_TU_DONG, laTuDong, quaGioTuDong } from "@/lib/ca/tu-dong-dong";
 import {
   MUC_VAT_TU,
   TEN_PHIEU,
@@ -58,6 +59,22 @@ import { DongTong, Khoi, OChu, OSo } from "./ONhap";
 
 /** Tiền trên phiếu (BOD 09/12): POS + tổng tiền mặt + hoá đơn đỏ; Mở ca chỉ dùng quỹ đầu. */
 type TienForm = TienGon & { quy_dau: number };
+
+/** Các ô tiền gửi lên server: kết ca / giao ca gửi tiền POS + két, mở ca gửi quỹ đầu ca. */
+function tienGuiLen(tien: TienForm, coTien: boolean) {
+  return coTien
+    ? {
+        tien_mat_pos: tien.tien_mat_pos,
+        the_pos: tien.the_pos,
+        chuyen_khoan_pos: tien.chuyen_khoan_pos,
+        vi_khac_pos: tien.vi_khac_pos,
+        hoan_tien_pos: tien.hoan_tien_pos,
+        hoan_tien_mat: tien.hoan_tien_mat,
+        tien_mat_thuc: tien.tien_mat_thuc,
+        hoa_don_do: tien.hoa_don_do,
+      }
+    : { quy_dau: tien.quy_dau };
+}
 
 function tienTuKho(t: CaTien | undefined): TienForm {
   return { ...tienGonTuKho(t), quy_dau: t?.quy_dau ?? 0 };
@@ -389,7 +406,7 @@ export function PhieuCa({
     };
   }, [phieu.loai]);
 
-  // Tự lưu nháp: checklist, vật tư, ghi chú lên server; tiền giữ ở máy cho tới khi hoàn tất.
+  // Tự lưu nháp: checklist, vật tư, ghi chú lên server; tiền lưu ở máy và lên server (BOD 12/12).
   const daDoi = useRef(false);
   useEffect(() => {
     if (!laNhap || !cuaToi || !daDoi.current) return;
@@ -409,7 +426,12 @@ export function PhieuCa({
     } catch {
       /* máy đầy bộ nhớ: bỏ qua nháp */
     }
-  }, [tien, laNhap, cuaToi, phieu.id]);
+    // BOD 12/12: tiền nháp cũng lưu lên server để 22:00 tự đóng có đủ số (lỗi nhập dở thì bỏ qua)
+    const t = window.setTimeout(async () => {
+      await actionLuuTien(await layTokenNhanVien(), phieu.id, tienGuiLen(tien, coTien));
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [tien, laNhap, cuaToi, phieu.id, coTien]);
 
   const doi = () => {
     daDoi.current = true;
@@ -456,22 +478,7 @@ export function PhieuCa({
         () =>
           actionLuuNhapPhieu(token, phieu.id, { checklist, vat_tu: vatTu, ghi_chu: ghiChu }),
       ];
-      if (coTien) {
-        buoc.push(() =>
-          actionLuuTien(token, phieu.id, {
-            tien_mat_pos: tien.tien_mat_pos,
-            the_pos: tien.the_pos,
-            chuyen_khoan_pos: tien.chuyen_khoan_pos,
-            vi_khac_pos: tien.vi_khac_pos,
-            hoan_tien_pos: tien.hoan_tien_pos,
-            hoan_tien_mat: tien.hoan_tien_mat,
-            tien_mat_thuc: tien.tien_mat_thuc,
-            hoa_don_do: tien.hoa_don_do,
-          }),
-        );
-      } else {
-        buoc.push(() => actionLuuTien(token, phieu.id, { quy_dau: tien.quy_dau }));
-      }
+      buoc.push(() => actionLuuTien(token, phieu.id, tienGuiLen(tien, coTien)));
       if (laNhap) {
         buoc.push(() =>
           phieu.loai === "giao_ca"
@@ -951,6 +958,12 @@ export function PhieuCa({
             })}
           </ul>
         )}
+        {laTuDong(phieu) && (
+          <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam" data-tu-dong>
+            Hệ thống tự đóng lúc {GIO_TU_DONG} với số đã lưu
+            {phieu.loai === "giao_ca" && phieu.nguoi_nhan && ` · mặc định ${ten(phieu.nguoi_nhan)} nhận`}.
+          </p>
+        )}
         {phieu.trang_thai === "huy" && (
           <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam" data-phieu-huy>
             Phiếu đã huỷ{phieu.huy_boi && ` bởi ${ten(phieu.huy_boi)}`}
@@ -1017,7 +1030,9 @@ export function PhieuCa({
           <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam">
             {phieu.loai === "giao_ca" && phieu.trang_thai !== "cho_nhan"
               ? "Phiếu đã có người nhận, chỉ xem."
-              : "Đã quá 15 phút, phiếu chỉ xem."}
+              : quaGioTuDong(phieu.ngay)
+                ? `Đã quá ${GIO_TU_DONG}, chỉ quản trị sửa được.`
+                : "Đã quá 15 phút, phiếu chỉ xem."}
           </p>
         )}
       </header>

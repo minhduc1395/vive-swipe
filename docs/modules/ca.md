@@ -152,3 +152,14 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Vào `/nhan-vien` không kèm gì (sau đăng nhập) → mở Thông báo. Quét QR đơn giữ hàng (`/nhan-vien?ma=`) vẫn mở như cũ.
 - Thanh tab có đường gạch 2px phía dưới, ngăn với phần bên dưới (thanh tab Ca, nội dung).
 - e2e: `tab-nhan-vien.spec.ts`; spec cũ vào Giữ hàng dùng `/nhan-vien?xem=giu-hang`.
+
+## Tự đóng phiếu 22:00 + email nhắc 21:15 (BOD 12/12)
+
+- Quầy đóng 21:00 (`lib/ca/tu-dong-dong.ts`). **21:15–21:59**: email nhắc người còn phiếu nháp, người trực kết ca chưa lập Kết ca, hoặc Kết ca có tổng tiền 0 (thường do quên). Email tự động, ghi rõ không trả lời; gửi qua Resend (`EMAIL_FROM`), không đi qua hộp thư của ai.
+- **22:00**: mọi phiếu còn nháp (Mở ca, Giao ca, Kết ca) tự chuyển "xong" với dữ liệu đã lưu trên server. Giao ca chưa ai bấm Nhận: mặc định đồng ý, người nhận = người trực kết ca theo lịch (không có thì người lập Kết ca, cuối cùng là người giao). Phiếu hiện dòng "Hệ thống tự đóng lúc 22:00".
+- Sau 22:00 nhân viên không sửa / lập phiếu của ngày đó; chỉ quản trị sửa ("Sửa (quản trị)").
+- Tiền nháp giờ tự lưu lên server (trước chỉ lưu ở máy) để 22:00 có đủ số.
+- Chạy: cron `/api/cron/dong-ca` (Cloud Scheduler, mỗi 15 phút, `Authorization: Bearer <CRON_SECRET>`) + dự phòng khi mở màn Ca / mở phiếu (chỉ đóng, không gửi mail).
+- Quản lý → Cài đặt → "Email nhắc đóng ca": nút "Gửi mail nhắc thử cho tôi" (chỉ quản trị, chỉ gửi tới email người bấm, tiêu đề "[THỬ]") để kiểm khoá Resend trên máy chủ.
+- Deploy: `EMAIL_FROM` trong `--set-env-vars` (cloudbuild.yaml). `RESEND_API_KEY` CHƯA nối (WEB tạm bỏ khi gộp #256 vì chưa xác minh secret trên Secret Manager): tạo secret + cấp quyền service account, rồi thêm `RESEND_API_KEY=RESEND_API_KEY:latest` vào `--set-secrets`. Chưa có khoá thì email nhắc không gửi thật (lưu /dev/email), tự đóng 22:00 vẫn chạy.
+- Test/e2e: `NEXT_PUBLIC_CA_TAT_TU_DONG=1` tắt tự đóng (vitest, playwright). Test: `tests/ca-tu-dong-dong.test.ts`.

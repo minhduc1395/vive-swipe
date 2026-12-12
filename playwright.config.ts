@@ -34,6 +34,8 @@ export default defineConfig({
       NEXT_PUBLIC_DANG_NHAP_EMAIL: process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1",
       // #162: cố định ngày trong chương trình LOPOE (pop-up 20-29/11) để test deal/giữ hàng không phụ thuộc ngày chạy
       NEXT_PUBLIC_NGAY_GIA_LAP: process.env.NEXT_PUBLIC_NGAY_GIA_LAP ?? "2026-11-25T12:00:00+07:00",
+      // BOD 12/12: tắt tự đóng phiếu 22:00 để e2e chạy buổi tối không bị khoá
+      NEXT_PUBLIC_CA_TAT_TU_DONG: "1",
     },
   },
 });
