@@ -1,11 +1,17 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 /**
  * WEB-023 J2 · App "Ca làm việc" /nhan-vien/ca (kho tạm).
- * CI: mỗi máy thử có server riêng, luồng chạy ở cả pixel-7 và iphone-13.
- * Máy dev: 2 máy thử dùng chung kho tạm nên luồng đầy đủ chỉ chạy ở iphone-13.
+ * Luồng đầy đủ dùng 1 khoang kho tạm riêng mỗi lần chạy (cookie `vive_ca_dev_khoang`):
+ * lần thử lại trên CI bắt đầu từ kho sạch, và chạy được ở cả 2 máy thử trên máy dev.
  */
+
+async function datKhoang(context: BrowserContext, baseURL: string | undefined, ten: string) {
+  const url = baseURL ?? "http://localhost:3000";
+  const khoang = `${ten}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await context.addCookies([{ name: "vive_ca_dev_khoang", value: khoang, url }]);
+}
 
 async function dangNhap(page: Page, email: string) {
   await page.locator("input#staff-email").fill(email);
@@ -71,13 +77,10 @@ test.describe("Ca làm việc · J2", () => {
 
   test("A mở ca → giao ca gọn → B báo sai sót kèm 2 ảnh → B kết ca", async ({
     page,
-  }, testInfo) => {
-    // CI chạy mỗi máy thử trên 1 server riêng nên chạy cả 2; máy dev dùng chung server thì chạy 1.
-    test.skip(
-      !process.env.CI && testInfo.project.name !== "iphone-13",
-      "Kho tạm dùng chung server: chạy luồng ở 1 máy thử",
-    );
-
+    context,
+    baseURL,
+  }) => {
+    await datKhoang(context, baseURL, "j2");
     await page.goto("/nhan-vien/ca");
     await dangNhap(page, "booth@vive.vn");
 
@@ -193,6 +196,10 @@ test.describe("Ca làm việc · J2", () => {
     await expect(page.getByLabel("Tổng tiền mặt hiện có")).toHaveValue("700.000");
     await expect(page.getByLabel("Số hoá đơn đỏ cần xuất trong ca")).toHaveValue("2 hoá đơn");
     await expect(page.getByRole("button", { name: "Xác nhận nhận ca" })).toBeVisible();
+    // Chờ phiếu tải xong (checklist + tiến độ đếm): phần tải sau đẩy nút Nhận ca xuống,
+    // trên iphone-13 (WebKit) cú bấm rơi trượt sang nút bên cạnh nên form sai sót đóng lại.
+    await expect(page.getByText("Đang tải…")).toHaveCount(0);
+    await expect(page.locator("[data-tien-do-phieu]")).toBeVisible();
 
     // Có sai sót mà không ghi chú: bị chặn
     await page.getByRole("button", { name: "Có sai sót" }).click();
