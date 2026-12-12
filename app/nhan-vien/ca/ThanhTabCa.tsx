@@ -12,25 +12,12 @@ export type TabCaChinh =
 
 interface Props {
   dangChon: TabCaChinh;
-  chuaDoc: number;
   laQuanTri: boolean;
   onChonTab: (tab: TabCaChinh) => void;
   onDangXuat: () => void;
 }
 
-function ChamChuaDoc({ so }: { so: number }) {
-  if (so <= 0) return null;
-  return (
-    <span
-      aria-label={`${so} thông báo chưa đọc`}
-      className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-bat-buoc text-trang text-[11px] font-bold leading-none"
-    >
-      {so > 99 ? "99+" : so}
-    </span>
-  );
-}
-
-function IconTab({ loai }: { loai: "hom-nay" | "thong-bao" | "ton-hang" | "lich-su" | "them" }) {
+function IconTab({ loai }: { loai: "hom-nay" | "ton-hang" | "lich-su" | "them" }) {
   const common = {
     width: 20,
     height: 20,
@@ -46,14 +33,6 @@ function IconTab({ loai }: { loai: "hom-nay" | "thong-bao" | "ton-hang" | "lich-
     return (
       <svg {...common}>
         <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-      </svg>
-    );
-  }
-  if (loai === "thong-bao") {
-    return (
-      <svg {...common}>
-        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
     );
   }
@@ -84,7 +63,6 @@ function IconTab({ loai }: { loai: "hom-nay" | "thong-bao" | "ton-hang" | "lich-
 
 export function ThanhTabCa({
   dangChon,
-  chuaDoc,
   laQuanTri,
   onChonTab,
   onDangXuat,
@@ -124,15 +102,6 @@ export function ThanhTabCa({
         </button>
         <button
           type="button"
-          onClick={() => onChonTab("thong-bao")}
-          aria-current={dangChon === "thong-bao" ? "page" : undefined}
-          className={lopDesktop(dangChon === "thong-bao")}
-        >
-          <span>Thông báo</span>
-          <ChamChuaDoc so={chuaDoc} />
-        </button>
-        <button
-          type="button"
           onClick={() => onChonTab("ton-hang")}
           aria-current={dangChon === "ton-hang" ? "page" : undefined}
           className={lopDesktop(dangChon === "ton-hang")}
@@ -165,12 +134,12 @@ export function ThanhTabCa({
         )}
       </nav>
 
-      {/* Điện thoại (< 768px): thanh dưới cố định 5 ô */}
+      {/* Điện thoại (< 768px): thanh dưới cố định 4 ô (Thông báo là tab trên cùng, BOD 12/12) */}
       <nav
         aria-label="Thanh dưới Ca làm việc"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-vien bg-trang/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-4">
           <button
             type="button"
             onClick={() => {
@@ -184,29 +153,6 @@ export function ThanhTabCa({
           >
             <IconTab loai="hom-nay" />
             <span>Hôm nay</span>
-          </button>
-
-          <button
-            type="button"
-            aria-label={chuaDoc > 0 ? `Thông báo (${chuaDoc} chưa đọc)` : "Thông báo"}
-            onClick={() => {
-              setMoThem(false);
-              onChonTab("thong-bao");
-            }}
-            aria-current={dangChon === "thong-bao" ? "page" : undefined}
-            className={`relative min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold cursor-pointer ${
-              dangChon === "thong-bao" ? "text-den bg-hong/40" : "text-xam"
-            }`}
-          >
-            <div className="relative">
-              <IconTab loai="thong-bao" />
-              {chuaDoc > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-bat-buoc text-trang text-[10px] font-bold leading-none">
-                  {chuaDoc > 9 ? "9+" : chuaDoc}
-                </span>
-              )}
-            </div>
-            <span>Thông báo</span>
           </button>
 
           <button

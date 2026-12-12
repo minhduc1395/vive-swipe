@@ -31,6 +31,8 @@ const SP_MIND: SanPham[] = [
   { ...spMau, id: "8809254381345", thuong_hieu: "JEEARA", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 600_000, gia_goc: null, hien_thi: true },
   { ...spMau, id: "8809722452683", thuong_hieu: "RUEM", ten_hien_thi: "Dầu gội RUEM Shampoo", gia_ban: 310_000, gia_goc: null, hien_thi: true },
   { ...spMau, id: "8809722452690", thuong_hieu: "RUEM", ten_hien_thi: "Dầu xả RUEM Conditioner", gia_ban: 310_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809975194378", thuong_hieu: "RUEM", ten_hien_thi: "Kem dưỡng body White Tone-up Body Cream", gia_ban: 480_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809872442336", thuong_hieu: "RUEM", ten_hien_thi: "Tẩy tế bào chết toàn thân Deep Clearing Body Scrub", gia_ban: 380_000, gia_goc: null, hien_thi: true },
   { ...spMau, id: "JEEARA-FOAM-120", thuong_hieu: "JEEARA", ten_hien_thi: "Sữa rửa mặt Creamy & Pure Cleansing Foam", gia_ban: 190_000, gia_goc: 190_000, hien_thi: true },
 ];
 const SP = [...SAN_PHAM, ...SP_MIND];
@@ -154,6 +156,10 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
     const jeeara = tinhGio([{ san_pham_id: "8809254249782", so_luong: 1 }, { san_pham_id: "8809254381345", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
     expect(jeeara.tong_tam_tinh).toBe(1_200_000);
     expect(jeeara.qua_cong_them).toEqual(["2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm"]);
+    // BOD 13/12: RUEM body cream MIN014, body scrub MIN011 mua lẻ cũng tặng 2 miếng
+    const body = tinhGio([{ san_pham_id: "8809975194378", so_luong: 1 }, { san_pham_id: "8809872442336", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect(body.tong_tam_tinh).toBe(860_000);
+    expect(body.qua_cong_them).toEqual(["2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm"]);
     // Dầu gội lẻ không quà
     const goi = tinhGio([{ san_pham_id: "8809722452683", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
     expect(goi.qua_cong_them).toEqual([]);

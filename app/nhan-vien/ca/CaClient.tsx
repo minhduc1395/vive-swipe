@@ -9,7 +9,6 @@ import {
   type PhienNhanVien,
 } from "@/lib/nhan-vien/auth";
 import { DangNhapNhanVien } from "../DangNhapNhanVien";
-import { NutDoiMatKhau } from "../DoiMatKhau";
 import { TabNhanVien } from "../TabNhanVien";
 import { actionHomNayCa, actionTaoPhieu, type HomNayCa } from "./actions";
 import { actionDanhSachThongBao } from "./actions-thong-bao";
@@ -197,26 +196,22 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
 
   return (
     <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den">
-      <TabNhanVien dangChon={manThongBao && !phieuId ? "thong_bao" : "ca"} />
-      <ThanhTabCa
-        dangChon={dangChonTab}
+      <TabNhanVien
+        dangChon={manThongBao && !phieuId ? "thong_bao" : "ca"}
         chuaDoc={chuaDoc}
-        laQuanTri={laQuanTri}
-        onChonTab={chonTab}
-        onDangXuat={() => dangXuatNhanVienLocal()}
+        ten={hn?.toi.ten ?? phien.ten}
       />
-      <div className="w-full max-w-[960px] mx-auto flex flex-col gap-4 pb-24 md:pb-10">
-        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-1">
-          <span className="text-[14px] text-xam font-medium">{hn?.toi.ten ?? phien.ten}</span>
-          <NutDoiMatKhau />
-          <button
-            type="button"
-            onClick={() => dangXuatNhanVienLocal()}
-            className="hidden md:inline-flex items-center min-h-[44px] px-2 text-[14px] text-xam hover:text-den underline cursor-pointer"
-          >
-            Đăng xuất
-          </button>
-        </div>
+      {/* BOD 12/12: tab con của Ca chỉ hiện khi đang ở Ca làm việc (Thông báo đã là tab trên cùng) */}
+      {!(manThongBao && !phieuId) && (
+        <ThanhTabCa
+          dangChon={dangChonTab}
+          laQuanTri={laQuanTri}
+          onChonTab={chonTab}
+          onDangXuat={() => dangXuatNhanVienLocal()}
+        />
+      )}
+      {/* Nội dung căn trái thẳng mép tab trên cùng (BOD 12/12) */}
+      <div className="w-full max-w-[960px] flex flex-col gap-4 pb-24 md:pb-10">
         {loi && (
           <p role="alert" className="m-0 rounded-[14px] bg-loi-nen border border-loi-vien p-3 text-[14px] text-loi">
             {loi}

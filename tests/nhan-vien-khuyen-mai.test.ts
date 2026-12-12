@@ -7,6 +7,7 @@ import {
   giaiDoan,
   nhomKhuyenMai,
   soKhacBiet,
+  soSanhGiaTri,
   tomTatDeal,
 } from "@/lib/nhan-vien/khuyen-mai";
 import { gopSanPham } from "@/lib/nhan-vien/tai-khuyen-mai";
@@ -110,5 +111,34 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     const t = the(nhomKhuyenMai(DEALS, [...SAN_PHAM, ...them], HOM_NAY), "MIND-CB2");
     expect(t?.nhan).toBe("RUEM");
     expect(t?.dong.apDung).toBe("Nước cân bằng Vital Hydrating Toner + Kem chống nắng Tone-up UV Sunscreen");
+  });
+});
+
+describe("Tóm tắt thay đổi: từ gì sang gì (BOD 12/12)", () => {
+  it("giá trị đơn: cũ → mới", () => {
+    expect(soSanhGiaTri("249.000đ cho 2 sản phẩm", "259.000đ cho 2 sản phẩm")).toEqual({
+      kieu: "thay",
+      truoc: "249.000đ cho 2 sản phẩm",
+      sau: "259.000đ cho 2 sản phẩm",
+    });
+  });
+
+  it("danh sách áp dụng còn chung mục: chỉ nổi mục thêm, mục bỏ", () => {
+    expect(soSanhGiaTri("Toner A, Serum B, Kem C", "Toner A, Kem C, Sữa rửa mặt D")).toEqual({
+      kieu: "danh-sach",
+      noi: ", ",
+      muc: [
+        { chu: "Toner A", trangThai: "giu" },
+        { chu: "Kem C", trangThai: "giu" },
+        { chu: "Sữa rửa mặt D", trangThai: "them" },
+        { chu: "Serum B", trangThai: "bo" },
+      ],
+    });
+    expect(soSanhGiaTri("Toner A + Kem C", "2 × Toner A + Kem C").kieu).toBe("danh-sach");
+  });
+
+  it("danh sách không còn mục chung, hoặc trống: hiện cũ → mới", () => {
+    expect(soSanhGiaTri("Toner A, Kem C", "Serum B, Sữa D").kieu).toBe("thay");
+    expect(soSanhGiaTri("", "Toner A")).toEqual({ kieu: "thay", truoc: "", sau: "Toner A" });
   });
 });
