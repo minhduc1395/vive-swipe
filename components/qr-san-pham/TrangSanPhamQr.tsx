@@ -10,6 +10,7 @@ import {
   layDanhSachMediaQr,
   layDiemNoiBatQr,
   layGiaChuongTrinh,
+  layQuaTangQr,
   layGiaHienThi,
   layTenHienThiQr,
   layThongTinThemQr,
@@ -23,15 +24,20 @@ interface Props {
   sanPham: SanPhamQr;
   goiY: SanPhamGoiYQr[];
   ngonNgu: NgonNgu;
+  /** Chỉ dùng cho test; mặc định đọc từ data/qr-qua-tang.json. */
+  quaTang?: string[];
 }
 
-export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
+export function TrangSanPhamQr({ sanPham, goiY, ngonNgu, quaTang }: Props) {
   const nhan = NHAN_TRANG_QR[ngonNgu];
   const tamNgung = laTamNgung(sanPham);
   const ten = layTenHienThiQr(sanPham, ngonNgu);
   const gia = layGiaHienThi(sanPham, ngonNgu);
   const giaChuongTrinh = layGiaChuongTrinh(sanPham.id, ngonNgu);
-  const hienKhoiGia = !tamNgung && (giaChuongTrinh !== null || coGiaHienThi(sanPham));
+  const dsQuaTang = tamNgung ? [] : (quaTang ?? layQuaTangQr(sanPham.id, ngonNgu));
+  const hienKhoiGia =
+    !tamNgung &&
+    (giaChuongTrinh !== null || coGiaHienThi(sanPham) || dsQuaTang.length > 0);
   const diemNoiBat = layDiemNoiBatQr(sanPham, ngonNgu);
   const cachDung = layCachDungQr(sanPham, ngonNgu);
   const thanhPhan = sanPham.thanh_phan.map((s) => s.trim()).filter(Boolean);
@@ -134,6 +140,22 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu }: Props) {
                       {gia.giam}
                     </span>
                   )}
+                </div>
+              )}
+              {dsQuaTang.length > 0 && (
+                <div className="mt-3 border-t border-vien pt-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-xam">
+                    {nhan.quaTang}
+                  </p>
+                  {dsQuaTang.map((cau, i) => (
+                    <p
+                      key={`${i}-${cau}`}
+                      data-testid="qr-qua-tang"
+                      className="mt-1 text-sm leading-relaxed break-words text-den"
+                    >
+                      {cau}
+                    </p>
+                  ))}
                 </div>
               )}
             </section>
