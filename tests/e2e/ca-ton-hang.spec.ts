@@ -131,14 +131,49 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     const demB = page.locator('[data-dem-ton="quay"]');
     await expect(demB.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/2");
     const dongAmp = demB.locator("[data-dem-sp]").filter({ hasText: /Ampoule/ });
-    await expect(dongAmp.getByRole("textbox")).toHaveValue("3");
+    // BOD 11/12: thứ tự như lần A đã nhập (Cleansing Foam trước, Ampoule sau), ô số để trống
+    await expect(demB.locator("[data-dem-sp]").nth(0)).toContainText("Cleansing Foam");
+    await expect(demB.locator("[data-dem-sp]").nth(1)).toContainText("Ampoule");
+    await expect(dongAmp.getByRole("textbox")).toHaveValue("");
+    await expect(dongAmp.getByRole("button", { name: /^Nhập / })).toBeDisabled();
     await expect(dongAmp).toContainText(/Lần trước: 2 · \d{2}:\d{2} \d{2}\/\d{2} · Quầy VIVE \(thử\)/);
     await expect(dongAmp).toContainText("+1 ra kệ");
     const dongCf = demB.locator("[data-dem-sp]").filter({ hasText: /Cleansing Foam/ });
-    await expect(dongCf.getByRole("textbox")).toHaveValue("4");
-    // Sửa 1 dòng (đếm thấy 2), dòng còn lại đếm đúng cũng bấm Nhập để xác nhận
+    await expect(dongCf.getByRole("textbox")).toHaveValue("");
+
+    // Lưu tạm: gõ số chưa bấm Nhập, thêm 1 mã, tải lại trang → vào lại vẫn còn
+    await dongAmp.getByRole("textbox").fill("9");
+    await demB.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+    await demB.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("dermal avo");
+    await demB.getByRole("list", { name: "Gợi ý sản phẩm" }).getByRole("button", { name: /Avocado/ }).click();
+    await expect(demB.locator("[data-dem-sp]")).toHaveCount(3);
+    await page.reload();
+    await page.getByRole("button", { name: "Đếm quầy" }).click();
+    await expect(demB.locator("[data-dem-sp]")).toHaveCount(3);
+    await expect(demB.locator("[data-dem-sp]").nth(2)).toContainText("Avocado");
+    await expect(dongAmp.getByRole("textbox")).toHaveValue("9");
+
+    // Thêm mã đã có trong danh sách: nhắc sửa ở dòng đã có, không thêm dòng trùng
+    await demB.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+    await demB.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("lopoe amp");
+    const goiYTrung = demB.getByRole("list", { name: "Gợi ý sản phẩm" }).getByRole("button", { name: /Ampoule/ }).first();
+    await expect(goiYTrung).toContainText("Đã có trong danh sách");
+    await goiYTrung.click();
+    await expect(demB.locator("[data-dem-sp]")).toHaveCount(3);
+    await expect(dongAmp.locator("[data-nhac-trung]")).toContainText("đang là 9");
+    await expect(dongAmp.getByRole("textbox")).toBeFocused();
+
+    // Bớt mã khỏi lần đếm này
+    await demB.getByRole("button", { name: /^Bỏ .*Avocado/ }).click();
+    await expect(demB.locator("[data-dem-sp]")).toHaveCount(2);
+    await expect(demB.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/2");
+
+    // Sửa 1 dòng (đếm thấy 2), dòng còn lại nhập số rồi xác nhận
     await demMa(page, demB, "", /Ampoule/, "2", false);
+    await expect(dongAmp.locator("[data-nhac-trung]")).toHaveCount(0);
+    await expect(dongAmp.getByRole("textbox")).toHaveValue("2");
     await expect(demB.locator("[data-tien-do]")).toHaveText("Đã xác nhận 1/2");
+    await dongCf.getByRole("textbox").fill("4");
     await dongCf.getByRole("button", { name: /^Nhập / }).click();
     await page.getByRole("dialog", { name: "Xác nhận nhập" }).getByRole("button", { name: "Xác nhận lưu" }).click();
     await expect(demB.locator("[data-tien-do]")).toHaveText("Đã xác nhận 2/2");

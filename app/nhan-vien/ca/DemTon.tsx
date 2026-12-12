@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SAN_PHAM } from "@/lib/data";
 import type { SanPham } from "@/lib/data/types";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
@@ -8,16 +8,20 @@ import { gioPhutVN } from "@/lib/ca/hien-thi";
 import { ngayVN } from "@/lib/ca/tinh";
 import { ngayNgan } from "@/lib/ca/lich-truc";
 import { docSoLuong, donViDem, nhacDonVi, timSanPhamNhap } from "@/lib/ca/nhap-hang";
+import { cauPhatSinh, lanDemTaiNoi, tonCua, type NoiTon, type TonHangSp } from "@/lib/ca/ton-hang";
 import {
-  cauPhatSinh,
-  dsDem,
-  lanDemTaiNoi,
-  soTaiNoi,
-  tienDoDem,
-  tonCua,
-  type NoiTon,
-  type TonHangSp,
-} from "@/lib/ca/ton-hang";
+  TIEN_TO_NHAP_DEM,
+  banNhapDemCu,
+  banNhapDemRong,
+  boMaDem,
+  danhSachDangDem,
+  docBanNhapDem,
+  khoaNhapDem,
+  themMaDem,
+  thuTuGoiYDem,
+  tienDoDangDem,
+  type BanNhapDem,
+} from "@/lib/ca/dem-nhap";
 import { AnhSp } from "./NhapHang";
 import { actionThemDong } from "./actions";
 
@@ -35,6 +39,52 @@ export function gioNgay(luc: string): string {
   return `${gioPhutVN(luc)} ${ngayNgan(ngayVN(luc))}`;
 }
 
+/**
+ * Bản nhập tạm của 1 lần đếm, lưu ở máy (BOD 11/12): thoát ra chưa bấm Nhập vẫn còn số đã gõ,
+ * mã đã thêm / bỏ và thứ tự danh sách. Bản cũ hơn 2 ngày tự dọn.
+ */
+export function useBanNhapDem(
+  toiId: string,
+  noi: NoiTon,
+  phieuId: string | null | undefined,
+  ngay: string,
+): [BanNhapDem, (sua: (cu: BanNhapDem) => BanNhapDem) => void] {
+  const khoa = khoaNhapDem(toiId, noi, phieuId, ngay);
+  const [ban, setBan] = useState<BanNhapDem>(() => {
+    try {
+      return docBanNhapDem(window.localStorage.getItem(khoa)) ?? banNhapDemRong(ngay);
+    } catch {
+      return banNhapDemRong(ngay);
+    }
+  });
+  useEffect(() => {
+    try {
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const k = window.localStorage.key(i);
+        if (!k || !k.startsWith(TIEN_TO_NHAP_DEM) || k === khoa) continue;
+        const cu = docBanNhapDem(window.localStorage.getItem(k));
+        if (!cu || banNhapDemCu(cu, ngay)) window.localStorage.removeItem(k);
+      }
+    } catch {
+      /* máy chặn localStorage: bỏ qua */
+    }
+  }, [khoa, ngay]);
+  const doi = useCallback(
+    (sua: (cu: BanNhapDem) => BanNhapDem) =>
+      setBan((cu) => {
+        const moi = sua(cu);
+        try {
+          window.localStorage.setItem(khoa, JSON.stringify(moi));
+        } catch {
+          /* máy chặn localStorage: vẫn giữ trong phiên */
+        }
+        return moi;
+      }),
+    [khoa],
+  );
+  return [ban, doi];
+}
+
 interface Props {
   noi: NoiTon;
   ton: ReadonlyMap<string, TonHangSp>;
@@ -43,16 +93,26 @@ interface Props {
   phieuId?: string;
   /** Tải lại tồn sau khi lưu. */
   onDaLuu: () => Promise<void> | void;
+  /** Bản nhập tạm (từ `useBanNhapDem`). */
+  ban: BanNhapDem;
+  doiBan: (sua: (cu: BanNhapDem) => BanNhapDem) => void;
+}
+
+/** Đếm quầy / Kiểm kê kho tự giữ bản nhập tạm (mở riêng từ Tồn hàng). */
+export function DemTonRieng(
+  props: Omit<Props, "ban" | "doiBan" | "phieuId"> & { toiId: string; ngay: string },
+) {
+  const [ban, doiBan] = useBanNhapDem(props.toiId, props.noi, null, props.ngay);
+  return <DemTon {...props} ban={ban} doiBan={doiBan} />;
 }
 
 /**
- * Đếm quầy / Kiểm kê kho điền sẵn (#207 mục 3): mỗi mã đã có số ở nơi đó, ô số điền sẵn = số
- * hiện tại; bấm "Nhập" → hộp xác nhận → lưu 1 dòng đếm (đếm đúng cũng bấm Nhập để xác nhận).
+ * Đếm quầy / Kiểm kê kho (#207 mục 3, sửa theo BOD 11/12): danh sách và thứ tự như lần đếm trước
+ * (kể cả người khác đếm), ô số để trống cho nhập từ đầu; bấm "Nhập" → hộp xác nhận → lưu 1 dòng
+ * đếm. Số đang gõ, mã thêm / bỏ lưu tạm ở máy. Thêm mã đã có thì nhắc sửa ở dòng đã có.
  */
-export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
-  const [them, setThem] = useState<string[]>([]);
-  const [gt, setGt] = useState<Record<string, string>>({});
-  const [daXacNhan, setDaXacNhan] = useState<Set<string>>(() => new Set());
+export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Props) {
+  const [nhacTrung, setNhacTrung] = useState<string | null>(null);
   const [hoi, setHoi] = useState<string | null>(null);
   const [moThem, setMoThem] = useState(false);
   const [q, setQ] = useState("");
@@ -61,40 +121,43 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
   const [bao, setBao] = useState<string | null>(null);
   const oSo = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const ds = useMemo(() => dsDem(ton, noi, them), [ton, noi, them]);
+  const daXacNhan = useMemo(() => new Set(ban.xong), [ban.xong]);
+  // Thứ tự gợi ý: như lần đếm trước ở nơi này (kể cả người khác đếm)
+  const thuTuGoiY = useMemo(() => thuTuGoiYDem(ton, noi, phieuId), [ton, noi, phieuId]);
+  const ds = useMemo(() => danhSachDangDem(ban, thuTuGoiY), [ban, thuTuGoiY]);
   const tienDo = useMemo(
-    () => tienDoDem(ton, noi, { phieuId, them, daXacNhan }),
-    [ton, noi, phieuId, them, daXacNhan],
+    () => tienDoDangDem(ton, noi, ds, { phieuId, daXacNhan }),
+    [ton, noi, ds, phieuId, daXacNhan],
   );
-  const goiY = useMemo(
-    () => timSanPhamNhap(SAN_PHAM, q).filter((sp) => !ds.includes(sp.id)),
-    [q, ds],
-  );
+  const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [q]);
 
-  // Nhóm theo nhãn, nhãn theo ABC, sản phẩm theo tên
-  const nhom = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const id of ds) {
-      const nhan = SP_THEO_ID.get(id)?.thuong_hieu ?? "Khác";
-      m.set(nhan, [...(m.get(nhan) ?? []), id]);
-    }
-    const ten = (id: string) => SP_THEO_ID.get(id)?.ten_hien_thi ?? id;
-    return [...m.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0], "vi"))
-      .map(([nhan, ids]) => ({ nhan, ids: ids.sort((a, b) => ten(a).localeCompare(ten(b), "vi")) }));
-  }, [ds]);
+  /** Sửa bản nhập tạm; lần sửa đầu chốt luôn thứ tự danh sách để không xáo khi đang đếm. */
+  const sua = (fn: (cu: BanNhapDem) => BanNhapDem) =>
+    doiBan((cu) => fn(cu.thuTu.length > 0 ? cu : { ...cu, thuTu: danhSachDangDem(cu, thuTuGoiY) }));
 
-  const dienSan = (id: string) => String(Math.max(0, soTaiNoi(tonCua(ton, id), noi)));
-  const giaTri = (id: string) => gt[id] ?? dienSan(id);
+  /** Số đã xác nhận trong lần đếm này (để sửa cộng / bớt), chưa thì để trống. */
+  const soDaNhap = (id: string) => {
+    if (!tienDo.ma.has(id)) return "";
+    const lan = lanDemTaiNoi(tonCua(ton, id), noi);
+    return lan ? String(lan.so) : "";
+  };
+  const giaTri = (id: string) => ban.so[id] ?? soDaNhap(id);
+
+  const toiDong = (id: string) =>
+    window.setTimeout(() => {
+      const o = oSo.current[id];
+      o?.scrollIntoView({ block: "center" });
+      o?.focus();
+      o?.select();
+    }, 0);
 
   const themSp = (sp: SanPham) => {
-    setThem((t) => (t.includes(sp.id) ? t : [...t, sp.id]));
+    const daCo = themMaDem(ban, thuTuGoiY, sp.id).daCo;
+    if (!daCo) sua((cu) => themMaDem(cu, thuTuGoiY, sp.id).ban);
+    setNhacTrung(daCo ? sp.id : null);
     setQ("");
     setMoThem(false);
-    window.setTimeout(() => {
-      oSo.current[sp.id]?.focus();
-      oSo.current[sp.id]?.select();
-    }, 0);
+    toiDong(sp.id);
   };
 
   const luu = async (id: string) => {
@@ -111,11 +174,11 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
     setDangGui(false);
     setHoi(null);
     if (!kq.ok) return setLoi(kq.loi);
-    setDaXacNhan((s) => new Set(s).add(id));
-    setGt((g) => {
-      const moi = { ...g };
-      delete moi[id];
-      return moi;
+    if (nhacTrung === id) setNhacTrung(null);
+    sua((cu) => {
+      const so = { ...cu.so };
+      delete so[id];
+      return { ...cu, so, xong: cu.xong.includes(id) ? cu.xong : [...cu.xong, id] };
     });
     setBao(`Đã xác nhận ${SP_THEO_ID.get(id)?.ten_hien_thi ?? id}: ${so}`);
     await onDaLuu();
@@ -135,11 +198,22 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
         </p>
       )}
 
-      {nhom.map(({ nhan, ids }) => (
-        <section key={nhan} aria-label={`Nhãn ${nhan}`} className="flex flex-col gap-2">
-          <h3 className="m-0 text-[15px] font-semibold">{nhan}</h3>
-          <ul className="m-0 p-0 list-none flex flex-col gap-2">
-            {ids.map((id) => {
+      {!phieuId && ban.xong.length > 0 && (
+        <button
+          type="button"
+          onClick={() => doiBan((cu) => ({ ...cu, thuTu: [], them: [], bo: [], so: {}, xong: [] }))}
+          className={`${LOP_NUT_PHU} self-start`}
+        >
+          Đếm lần mới
+        </button>
+      )}
+      {ds.length > 0 && (
+        <p className="m-0 text-[13px] text-xam">
+          Thứ tự như lần đếm trước. Số đang gõ được lưu tạm ở máy này, thoát ra vào lại vẫn còn.
+        </p>
+      )}
+      <ul aria-label="Danh sách đếm" className="m-0 p-0 list-none flex flex-col gap-2">
+            {ds.map((id) => {
               const sp = SP_THEO_ID.get(id);
               const t = tonCua(ton, id);
               const lan = lanDemTaiNoi(t, noi);
@@ -167,6 +241,16 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
                     </div>
                     {ps && <div className="text-xam">{ps}</div>}
                     {nhacDonVi(dv) && <div className="text-[13px]">{nhacDonVi(dv)}</div>}
+                    {nhacTrung === id && (
+                      <div
+                        role="status"
+                        data-nhac-trung
+                        className="mt-1 rounded-[10px] bg-vang-nhat border border-soi px-2 py-1 text-[13px] font-medium"
+                      >
+                        Sản phẩm này đã có trong danh sách. Sửa số ở dòng này
+                        {giaTri(id) !== "" && ` (đang là ${giaTri(id)})`}, cộng thêm hoặc bớt đi rồi bấm Nhập.
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -179,9 +263,10 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
                       autoComplete="off"
                       aria-label={`Số đếm ${ten}`}
                       value={giaTri(id)}
-                      onChange={(e) =>
-                        setGt((g) => ({ ...g, [id]: e.target.value.replace(/\D/g, "").slice(0, 6) }))
-                      }
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+                        sua((cu) => ({ ...cu, so: { ...cu.so, [id]: v } }));
+                      }}
                       className="w-[88px] h-[48px] rounded-[12px] border-[1.5px] border-vien bg-trang px-2 text-[20px] text-center tabular-nums outline-none focus:border-den"
                     />
                     <span className="text-[15px] font-semibold w-[28px]">{dv}</span>
@@ -197,18 +282,28 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
                     >
                       Nhập
                     </button>
-                    {xong && (
+                    {xong ? (
                       <span className="text-[14px] font-semibold" data-da-xac-nhan>
                         ✓ Đã xác nhận
                       </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (nhacTrung === id) setNhacTrung(null);
+                          sua((cu) => boMaDem(cu, id));
+                        }}
+                        aria-label={`Bỏ ${ten} khỏi lần đếm này`}
+                        className="min-h-[44px] px-2 text-[14px] text-xam underline cursor-pointer"
+                      >
+                        Bỏ
+                      </button>
                     )}
                   </div>
                 </li>
               );
             })}
-          </ul>
-        </section>
-      ))}
+      </ul>
 
       {moThem ? (
         <div className="flex flex-col gap-2 rounded-[14px] bg-trang p-3">
@@ -241,6 +336,11 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu }: Props) {
                     <AnhSp sp={sp} co={44} />
                     <span className="flex-1 min-w-0 flex flex-col">
                       <span className="text-[15px] font-medium leading-snug">{sp.ten_hien_thi}</span>
+                      {ds.includes(sp.id) && (
+                        <span className="text-[13px] font-semibold" data-da-co>
+                          Đã có trong danh sách: bấm để sửa dòng đã có
+                        </span>
+                      )}
                       <span className="text-[13px] text-xam">
                         {sp.thuong_hieu}
                         {sp.quy_cach && ` · ${sp.quy_cach}`} · {sp.barcode ?? "Chưa có barcode"}
