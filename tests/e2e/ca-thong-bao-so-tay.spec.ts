@@ -78,7 +78,7 @@ test.describe("W081 · Tab chính, Bảng thông báo, Sổ tay", () => {
     await moTab(page, "Thông báo");
     await expect(page.getByRole("heading", { name: "Bảng thông báo" })).toBeVisible();
     await page.getByRole("button", { name: "Đăng thông báo" }).click();
-    await page.getByLabel("Tiêu đề").fill("Sự kiện LOPOE cuối tuần");
+    await page.getByLabel("Tiêu đề", { exact: true }).fill("Sự kiện LOPOE cuối tuần");
     await page.getByLabel("Loại").selectOption("su_kien");
     await page.getByLabel(/Nội dung/).fill("- Chuẩn bị **mẫu thử**.\n<script>alert(1)</script>");
     await page.getByLabel("Ghim lên đầu bảng").check();

@@ -131,7 +131,7 @@ export function SoanMarkdown({
           )}
         </div>
         <span aria-hidden="true" className="w-px h-6 bg-vien mx-0.5" />
-        <button type="button" className={NUT} onClick={() => dauDong("## ")} title="Tiêu đề mục" aria-label="Tiêu đề mục">
+        <button type="button" className={NUT} onClick={() => dauDong("## ")} title="Đề mục" aria-label="Đề mục">
           H
         </button>
         <button type="button" className={NUT} onClick={() => dauDong("- ")} title="Danh sách chấm" aria-label="Danh sách chấm">
