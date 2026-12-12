@@ -412,9 +412,21 @@ export function tinhGio(
   for (const deal of dealsHienThi) {
     if (deal.nhom_qua !== "cong_them" || deal.het_qua) continue;
     if (deal.moc) {
+      // Deal có nhan_tinh (vd. HAN-TIELA-600): mốc tính trên tiền các món lẻ của nhãn đó, không phải cả hóa đơn
+      let tongXet = tongTamTinh;
+      if (deal.nhan_tinh && deal.nhan_tinh.length > 0) {
+        const nhanTinh = new Set(deal.nhan_tinh.map((n) => chuanHoaTimKiem(n)));
+        tongXet = cacDong.reduce(
+          (tong, d) =>
+            d.loai === "san_pham" && nhanTinh.has(chuanHoaTimKiem(d.thuong_hieu))
+              ? tong + d.gia_sau_uu_dai
+              : tong,
+          0
+        );
+      }
       for (const m of deal.moc) {
-        const datTu = m.tu !== undefined && tongTamTinh >= m.tu;
-        const datTren = m.tren !== undefined && tongTamTinh > m.tren;
+        const datTu = m.tu !== undefined && tongXet >= m.tu;
+        const datTren = m.tren !== undefined && tongXet > m.tren;
         if (datTu || datTren) quaCongThem.push(m.qua);
       }
     }

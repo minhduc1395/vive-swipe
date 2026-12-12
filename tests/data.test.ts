@@ -19,7 +19,7 @@ import {
 describe("lớp dữ liệu tĩnh (W007)", () => {
   it("nạp đủ 149 sản phẩm, 20 deal và thông tin doanh nghiệp từ data/", () => {
     expect(SAN_PHAM).toHaveLength(149);
-    expect(DEALS).toHaveLength(20);
+    expect(DEALS).toHaveLength(29);
     expect(DOANH_NGHIEP.ten_cong_ty).toBe("CÔNG TY CP GIẢI PHÁP QUỐC TẾ VIỆT HÀN");
     expect(DOANH_NGHIEP.ma_so_thue).toBe("0319121217");
     expect(DOANH_NGHIEP.email).toBe("vkis.business@gmail.com");

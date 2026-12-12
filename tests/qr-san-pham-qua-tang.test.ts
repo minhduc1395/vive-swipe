@@ -118,10 +118,17 @@ describe("data/qr-qua-tang.json đợt 2 (QD-SALE-016/017, 11/12 – 03/01)", ()
     expect(layQuaTangQr("RUEM-TXA-50", "vi")).toHaveLength(1);
   });
 
-  it("chưa ghi quà Laluseed (máy uốn mi, tỉa lông mày, Tiela) và không ghi giảm 25% LOPOE", () => {
-    for (const id of ["8809953160012", "8809953160043", "8800282110143", "8800282110006"]) {
-      expect(layQuaTangQr(id, "vi")).toEqual([]);
+  it("BOD 12/12: ghi quà Laluseed cho máy uốn mi, máy tỉa lông mày và 2 sản phẩm Tiela từ 600.000đ (QD-SALE-017)", () => {
+    for (const id of ["8809953160012", "8809953160043"]) {
+      expect(layQuaTangQr(id, "vi")).toEqual(["Tặng 1 Laluseed Peeling Gel (số lượng có hạn)."]);
+      expect(layQuaTangQr(id, "en")).toEqual(["Free Laluseed Peeling Gel (while stocks last)."]);
     }
+    for (const id of ["8800282110006", "8800282110143", "8800282110150", "8800282110167", "8800282110174", "8800282110181"]) {
+      expect(layQuaTangQr(id, "vi")).toEqual(["Mua 2 sản phẩm Tiela từ 600.000đ: tặng 1 Laluseed Peeling Gel (số lượng có hạn)."]);
+    }
+  });
+
+  it("không ghi giảm 25% LOPOE (QD-SALE-018) và máy Beaund lớn không ghi Laluseed", () => {
     const tatCa = JSON.stringify(layQuaTangQr("RUEM-TONER-110", "vi")) + JSON.stringify(layQuaTangQr("8809953160081", "vi"));
     expect(tatCa).not.toContain("Laluseed");
     expect(tatCa).not.toContain("25%");

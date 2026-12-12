@@ -33,6 +33,11 @@ thoi_gian_mac_dinh: &popup
   bat_dau: 2026-11-14
   ket_thuc: 2026-11-29   # ngày cuối pop-up theo caption đã đăng, chưa chốt chính thức
 
+# Đợt 2 · Christmas Square (phiếu F09 đợt 2, hiệu lực 11/12/2026 – 03/01/2027)
+thoi_gian_dot_2: &dot2
+  bat_dau: 2026-12-11
+  ket_thuc: 2027-01-03
+
 deals:
 
   # ---------- LOPOE ----------
@@ -323,3 +328,158 @@ deals:
   - {id: DC-04, ten: Lá thăm trong sample, ten_en: Lucky draw inside sample, loai: may_rui, trang_thai: DANG_CHAY, may_rui: true, da_dang_ky: false, hien_thi: false}
   - {id: KM-12, ten: Vòng quay LOPOE, ten_en: LOPOE Lucky Wheel, loai: may_rui, trang_thai: HUY, may_rui: true, da_dang_ky: false, hien_thi: false}
   - {id: KM-12b, ten: Bốc thăm máy uốn mi Beaund, ten_en: Beaund Lashcurl Lucky Draw, loai: may_rui, trang_thai: DA_DUYET, may_rui: true, da_dang_ky: false, hien_thi: false}
+
+  # ---------- ĐỢT 2 · Christmas Square 11/12/2026 – 03/01/2027 ----------
+  # Nguồn: QD-SALE-018 (LOPOE), QD-SALE-017 (Hansung: Beaund, Tiela), QD-SALE-016 (Mind: RUEM, JEEARA),
+  # phiếu F09 đợt 2 v3 (11/12/2026). BOD 12/12: đưa lên web. Id deal LOPOE và combo RUEM = mã combo trên POS.
+  # Không ghi gioi_han / gioi_han_qua vì chưa có số thật ("theo tồn"); chữ "số lượng có hạn" nằm trong dieu_kien.
+  # Chương trình đợt 1 (combo LOPOE 349K/725K/911K, quà theo hóa đơn, voucher, vòng quay, combo Medicube/SKINFOOD, Uniura)
+  # CHƯA có quyết định cho đợt 2: giữ nguyên ngày kết thúc 29/11, không tự bật lại.
+  - id: LP-SRM-2T1
+    ten: "Sữa rửa mặt LOPOE: mua 2 tính tiền 1"
+    ten_en: "LOPOE Cleansing Foam: buy 2, pay for 1"
+    loai: combo
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    thanh_phan: [{id: LOPOE-CF, so_luong: 2}]
+    gia_combo: 249000
+    dieu_kien: 2 sản phẩm cùng loại, tính tiền 1 theo giá niêm yết. Số lượng có hạn
+    dieu_kien_en: 2 identical items, pay for 1 at list price. While stocks last
+    hook: "Sữa rửa mặt LOPOE mua 2 tính tiền 1: 249.000đ cho 2 sản phẩm"
+    hook_en: "LOPOE Cleansing Foam buy 2, pay for 1: 249,000đ for 2"
+
+  - id: LP-AMP-2T1
+    ten: "Tinh chất LOPOE Ampoule: mua 2 tính tiền 1"
+    ten_en: "LOPOE Ampoule: buy 2, pay for 1"
+    loai: combo
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    thanh_phan: [{id: LOPOE-AMP, so_luong: 2}]
+    gia_combo: 419000
+    dieu_kien: 2 sản phẩm cùng loại, tính tiền 1 theo giá niêm yết. Số lượng có hạn
+    dieu_kien_en: 2 identical items, pay for 1 at list price. While stocks last
+    hook: "LOPOE Ampoule mua 2 tính tiền 1: 419.000đ cho 2 sản phẩm"
+    hook_en: "LOPOE Ampoule buy 2, pay for 1: 419,000đ for 2"
+
+  - id: LP-KEM-2T1
+    ten: "Kem dưỡng LOPOE: mua 2 tính tiền 1"
+    ten_en: "LOPOE Moisture Cream: buy 2, pay for 1"
+    loai: combo
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    thanh_phan: [{id: LOPOE-CR, so_luong: 2}]
+    gia_combo: 549000
+    dieu_kien: 2 sản phẩm cùng loại, tính tiền 1 theo giá niêm yết. Số lượng có hạn
+    dieu_kien_en: 2 identical items, pay for 1 at list price. While stocks last
+    hook: "Kem dưỡng LOPOE mua 2 tính tiền 1: 549.000đ cho 2 sản phẩm"
+    hook_en: "LOPOE Moisture Cream buy 2, pay for 1: 549,000đ for 2"
+
+  - id: HAN-BEAUND-TIELA
+    ten: Mua máy Beaund tặng kem dưỡng thể Tiela
+    ten_en: Buy a Beaund device, get a Tiela body cream
+    loai: qua_khi_mua
+    nhom_qua: cong_them   # mỗi máy 1 quà, không thay quà khác
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    ap_dung_cho: ["8809953160081", "8809953160067", "9880201379621", "8809953160258"]
+    dieu_kien: "Mua máy Beaund N Mode Pro, D-Therma, Foincle hoặc Eye Rejuv: mỗi máy tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml. Số lượng quà có hạn"
+    dieu_kien_en: "Buy a Beaund N Mode Pro, D-Therma, Foincle or Eye Rejuv: 1 free Tiela Perfume Body Cream · Pure 200ml per device. While stocks last"
+    qua: 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml cho mỗi máy
+    qua_en: 1 Tiela Perfume Body Cream · Pure 200ml per device
+    hook: Mua máy Beaund, tặng kem dưỡng thể Tiela Perfume Body Cream
+    hook_en: Buy a Beaund device, get a free Tiela Perfume Body Cream
+
+  - id: HAN-BEAUND-LALU
+    ten: Mua máy uốn mi, máy tỉa lông mày Beaund tặng Laluseed Peeling Gel
+    ten_en: Buy a Beaund Lashcurl or Eyebrow Trimmer, get a Laluseed Peeling Gel
+    loai: qua_khi_mua
+    nhom_qua: cong_them
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    ap_dung_cho: ["8809953160012", "8809953160043"]
+    dieu_kien: "Mua máy uốn mi Beaund Lashcurl hoặc máy tỉa lông mày Beaund Eyebrow Trimmer: mỗi máy tặng 1 Laluseed Peeling Gel. Số lượng quà có hạn"
+    dieu_kien_en: "Buy a Beaund Lashcurl or Beaund Eyebrow Trimmer: 1 free Laluseed Peeling Gel per device. While stocks last"
+    qua: 1 Laluseed Peeling Gel cho mỗi máy
+    qua_en: 1 Laluseed Peeling Gel per device
+    hook: Mua máy uốn mi hoặc máy tỉa lông mày Beaund, tặng Laluseed Peeling Gel
+    hook_en: Buy a Beaund Lashcurl or Eyebrow Trimmer, get a free Laluseed Peeling Gel
+    can_xac_nhan: "F09: quà Laluseed Peeling Gel (QT-LALU01) chưa có mã POS, tên đầy đủ, số công bố. OPB hỏi Hansung"
+
+  - id: HAN-TIELA-600
+    ten: Mua 2 sản phẩm Tiela từ 600K tặng Laluseed Peeling Gel
+    ten_en: Buy 2 Tiela products from 600K, get a Laluseed Peeling Gel
+    loai: qua_theo_nguong_nhan
+    nhom_qua: cong_them
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    nhan_tinh: [Tiela]   # mốc tính trên tiền các món Tiela trong hóa đơn
+    moc:
+      - {tu: 600000, qua: 1 Laluseed Peeling Gel, qua_en: 1 Laluseed Peeling Gel}
+    dieu_kien: Mua 2 sản phẩm Tiela, tổng tiền Tiela từ 600.000đ, tặng 1 Laluseed Peeling Gel. Số lượng quà có hạn. Nhân viên xác nhận tại quầy
+    dieu_kien_en: Buy 2 Tiela products totalling 600,000đ or more and get 1 Laluseed Peeling Gel. While stocks last. Staff confirm at the counter
+    hook: Mua 2 sản phẩm Tiela từ 600K, tặng Laluseed Peeling Gel
+    hook_en: Buy 2 Tiela products from 600K, get a free Laluseed Peeling Gel
+    can_xac_nhan: "F09: quà Laluseed Peeling Gel (QT-LALU01) chưa có mã POS, tên đầy đủ, số công bố. OPB hỏi Hansung"
+
+  - id: MIND-CB2   # POS MIND-CB2: Nước thần (MIND013) + Kem lười (MIND004)
+    ten: "Combo RUEM: Nước cân bằng + Kem chống nắng"
+    ten_en: "RUEM Combo: Hydrating Toner + Tone-up UV Sunscreen"
+    loai: combo
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    thanh_phan: [{id: RUEM-TONER-110, so_luong: 1}, {id: RUEM-SUN-50, so_luong: 1}]
+    gia_combo: 1150000
+    qua: 4 miếng mặt nạ Ruem Peptide Moisture Deep Mask
+    qua_en: 4 Ruem Peptide Moisture Deep Mask sheets
+    dieu_kien: Quà theo combo, không cộng quà mua lẻ từng món. Số lượng quà có hạn
+    dieu_kien_en: The combo gift replaces the single-item gifts. While stocks last
+    hook: "Combo RUEM Nước cân bằng + Kem chống nắng 1.150.000đ, tặng 4 miếng mặt nạ Ruem Peptide"
+    hook_en: "RUEM Toner + Sunscreen combo 1,150,000đ with 4 free Ruem Peptide mask sheets"
+
+  - id: MIND-QUA-2
+    ten: Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide
+    ten_en: Buy RUEM or JEEARA, get 2 Ruem Peptide mask sheets
+    loai: qua_khi_mua
+    nhom_qua: cong_them
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    ap_dung_cho: [RUEM-TONER-110, RUEM-SUN-50, RUEM-TXA-50, JEEARA-SERUM-50]
+    dieu_kien: "Mua Nước cân bằng RUEM Vital Hydrating Toner, Kem chống nắng RUEM Tone-up UV, Kem dưỡng RUEM TXA Niacinamide hoặc Tinh chất JEEARA Age Control Serum: mỗi sản phẩm tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Mua combo thì nhận quà theo combo. Số lượng quà có hạn"
+    dieu_kien_en: "Buy RUEM Vital Hydrating Toner, RUEM Tone-up UV Sunscreen, RUEM TXA Niacinamide Brightening Cream or JEEARA Age Control Serum: 2 free Ruem Peptide Moisture Deep Mask sheets per item. Combos get the combo gift instead. While stocks last"
+    qua: 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm
+    qua_en: 2 Ruem Peptide Moisture Deep Mask sheets per item
+    hook: Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide
+    hook_en: Buy RUEM or JEEARA, get 2 free Ruem Peptide mask sheets
+
+  - id: MIND-QUA-1
+    ten: Mua sữa rửa mặt JEEARA tặng 1 miếng mặt nạ Ruem Peptide
+    ten_en: Buy JEEARA Cleansing Foam, get 1 Ruem Peptide mask sheet
+    loai: qua_khi_mua
+    nhom_qua: cong_them
+    trang_thai: DA_DUYET
+    may_rui: false
+    hien_thi: true
+    <<: *dot2
+    ap_dung_cho: [JEEARA-FOAM-120]
+    dieu_kien: "Mua Sữa rửa mặt JEEARA Creamy & Pure Cleansing Foam: mỗi sản phẩm tặng 1 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Số lượng quà có hạn"
+    dieu_kien_en: "Buy JEEARA Creamy & Pure Cleansing Foam: 1 free Ruem Peptide Moisture Deep Mask sheet per item. While stocks last"
+    qua: 1 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm
+    qua_en: 1 Ruem Peptide Moisture Deep Mask sheet per item
+    hook: Mua sữa rửa mặt JEEARA, tặng 1 miếng mặt nạ Ruem Peptide
+    hook_en: Buy JEEARA Cleansing Foam, get 1 free Ruem Peptide mask sheet
