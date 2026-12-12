@@ -185,7 +185,7 @@ khoi:
     tu_khoa: "Better Balance"
     nhan_tu: 1
     nut:
-      - { chu: "Xem combo", chu_en: "View combo", den: "#combo-lopoe-bo3" }
+      - { chu: "Xem combo", chu_en: "View combo", den: "#lopoe-mua-2" }
       - { chu: "Mua", chu_en: "Shop", den: "/danh-muc?thuong-hieu=LOPOE" }
 thanh_phan:
   sua_rua_mat:

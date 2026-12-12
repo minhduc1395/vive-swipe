@@ -12,6 +12,7 @@ import {
 import { docDanhSachChienDichTuDisk } from "@/lib/chien-dich";
 import { parseTrangChuYaml, TRANG_CHU_CONFIG, type NutTrangChu } from "@/lib/trang-chu";
 import { docCauHinhLopoe3D } from "@/lib/thu-nghiem/lopoe-3d";
+import { anhTrongRepo } from "@/lib/anh";
 
 const LOPOE_3D = docCauHinhLopoe3D();
 /** Neo cùng trang hợp lệ: id khối có thật trên trang chủ */
@@ -245,6 +246,9 @@ describe("W050 + W041 · Cấu hình trang chủ YAML & kiểm đích", () => {
     expect(ma.length).toBeGreaterThan(0);
     for (const id of ma) {
       const sp = timSanPhamTheoId(id);
+      // 12/12: hàng mới nhập (RUEM, JEEARA) mới có trong bảng san_pham trên Supabase, chưa có trong
+      // products.csv; chấp nhận khi mã có ảnh trong repo để ô/thẻ không bị trống ảnh.
+      if (!sp && anhTrongRepo(id)) continue;
       expect(sp, `sản phẩm ${id}`).toBeDefined();
       expect(sp?.hien_thi, `sản phẩm ${id} đang ẩn`).toBe(true);
     }
