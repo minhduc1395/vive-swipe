@@ -154,6 +154,8 @@ export const DealSchema = z.object({
   an_moc: z.boolean().optional(),
   goi_y: z.array(GoiYBoSchema).optional(),
   can_xac_nhan: z.string().optional(),
+  /** Mã chương trình / combo trên POS để nhân viên nhập (tab Khuyến mãi nhân viên, BOD 12/12). */
+  ma_pos: z.string().min(1).optional(),
 });
 
 export type Deal = z.infer<typeof DealSchema>;

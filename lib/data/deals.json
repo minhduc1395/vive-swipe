@@ -681,7 +681,8 @@
         "so_luong": 2
       }
     ],
-    "gia_combo": 249000
+    "gia_combo": 249000,
+    "ma_pos": "CB_LOPOE_L1"
   },
   {
     "id": "LP-AMP-2T1",
@@ -705,7 +706,8 @@
         "so_luong": 2
       }
     ],
-    "gia_combo": 419000
+    "gia_combo": 419000,
+    "ma_pos": "CB_LOPOE_L2"
   },
   {
     "id": "LP-KEM-2T1",
@@ -729,7 +731,8 @@
         "so_luong": 2
       }
     ],
-    "gia_combo": 549000
+    "gia_combo": 549000,
+    "ma_pos": "CB_LOPOE_L3"
   },
   {
     "id": "HAN-BEAUND-TIELA",

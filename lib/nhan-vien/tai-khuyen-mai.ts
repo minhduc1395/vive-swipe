@@ -1,22 +1,48 @@
 /**
- * Tải deal cho tab Khuyến mãi (BOD 12/12): đọc thẳng bảng `deal` mỗi lần mở tab / mỗi 5 phút,
- * không dùng cache chung của trang khách. Không kết nối được thì dùng `lib/data/deals.json`.
+ * Tải deal cho tab Khuyến mãi (BOD 12/12): đọc thẳng bảng `deal` và `san_pham` mỗi lần mở tab /
+ * mỗi 5 phút, không dùng cache chung của trang khách. Không kết nối được thì dùng dữ liệu tĩnh.
  */
-import { DEALS } from "@/lib/data";
-import { DealSchema, type Deal } from "@/lib/data/types";
+import { DEALS, SAN_PHAM } from "@/lib/data";
+import { DealSchema, SanPhamSchema, type Deal, type SanPham } from "@/lib/data/types";
 import { laySupabase } from "@/lib/supabase/client";
 import { hopNhatDongDeal } from "@/lib/supabase/du-lieu";
 
 export interface DealTai {
   deals: Deal[];
+  /** Sản phẩm để ra tên / nhãn: bảng `san_pham` đè lên bản tĩnh (mã mới chỉ có trên DB vẫn có tên). */
+  sanPham: SanPham[];
   /** "supabase": dữ liệu quản lý dự án; "tinh": bản dự phòng trong mã. */
   nguon: "supabase" | "tinh";
   /** Lần sửa gần nhất trên bảng `deal` (ISO), nếu có. */
   suaGanNhat: string | null;
 }
 
-export async function taiDealKhuyenMai(): Promise<DealTai> {
-  const duPhong: DealTai = { deals: DEALS, nguon: "tinh", suaGanNhat: null };
+/** Gộp sản phẩm: dòng DB đè dòng tĩnh cùng id, giữ dòng tĩnh DB chưa có. */
+export function gopSanPham(tinh: readonly SanPham[], db: readonly SanPham[]): SanPham[] {
+  const m = new Map(tinh.map((sp) => [sp.id, sp]));
+  for (const sp of db) m.set(sp.id, sp);
+  return [...m.values()];
+}
+
+async function taiSanPhamMoi(): Promise<SanPham[]> {
+  const sb = laySupabase();
+  if (!sb) return SAN_PHAM;
+  try {
+    const { data, error } = await sb.from("san_pham").select("*");
+    if (error || !data) return SAN_PHAM;
+    const db: SanPham[] = [];
+    for (const row of data) {
+      const kq = SanPhamSchema.safeParse(row);
+      if (kq.success) db.push(kq.data);
+    }
+    return gopSanPham(SAN_PHAM, db);
+  } catch {
+    return SAN_PHAM;
+  }
+}
+
+async function taiDealMoi(): Promise<Omit<DealTai, "sanPham">> {
+  const duPhong = { deals: DEALS, nguon: "tinh" as const, suaGanNhat: null };
   const sb = laySupabase();
   if (!sb) return duPhong;
   try {
@@ -34,4 +60,9 @@ export async function taiDealKhuyenMai(): Promise<DealTai> {
   } catch {
     return duPhong;
   }
+}
+
+export async function taiDealKhuyenMai(): Promise<DealTai> {
+  const [d, sanPham] = await Promise.all([taiDealMoi(), taiSanPhamMoi()]);
+  return { ...d, sanPham };
 }
