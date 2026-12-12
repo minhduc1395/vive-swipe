@@ -21,6 +21,12 @@ const SP_THEO_ID = new Map(SAN_PHAM.map((sp) => [sp.id, sp]));
 
 export type ViecTon = "dem-quay" | "kiem-kho" | "ra-ke" | "nhan" | "loi";
 
+/**
+ * Việc đang tạm khoá (BOD 12/12): "Nhận hàng" vẫn hiện nút nhưng không bấm được, chờ hoàn thiện.
+ * Mở lại: bỏ "nhan" khỏi danh sách này.
+ */
+export const VIEC_TAM_KHOA: readonly ViecTon[] = ["nhan"];
+
 const VIEC: Array<{ viec: ViecTon; ten: string }> = [
   { viec: "dem-quay", ten: "Đếm quầy" },
   { viec: "kiem-kho", ten: "Kiểm kê kho" },
@@ -86,7 +92,10 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
   const laQuanTri = toi.vaiTro === "quan_tri";
   const [kemThu, setKemThu] = useState(false);
   const { data, ton, loi, tai } = useTonHang(kemThu);
-  const [viec, setViec] = useState<ViecTon | null>(viecDau ?? null);
+  // Link cũ `?m=nhan` không mở được việc đang tạm khoá
+  const [viec, setViec] = useState<ViecTon | null>(
+    viecDau && !VIEC_TAM_KHOA.includes(viecDau) ? viecDau : null,
+  );
   const [q, setQ] = useState("");
   const [nhan, setNhan] = useState("");
   const [chuaDemHomNay, setChuaDemHomNay] = useState(false);
@@ -157,19 +166,30 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
 
       {duocSua && (
         <div role="group" aria-label="Việc tồn hàng" className="flex flex-wrap gap-2">
-          {VIEC.map((v) => (
-            <button
-              key={v.viec}
-              type="button"
-              aria-pressed={viec === v.viec}
-              onClick={() => setViec((c) => (c === v.viec ? null : v.viec))}
-              className={`min-h-[48px] px-5 rounded-full text-[15px] font-semibold cursor-pointer border ${
-                viec === v.viec ? "bg-hong border-hong text-den" : "bg-trang border-vien text-den"
-              }`}
-            >
-              {v.ten}
-            </button>
-          ))}
+          {VIEC.map((v) => {
+            const khoa = VIEC_TAM_KHOA.includes(v.viec);
+            return (
+              <button
+                key={v.viec}
+                type="button"
+                aria-pressed={viec === v.viec}
+                disabled={khoa}
+                title={khoa ? "Tạm khoá, sẽ mở sau" : undefined}
+                data-tam-khoa={khoa || undefined}
+                onClick={() => setViec((c) => (c === v.viec ? null : v.viec))}
+                className={`min-h-[48px] px-5 rounded-full text-[15px] font-semibold border inline-flex items-center gap-2 ${
+                  khoa
+                    ? "bg-trang border-vien text-xam cursor-not-allowed"
+                    : viec === v.viec
+                      ? "bg-hong border-hong text-den cursor-pointer"
+                      : "bg-trang border-vien text-den cursor-pointer"
+                }`}
+              >
+                {v.ten}
+                {khoa && <span className="text-[12px] font-medium">sắp có</span>}
+              </button>
+            );
+          })}
         </div>
       )}
 
