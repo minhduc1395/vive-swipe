@@ -180,4 +180,22 @@ describe("Chạy trên kho tạm", () => {
     expect(await kho.layPhieu(g.id)).toMatchObject({ trang_thai: "xong", nguoi_nhan: "dev-kho" });
     expect(await A.actionNhanCa(NV_B, g.id)).toMatchObject({ ok: false });
   });
+
+  it("mỗi người nhận đúng tên mình và chỉ việc của mình", async () => {
+    const kho = layKhoCa();
+    // A còn nháp Mở ca; B trực kết ca theo lịch nhưng chưa lập Kết ca
+    await kho.taoPhieu({ ngay: NGAY, loai: "mo_ca", nguoi_lap: "dev-nv", checklist: {}, vat_tu: {}, ghi_chu: null, thay_cho: null });
+    await kho.luuLichTruc([NGAY], [{ ngay: NGAY, vai: "ket_ca", nhan_vien_id: "dev-kho", ghi_chu: null }], "dev");
+    luc("21:15");
+    expect(await guiNhacDongCa(kho)).toEqual({ gui: 2, loi: 0 });
+    const mail = layDanhSachEmailDev();
+    const cua = (to: string) => mail.find((m) => m.to === to)!;
+    expect(cua("booth@vive.vn").text).toContain("Chào Quầy VIVE (thử),");
+    expect(cua("booth@vive.vn").text).toContain("- Phiếu Mở ca chưa hoàn tất");
+    expect(cua("booth@vive.vn").text).not.toContain("Chưa lập phiếu Kết ca");
+    expect(cua("kho@vive.vn").text).toContain("Chào Kho VIVE (thử),");
+    expect(cua("kho@vive.vn").text).toContain("- Chưa lập phiếu Kết ca");
+    expect(cua("kho@vive.vn").text).not.toContain("Mở ca chưa hoàn tất");
+    expect(mail.some((m) => m.to === "admin@vive.vn")).toBe(false);
+  });
 });
