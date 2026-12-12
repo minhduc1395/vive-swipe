@@ -162,4 +162,85 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
       page.getByRole("heading", { name: "Quầy nhân viên VIVE" })
     ).toBeVisible();
   });
+  test("5. Điện thoại 390px: tiêu đề 1 dòng, không tràn ngang, danh sách dạng thẻ, bấm đơn mới mở chi tiết", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/nhan-vien");
+    await page.getByRole("button", { name: /Đăng nhập thử/i }).click();
+    const tieuDe = page.getByRole("heading", { name: "Giữ hàng hôm nay" });
+    await expect(tieuDe).toBeVisible();
+    // Tiêu đề không vỡ dòng; trang không cuộn ngang
+    expect((await tieuDe.boundingBox())!.height).toBeLessThan(32);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    // Ô tìm rộng gần hết màn, không bị cắt
+    const oTim = await page.locator("label[for=tim]").boundingBox();
+    expect(oTim!.width).toBeGreaterThan(300);
+    expect(oTim!.x + oTim!.width).toBeLessThanOrEqual(390);
+    // 5 nút lọc nằm 1 hàng (cuộn ngang)
+    const nut = page.getByRole("group", { name: "Lọc theo trạng thái" }).getByRole("button");
+    await expect(nut).toHaveCount(5);
+    const y = await Promise.all((await nut.all()).map(async (n) => (await n.boundingBox())!.y));
+    expect(new Set(y.map((v) => Math.round(v))).size).toBe(1);
+    // Không còn tiêu đề cột của bảng máy tính, không hiện chi tiết khi chưa chọn đơn
+    await expect(page.getByText("NGÀY ĐẾN", { exact: true })).toBeHidden();
+    const chiTiet = page.getByRole("region", { name: "Chi tiết mã giữ hàng" });
+    await expect(chiTiet).toBeHidden();
+    await expect(page.getByText(/Chọn một đơn giữ hàng/)).toBeHidden();
+    // Thẻ đơn nằm trọn trong màn
+    const the = page.locator("[data-don]").first();
+    const hop = await the.boundingBox();
+    expect(hop!.x + hop!.width).toBeLessThanOrEqual(390);
+    await expect(the).toContainText("Ngày đến:");
+
+    // Bấm đơn → chi tiết thay danh sách; "← Danh sách" quay lại
+    await the.click();
+    await expect(chiTiet).toBeVisible();
+    await expect(page.getByRole("region", { name: "Danh sách giữ hàng" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Đã soạn", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "← Danh sách" }).click();
+    await expect(chiTiet).toBeHidden();
+    await expect(the).toBeVisible();
+
+    // Mở bằng QR (?ma=) vào thẳng chi tiết
+    await page.goto("/nhan-vien?ma=VIVE-4821");
+    await expect(chiTiet).toBeVisible();
+    await expect(chiTiet.getByText("VIVE-4821")).toBeVisible();
+  });
+
+  test("6. Điện thoại 390px: mã QR lạ không mở chi tiết đơn khác; gõ tìm khi đang ở chi tiết thì về danh sách", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/nhan-vien");
+    await page.getByRole("button", { name: /Đăng nhập thử/i }).click();
+    await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toBeVisible();
+    await expect(page.locator("[data-don]").first()).toBeVisible();
+    const chiTiet = page.getByRole("region", { name: "Chi tiết mã giữ hàng" });
+    const danhSach = page.getByRole("region", { name: "Danh sách giữ hàng" });
+
+    // Mã lạ: ở lại danh sách, báo không tìm thấy, không có nút đổi trạng thái của đơn khác
+    await page.goto("/nhan-vien?ma=VIVE-0000");
+    await expect(danhSach.getByText('Không tìm thấy đơn nào khớp "VIVE-0000".')).toBeVisible();
+    await expect(chiTiet).toBeHidden();
+    await expect(page.getByRole("button", { name: "Đã soạn", exact: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Hủy", exact: true })).toBeHidden();
+    await expect(page.locator("[data-don]")).toHaveCount(0);
+
+    // Đang ở chi tiết, gõ vào ô tìm → về danh sách đã lọc
+    await page.goto("/nhan-vien?ma=VIVE-4821");
+    await expect(chiTiet).toBeVisible();
+    await page.locator("input#tim").fill("3307");
+    await expect(chiTiet).toBeHidden();
+    await expect(page.locator("[data-don]")).toHaveCount(1);
+    await expect(page.locator('[data-don="VIVE-3307"]')).toBeVisible();
+
+    // Mở lại chi tiết rồi bấm ✕: về danh sách đầy đủ
+    await page.locator('[data-don="VIVE-3307"]').click();
+    await expect(chiTiet).toBeVisible();
+    await page.getByRole("button", { name: "Xóa từ khóa" }).click();
+    await expect(chiTiet).toBeHidden();
+    await expect(page.locator("[data-don]").first()).toBeVisible();
+    await expect(page.locator("input#tim")).toHaveValue("");
+  });
 });

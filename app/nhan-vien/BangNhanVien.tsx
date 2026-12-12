@@ -38,6 +38,8 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
   const [tuKhoa, setTuKhoa] = useState(maTuUrl || "");
   const [tabHienTai, setTabHienTai] = useState<TabTrangThai>("moi");
   const [maDangChon, setMaDangChon] = useState<string>(maTuUrl || "");
+  // Điện thoại (dưới lg): mỗi lúc 1 màn, danh sách hoặc chi tiết. Mở bằng QR (?ma=) thì vào thẳng chi tiết.
+  const [moChiTiet, setMoChiTiet] = useState<boolean>(Boolean(maTuUrl));
   const [ngayHienTai, setNgayHienTai] = useState<string>("");
   const [thoiDiemNhanMoi, setThoiDiemNhanMoi] = useState<Record<string, string>>(
     {},
@@ -117,6 +119,16 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
     );
   }, [danhSach, danhSachHienThi, maDangChon]);
 
+  // Dưới lg chỉ mở chi tiết khi mã đang chọn khớp đúng 1 đơn (mã QR lạ không được rơi sang đơn khác)
+  const coDonKhop = danhSach.some(
+    (d) => d.ma.toUpperCase() === maDangChon.toUpperCase(),
+  );
+  const hienChiTiet = moChiTiet && coDonKhop;
+  const doiTuKhoa = (v: string) => {
+    setTuKhoa(v);
+    setMoChiTiet(false);
+  };
+
   const ngayNhanDon =
     (donDangChon ? thoiDiemNhanMoi[donDangChon.ma] : undefined) || ngayHienTai;
   const dongThuongNhan =
@@ -191,17 +203,17 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
   ];
 
   return (
-    <div className="w-full max-w-[1280px] min-h-[768px] mx-auto bg-trang text-den flex flex-col border border-vien rounded-[24px] shadow-sm overflow-hidden my-4">
+    <div className="w-full max-w-[1280px] lg:min-h-[768px] mx-auto bg-trang text-den flex flex-col border border-vien rounded-[24px] shadow-sm overflow-hidden my-4">
       {loiTai && (
         <p
           role="alert"
-          className="m-0 px-6 py-3 bg-kem text-[14px] font-medium"
+          className="m-0 px-4 lg:px-6 py-3 bg-kem text-[14px] font-medium"
         >
           {loiTai}
         </p>
       )}
       {/* Header thanh trên */}
-      <header className="h-[72px] px-6 border-b border-vien flex items-center gap-4 bg-trang shrink-0">
+      <header className="lg:h-[72px] px-4 lg:px-6 py-3 lg:py-0 border-b border-vien flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 lg:gap-4 bg-trang shrink-0">
         <Image
           src="/brand/vive-logo-chu.png"
           alt="VIVE"
@@ -209,14 +221,14 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
           height={20}
           className="h-auto"
         />
-        <h1 className="m-0 text-[18px] font-semibold text-den">
+        <h1 className="m-0 text-[17px] lg:text-[18px] font-semibold text-den whitespace-nowrap">
           Giữ hàng hôm nay
         </h1>
 
         {/* Ô tìm kiếm */}
         <label
           htmlFor="tim"
-          className="ml-auto h-[44px] w-[320px] rounded-[12px] border-[1.5px] border-hong flex items-center gap-2 px-3 focus-within:border-den transition-colors bg-trang"
+          className="order-last lg:order-none lg:ml-auto h-[44px] w-full lg:w-[320px] rounded-[12px] border-[1.5px] border-hong flex items-center gap-2 px-3 focus-within:border-den transition-colors bg-trang"
         >
           <svg
             width="18"
@@ -238,14 +250,15 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
             type="search"
             placeholder="Tìm mã hoặc 4 số cuối SĐT"
             value={tuKhoa}
-            onChange={(e) => setTuKhoa(e.target.value)}
-            className="border-none outline-none flex-1 min-w-0 text-[14px] text-den placeholder:text-xam bg-transparent"
+            onChange={(e) => doiTuKhoa(e.target.value)}
+            className="border-none outline-none flex-1 min-w-0 text-[16px] lg:text-[14px] text-den placeholder:text-xam bg-transparent"
           />
           {tuKhoa && (
             <button
               type="button"
-              onClick={() => setTuKhoa("")}
-              className="text-xam hover:text-den text-[13px] px-1"
+              onClick={() => doiTuKhoa("")}
+              aria-label="Xóa từ khóa"
+              className="text-xam hover:text-den text-[13px] min-w-[44px] min-h-[40px] lg:min-w-0 lg:min-h-0 px-1"
             >
               ✕
             </button>
@@ -253,8 +266,8 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         </label>
 
         {/* Thông tin nhân viên và đăng xuất */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-2">
-          <span className="text-[14px] text-xam font-medium">{phien.ten}</span>
+        <div className="ml-auto lg:ml-0 flex items-center gap-x-3 lg:pl-2 min-w-0">
+          <span className="hidden sm:inline text-[14px] text-xam font-medium truncate">{phien.ten}</span>
           <NutDoiMatKhau />
           <button
             type="button"
@@ -267,15 +280,17 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
       </header>
 
       {/* Thân 2 cột */}
-      <div className="flex-1 flex flex-col md:flex-row min-h-0">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Cột trái: Danh sách giữ hàng */}
         <section
           aria-label="Danh sách giữ hàng"
-          className="w-full md:w-[612px] p-5 flex flex-col gap-3.5 border-r border-vien shrink-0"
+          className={`w-full lg:w-[612px] p-3 lg:p-5 flex-col gap-3 lg:gap-3.5 lg:border-r border-vien shrink-0 ${
+            hienChiTiet ? "hidden lg:flex" : "flex"
+          }`}
         >
           {/* Nhóm tab trạng thái */}
           <div
-            className="flex gap-2 flex-wrap"
+            className="flex gap-2 flex-nowrap lg:flex-wrap overflow-x-auto -mx-3 px-3 lg:mx-0 lg:px-0 pb-1 lg:pb-0 [scrollbar-width:none]"
             role="group"
             aria-label="Lọc theo trạng thái"
           >
@@ -290,7 +305,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
                     setTuKhoa("");
                   }}
                   aria-pressed={active}
-                  className={`h-[40px] px-3.5 rounded-full text-[14px] font-medium transition-colors border cursor-pointer ${
+                  className={`h-[44px] lg:h-[40px] px-3.5 rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
                     active
                       ? "bg-den text-trang border-den"
                       : "bg-trang text-den border-hong hover:bg-kem"
@@ -303,7 +318,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
           </div>
 
           {/* Tiêu đề cột */}
-          <div className="grid grid-cols-[116px_1fr_88px_104px_92px] gap-2 px-3.5 text-[12px] font-semibold tracking-[0.8px] text-xam uppercase">
+          <div className="hidden lg:grid grid-cols-[116px_1fr_88px_104px_92px] gap-2 px-3.5 text-[12px] font-semibold tracking-[0.8px] text-xam uppercase">
             <span>MÃ</span>
             <span>KHÁCH</span>
             <span>NGÀY ĐẾN</span>
@@ -312,7 +327,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
           </div>
 
           {/* Danh sách các dòng đơn */}
-          <div className="flex flex-col gap-2 overflow-y-auto max-h-[520px] pr-1">
+          <div className="flex flex-col gap-2 lg:overflow-y-auto lg:max-h-[520px] lg:pr-1">
             {danhSachHienThi.map((r) => {
               const dangChon = donDangChon?.ma === r.ma;
               const soMon = r.cacDong.reduce((acc, c) => acc + c.soLuong, 0);
@@ -321,17 +336,21 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
                 <button
                   key={r.ma}
                   type="button"
-                  onClick={() => setMaDangChon(r.ma)}
-                  className={`grid grid-cols-[116px_1fr_88px_104px_92px] gap-2 items-center min-h-[60px] p-2.5 px-3.5 rounded-[14px] transition-colors text-left cursor-pointer border ${
+                  onClick={() => {
+                    setMaDangChon(r.ma);
+                    setMoChiTiet(true);
+                  }}
+                  data-don={r.ma}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[116px_1fr_88px_104px_92px] gap-x-3 gap-y-1 lg:gap-2 items-center min-h-[60px] p-3 lg:p-2.5 lg:px-3.5 rounded-[14px] transition-colors text-left cursor-pointer border ${
                     dangChon
-                      ? "bg-kem border-[1.5px] border-den"
+                      ? "lg:bg-kem lg:border-[1.5px] lg:border-den bg-trang border-vien"
                       : "bg-trang border-vien hover:bg-kem"
                   }`}
                 >
-                  <strong className="text-[15px] font-bold tracking-tight text-den">
+                  <strong className="order-1 lg:order-none text-[16px] lg:text-[15px] font-bold tracking-tight text-den">
                     {r.ma}
                   </strong>
-                  <span className="flex flex-col min-w-0 pr-1">
+                  <span className="order-3 lg:order-none flex flex-col min-w-0 pr-1">
                     <span className="text-[14px] font-medium text-den truncate">
                       {r.ten}
                     </span>
@@ -339,14 +358,15 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
                       {r.sdt} · {soMon} món
                     </span>
                   </span>
-                  <span className="text-[13px] text-den line-clamp-1">
+                  <span className="order-5 lg:order-none col-span-2 lg:col-span-1 text-[13px] text-xam lg:text-den line-clamp-1">
+                    <span className="lg:hidden">Ngày đến: </span>
                     {r.ngayDen}
                   </span>
-                  <span className="text-[14px] font-semibold text-right text-den">
+                  <span className="order-4 lg:order-none text-[15px] lg:text-[14px] font-semibold text-right text-den">
                     {dinhDangTien(r.tongUocTinh)}
                   </span>
                   <span
-                    className={`h-[28px] px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center shrink-0 ${layBadgePill(
+                    className={`order-2 lg:order-none justify-self-end lg:justify-self-auto h-[28px] px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center shrink-0 ${layBadgePill(
                       r.trangThai,
                     )}`}
                   >
@@ -358,12 +378,14 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
 
             {danhSachHienThi.length === 0 && (
               <p className="mt-8 text-center text-[14px] text-xam">
-                Không có mã nào ở trạng thái này.
+                {tuKhoa.trim()
+                  ? `Không tìm thấy đơn nào khớp "${tuKhoa.trim()}".`
+                  : "Không có mã nào ở trạng thái này."}
               </p>
             )}
           </div>
 
-          <p className="mt-auto pt-3 text-[12px] text-xam">
+          <p className="m-0 mt-auto pt-2 lg:pt-3 text-[12px] text-xam">
             Danh sách tự làm mới mỗi 30 giây.
           </p>
         </section>
@@ -372,8 +394,15 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         {donDangChon ? (
           <section
             aria-label="Chi tiết mã giữ hàng"
-            className="flex-1 p-5 md:p-6 flex flex-col gap-3.5 bg-kem"
+            className={`flex-1 p-4 lg:p-6 flex-col gap-3.5 bg-kem ${hienChiTiet ? "flex" : "hidden lg:flex"}`}
           >
+            <button
+              type="button"
+              onClick={() => setMoChiTiet(false)}
+              className="lg:hidden self-start min-h-[44px] pr-3 text-[15px] font-medium text-den cursor-pointer"
+            >
+              ← Danh sách
+            </button>
             {/* Mã & Trạng thái */}
             <div className="flex items-center justify-between">
               <span className="text-[28px] font-bold tracking-[2px] text-den">
@@ -389,7 +418,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
             </div>
 
             {/* 2 thẻ: Khách và Hạn giữ */}
-            <div className="grid grid-cols-2 gap-2 text-[13px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
               <div className="bg-trang rounded-[12px] p-2.5 px-3 flex flex-col gap-0.5 border border-vien">
                 <span className="text-xam">Khách</span>
                 <strong className="font-semibold text-den">
@@ -488,7 +517,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         ) : (
           <section
             aria-label="Chi tiết mã giữ hàng"
-            className="flex-1 p-6 flex items-center justify-center bg-kem text-xam text-[14px]"
+            className="hidden lg:flex flex-1 p-6 items-center justify-center bg-kem text-xam text-[14px]"
           >
             Chọn một đơn giữ hàng từ danh sách bên trái để xem chi tiết.
           </section>
