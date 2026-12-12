@@ -1,1 +1,67 @@
-{"_nguon": "QD-SALE-016/017: WEB ghi quà tặng của nhãn theo id sản phẩm. Dạng: {\"san_pham\": {\"<id>\": [{\"vi\": \"...\", \"en\": \"...\"}]}}", "san_pham": {}}
+{
+  "_nguon": "QD-SALE-016 (RUEM + JEEARA tặng mặt nạ Ruem Peptide; combo Nước thần + Kem lười 1.150.000 tặng 4 miếng) và QD-SALE-017 (4 máy Beaund tặng 1 Tiela Body Cream Pure), phiếu F09 đợt 2 ngày 11/12/2026, hiệu lực 11/12/2026 – 03/01/2027. CHƯA ghi quà Laluseed Peeling Gel (máy Lashcurl, Eyebrow Trimmer, combo 2 Tiela từ 600.000): F09 ghi quà chưa có mã POS, số công bố. Chỉ WEB sửa file này, theo quyết định SALE. Dạng: {\"san_pham\": {\"<id>\": [{\"vi\": \"...\", \"en\": \"...\"}]}}",
+  "san_pham": {
+    "8809953160081": [
+      {
+        "vi": "Tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml (số lượng có hạn).",
+        "en": "Free Tiela Perfume Body Cream · Pure 200ml (while stocks last)."
+      }
+    ],
+    "8809953160067": [
+      {
+        "vi": "Tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml (số lượng có hạn).",
+        "en": "Free Tiela Perfume Body Cream · Pure 200ml (while stocks last)."
+      }
+    ],
+    "9880201379621": [
+      {
+        "vi": "Tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml (số lượng có hạn).",
+        "en": "Free Tiela Perfume Body Cream · Pure 200ml (while stocks last)."
+      }
+    ],
+    "8809953160258": [
+      {
+        "vi": "Tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml (số lượng có hạn).",
+        "en": "Free Tiela Perfume Body Cream · Pure 200ml (while stocks last)."
+      }
+    ],
+    "RUEM-TONER-110": [
+      {
+        "vi": "Tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+        "en": "2 free Ruem Peptide Moisture Deep Mask sheets (while stocks last)."
+      },
+      {
+        "vi": "Combo Nước cân bằng Vital Hydrating Toner + Kem chống nắng Tone-up UV: 1.150.000đ, tặng 4 miếng mặt nạ Ruem Peptide (thay quà mua lẻ, số lượng có hạn).",
+        "en": "Combo Vital Hydrating Toner + Tone-up UV Sunscreen: 1,150,000đ with 4 free Ruem Peptide mask sheets (replaces the single-item gift, while stocks last)."
+      }
+    ],
+    "RUEM-SUN-50": [
+      {
+        "vi": "Tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+        "en": "2 free Ruem Peptide Moisture Deep Mask sheets (while stocks last)."
+      },
+      {
+        "vi": "Combo Nước cân bằng Vital Hydrating Toner + Kem chống nắng Tone-up UV: 1.150.000đ, tặng 4 miếng mặt nạ Ruem Peptide (thay quà mua lẻ, số lượng có hạn).",
+        "en": "Combo Vital Hydrating Toner + Tone-up UV Sunscreen: 1,150,000đ with 4 free Ruem Peptide mask sheets (replaces the single-item gift, while stocks last)."
+      }
+    ],
+    "RUEM-TXA-50": [
+      {
+        "vi": "Tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+        "en": "2 free Ruem Peptide Moisture Deep Mask sheets (while stocks last)."
+      }
+    ],
+    "JEEARA-SERUM-50": [
+      {
+        "vi": "Tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+        "en": "2 free Ruem Peptide Moisture Deep Mask sheets (while stocks last)."
+      }
+    ],
+    "JEEARA-FOAM-120": [
+      {
+        "vi": "Tặng 1 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+        "en": "1 free Ruem Peptide Moisture Deep Mask sheet (while stocks last)."
+      }
+    ]
+  }
+}

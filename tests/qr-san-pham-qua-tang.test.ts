@@ -82,3 +82,48 @@ describe("TrangSanPhamQr quà tặng", () => {
     expect(html).not.toContain("qr-qua-tang");
   });
 });
+
+describe("data/qr-qua-tang.json đợt 2 (QD-SALE-016/017, 11/12 – 03/01)", () => {
+  const MAY_BEAUND_TANG_TIELA = ["8809953160081", "8809953160067", "9880201379621", "8809953160258"];
+
+  it("4 máy Beaund: tặng 1 Tiela Body Cream Pure", () => {
+    for (const id of MAY_BEAUND_TANG_TIELA) {
+      expect(layQuaTangQr(id, "vi")).toEqual([
+        "Tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml (số lượng có hạn).",
+      ]);
+      expect(layQuaTangQr(id, "en")[0]).toContain("Tiela Perfume Body Cream · Pure");
+    }
+  });
+
+  it("RUEM + JEEARA: 2 miếng mặt nạ, riêng sữa rửa mặt JEEARA 1 miếng; sữa dưỡng Ruem không quà", () => {
+    for (const id of ["RUEM-TONER-110", "RUEM-SUN-50", "RUEM-TXA-50", "JEEARA-SERUM-50"]) {
+      expect(layQuaTangQr(id, "vi")[0]).toBe(
+        "Tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+      );
+    }
+    expect(layQuaTangQr("JEEARA-FOAM-120", "vi")).toEqual([
+      "Tặng 1 miếng mặt nạ Ruem Peptide Moisture Deep Mask (số lượng có hạn).",
+    ]);
+    expect(layQuaTangQr("JEEARA-FOAM-120", "en")[0]).toContain("1 free Ruem Peptide Moisture Deep Mask sheet ");
+    expect(layQuaTangQr("RUEM-LOTION-300", "vi")).toEqual([]);
+  });
+
+  it("combo Ruem 1.150.000 chỉ ghi ở Nước cân bằng và Kem chống nắng Ruem", () => {
+    for (const id of ["RUEM-TONER-110", "RUEM-SUN-50"]) {
+      const ds = layQuaTangQr(id, "vi");
+      expect(ds).toHaveLength(2);
+      expect(ds[1]).toContain("1.150.000đ");
+      expect(ds[1]).toContain("4 miếng");
+    }
+    expect(layQuaTangQr("RUEM-TXA-50", "vi")).toHaveLength(1);
+  });
+
+  it("chưa ghi quà Laluseed (máy uốn mi, tỉa lông mày, Tiela) và không ghi giảm 25% LOPOE", () => {
+    for (const id of ["8809953160012", "8809953160043", "8800282110143", "8800282110006"]) {
+      expect(layQuaTangQr(id, "vi")).toEqual([]);
+    }
+    const tatCa = JSON.stringify(layQuaTangQr("RUEM-TONER-110", "vi")) + JSON.stringify(layQuaTangQr("8809953160081", "vi"));
+    expect(tatCa).not.toContain("Laluseed");
+    expect(tatCa).not.toContain("25%");
+  });
+});
