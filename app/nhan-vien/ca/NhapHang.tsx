@@ -31,6 +31,7 @@ import { raKeVuotKho, tonCua, type TonHangSp } from "@/lib/ca/ton-hang";
 import type { SanPham } from "@/lib/data/types";
 import {
   actionDongHomNay,
+  actionTenNguoi,
   actionNhapLanMoi,
   actionSuaDong,
   actionTaiAnhCa,
@@ -133,6 +134,7 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem, ton, o
   const [noi, setNoi] = useState<CheDoNhap["noi"]>(cheDo.noi);
   const che = useMemo(() => ({ bang, noi }) as CheDoNhap, [bang, noi]);
   const [ds, setDs] = useState<Dong[]>([]);
+  const [tenNguoi, setTenNguoi] = useState<Record<string, string>>({});
   const [q, setQ] = useState("");
   const [chon, setChon] = useState<SanPham | null>(null);
   const [so, setSo] = useState("");
@@ -149,9 +151,15 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem, ton, o
   const oSo = useRef<HTMLInputElement>(null);
 
   const tai = useCallback(async () => {
-    const kq = (await actionDongHomNay(await layTokenNhanVien(), bang)) as KetQuaCa<Dong[]>;
-    if (kq.ok) setDs(kq.data);
-    else setLoi(kq.loi);
+    const token = await layTokenNhanVien();
+    const kq = (await actionDongHomNay(token, bang)) as KetQuaCa<Dong[]>;
+    if (!kq.ok) return setLoi(kq.loi);
+    setDs(kq.data);
+    // BOD 12/12: hiện ai nhập trên từng dòng
+    const ids = [...new Set(kq.data.map((d) => d.nguoi))];
+    if (ids.length === 0) return;
+    const ten = await actionTenNguoi(token, ids);
+    if (ten.ok) setTenNguoi(ten.data);
   }, [bang]);
 
   useEffect(() => {
@@ -354,6 +362,12 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem, ton, o
                       {d.so_luong} {dvSp(d.san_pham_id)}
                     </span>{" "}
                     · {gioPhutVN(d.luc)}
+                    {tenNguoi[d.nguoi] && (
+                      <>
+                        {" · "}
+                        <span data-nguoi-nhap>{tenNguoi[d.nguoi]}</span>
+                      </>
+                    )}
                     {d.loai && ` · ${TEN_LOAI_LOI[d.loai]}`}
                   </div>
                 </div>

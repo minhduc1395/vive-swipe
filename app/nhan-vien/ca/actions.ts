@@ -1115,6 +1115,20 @@ export async function actionDongHomNay<B extends BangDong>(
   });
 }
 
+/** Tên người nhập để hiện "· Tên" trên từng dòng Đã nhập (BOD 12/12). Id lạ → "Nhân viên". */
+export async function actionTenNguoi(
+  token: string | null,
+  ids: string[],
+): Promise<KetQuaCa<Record<string, string>>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    if (!Array.isArray(ids) || ids.length > 200) return loi("khong_hop_le", "Danh sách người không hợp lệ");
+    const bc = await boiCanhNguoi(kho, nv);
+    const ten: Record<string, string> = {};
+    for (const id of ids) if (typeof id === "string" && id) ten[id] = bc.ten[id] ?? "Nhân viên";
+    return xong(ten);
+  });
+}
+
 // ===================== Ảnh =====================
 
 const GIAY_URL_ANH = 10 * 60;

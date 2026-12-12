@@ -55,6 +55,15 @@ afterEach(() => {
 });
 
 describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
+  it("BOD 12/12: tên người nhập cho dòng Đã nhập; id lạ → Nhân viên", async () => {
+    expect(await A.actionTenNguoi(null, ["dev-nv"])).toMatchObject({ ok: false, ma: "chua_dang_nhap" });
+    expect(chacChan(await A.actionTenNguoi(NV_B, ["dev-nv", "khong-co"]))).toEqual({
+      "dev-nv": "Quầy VIVE (thử)",
+      "khong-co": "Nhân viên",
+    });
+    expect(await A.actionTenNguoi(NV_B, "x" as never)).toMatchObject({ ok: false, ma: "khong_hop_le" });
+  });
+
   it("máy test dùng kho tạm", () => {
     expect(layKhoCa().loai).toBe("tam");
   });

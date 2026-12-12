@@ -128,3 +128,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Tồn hàng: người không được sửa (không trong ca, không phải quản trị) thấy nút "Xem đếm quầy" thay cho "Đếm quầy". Bấm mở danh sách chỉ đọc (`XemDem` trong `DemTon.tsx`): mã đã đếm quầy hôm nay, số, giờ, người đếm; xếp theo giờ đếm. Không có ô số, Nhập, Bỏ, Thêm.
 - Hàm thuần `lanDemTrongNgay(ton, noi, ngay)` (`lib/ca/ton-hang.ts`): lần đếm gần nhất của từng mã trong ngày.
 - Chỉ người đã nhập, trong ca của họ, mới sửa (BOD 12/12): ở Đếm quầy mở riêng, mã mà người khác đã đếm sau mốc bắt đầu ca hiện tại (`batDauCaHienTai`: lúc nhận ca gần nhất, chưa ai nhận thì lúc hoàn tất Mở ca) hiện số + "chỉ xem", không có ô nhập. Hàm `demCuaNguoiKhacTrongCa`. Server chặn ở `actionThemDong` (`kiemDemNguoiKhac`). Quản trị luôn sửa được. Đếm trong phiếu và Kiểm kê kho giữ như cũ.
+
+## Đã nhập: hiện ai nhập (BOD 12/12)
+- `NhapHang.tsx` (Lấy ra kệ, Nhận hàng, Hàng lỗi, đếm theo phiếu): mỗi dòng "Đã nhập" hiện "số · giờ · Tên người nhập" (`[data-nguoi-nhap]`).
+- Tên lấy qua `actionTenNguoi(token, ids)` (tối đa 200 id; id lạ → "Nhân viên"). Không đổi `actionDongHomNay`.
