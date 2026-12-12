@@ -24,6 +24,8 @@ export const KIEU_DEAL: Record<LoaiDeal, string> = {
 
 /** Các dòng của 1 thẻ, theo đúng thứ tự hiện. Dòng trống thì thẻ ẩn dòng đó. */
 export interface DongThe {
+  /** Mã nhập trên POS (`ma_pos` của deal), trống nếu chưa có. */
+  maPos: string;
   /** Câu nói với khách (hook) hoặc tên deal. */
   noiVoiKhach: string;
   /** Giá ưu đãi (vd "249.000đ cho 2 sản phẩm"). */
@@ -38,6 +40,7 @@ export interface DongThe {
 }
 
 export const TEN_DONG: Record<keyof DongThe, string> = {
+  maPos: "Mã POS",
   noiVoiKhach: "Nói với khách",
   gia: "Giá",
   qua: "Quà",
@@ -46,13 +49,15 @@ export const TEN_DONG: Record<keyof DongThe, string> = {
   thoiGian: "Thời gian",
 };
 
-export const THU_TU_DONG: Array<keyof DongThe> = ["noiVoiKhach", "gia", "qua", "apDung", "dieuKien", "thoiGian"];
+export const THU_TU_DONG: Array<keyof DongThe> = ["maPos", "noiVoiKhach", "gia", "qua", "apDung", "dieuKien", "thoiGian"];
 
 export interface TheKhuyenMai {
   id: string;
   ten: string;
   kieu: string;
   nhan: string;
+  /** Dòng tóm tắt hiện khi thẻ đóng: giá, mua gì tặng gì. */
+  tomTat: string;
   dong: DongThe;
   hetQua: boolean;
   /** Bắt đầu trong 3 ngày gần đây. */
@@ -148,6 +153,26 @@ function dongApDung(d: Deal, spTheoMa: ReadonlyMap<string, SanPham>): string {
   return "";
 }
 
+/** Dòng tóm tắt khi thẻ đóng (BOD 12/12): giá + quà; không có thì câu nói với khách. */
+export function tomTatDeal(d: Deal): string {
+  const phan: string[] = [];
+  const giaCombo = d.het_qua && d.khi_het_qua?.gia_combo ? d.khi_het_qua.gia_combo : d.gia_combo;
+  if (giaCombo) {
+    const soSp = (d.thanh_phan ?? []).reduce((s, t) => s + t.so_luong, 0);
+    phan.push(soSp > 1 ? `${dinhDangTienGio(giaCombo)} / ${soSp} sp` : dinhDangTienGio(giaCombo));
+  } else {
+    const uuDai = Object.values(d.gia_uu_dai ?? {});
+    if (uuDai.length > 0) phan.push(`Giá ưu đãi từ ${dinhDangTienGio(Math.min(...uuDai))}`);
+  }
+  if (d.het_qua) phan.push(d.khi_het_qua?.qua ? `Tặng ${d.khi_het_qua.qua}` : "Hết quà");
+  else if (d.moc?.length) {
+    const m = d.moc[0];
+    const muc = m.tu ? `Từ ${dinhDangTienGio(m.tu)}` : `Trên ${dinhDangTienGio(m.tren ?? 0)}`;
+    phan.push(`${muc} tặng ${m.qua}${d.moc.length > 1 ? " …" : ""}`);
+  } else if (d.qua) phan.push(`Tặng ${d.qua}`);
+  return phan.length > 0 ? phan.join(" · ") : (d.hook ?? "");
+}
+
 /** Dựng 1 thẻ theo mẫu cố định. */
 export function dungThe(d: Deal, spTheoMa: ReadonlyMap<string, SanPham>, homNay: string): TheKhuyenMai {
   const batDau = d.bat_dau ?? null;
@@ -157,7 +182,9 @@ export function dungThe(d: Deal, spTheoMa: ReadonlyMap<string, SanPham>, homNay:
     ten: d.ten,
     kieu: KIEU_DEAL[d.loai] ?? d.loai,
     nhan: nhanCuaDeal(d, spTheoMa),
+    tomTat: tomTatDeal(d),
     dong: {
+      maPos: d.ma_pos ?? "",
       noiVoiKhach: d.hook ?? "",
       gia: dongGia(d, spTheoMa),
       qua: dongQua(d),

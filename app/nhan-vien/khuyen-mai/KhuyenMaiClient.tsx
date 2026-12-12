@@ -1,8 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { SAN_PHAM } from "@/lib/data";
-import type { SanPham } from "@/lib/data/types";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { chuanHoaNgay } from "@/lib/deals/hien-thi";
 import { layPhienNhanVienLocal, type PhienNhanVien } from "@/lib/nhan-vien/auth";
 import {
@@ -20,7 +18,6 @@ import {
   type TheKhuyenMai,
 } from "@/lib/nhan-vien/khuyen-mai";
 import { taiDealKhuyenMai, type DealTai } from "@/lib/nhan-vien/tai-khuyen-mai";
-import { taiSanPhamTuSupabase } from "@/lib/supabase/du-lieu";
 import { DangNhapNhanVien } from "../DangNhapNhanVien";
 import { TabNhanVien } from "../TabNhanVien";
 
@@ -55,51 +52,93 @@ function NhanChip({ chu, lop, ...p }: { chu: string; lop: string } & Record<`dat
   );
 }
 
+/** Ô mã POS: tách riêng, nền nhạt, chữ đều để dễ nhận ra khi nhập. */
+function OMaPos({ ma }: { ma: string }) {
+  return (
+    <span
+      data-ma-pos
+      title="Mã nhập trên POS"
+      className="inline-flex items-center rounded-[8px] bg-oliu-nhat border border-vien px-2 py-0.5 font-mono text-[13px] font-semibold tracking-wide text-den whitespace-nowrap"
+    >
+      {ma}
+    </span>
+  );
+}
+
+/**
+ * 1 khuyến mãi (BOD 12/12): đóng thì chỉ tên + tóm tắt (giá, mua gì tặng gì) + mã POS; bấm mới mở
+ * chi tiết theo mẫu cố định.
+ */
 function The({ t, doi, moi }: { t: TheKhuyenMai; doi: DongDoi[] | undefined; moi: boolean }) {
+  const [mo, setMo] = useState(false);
+  const idChiTiet = useId();
   const dongDoi = new Map((doi ?? []).map((d) => [d.truong, d]));
   return (
     <li
       data-the-km={t.id}
       aria-label={t.ten}
-      className={`rounded-[18px] border p-4 flex flex-col gap-2 bg-trang ${
-        moi || dongDoi.size > 0 ? "border-moc border-2" : "border-vien"
-      }`}
+      className={`rounded-[14px] border bg-trang ${moi || dongDoi.size > 0 ? "border-moc border-2" : "border-vien"}`}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <NhanChip chu={t.kieu} lop="bg-kem text-den border border-vien" />
-        {moi && <NhanChip chu="Mới" lop="bg-den text-trang" data-nhan-moi="" />}
-        {dongDoi.size > 0 && <NhanChip chu="Đã đổi" lop="bg-vang-nhat text-den border border-soi" data-nhan-doi="" />}
-        {t.hetQua && <NhanChip chu="Hết quà" lop="bg-loi-nen text-loi border border-loi-vien" />}
-        {t.sapHet && <NhanChip chu={`Sắp hết · ${ngayNgan(t.ketThuc)}`} lop="bg-hong text-den" />}
-        {t.moiBatDau && !moi && <NhanChip chu="Vừa bắt đầu" lop="bg-oliu-nhat text-den" />}
-      </div>
-      <h3 className="m-0 text-[17px] font-bold leading-snug">{t.ten}</h3>
-      <dl className="m-0 grid grid-cols-[84px_1fr] gap-x-3 gap-y-1.5 text-[14px] leading-snug">
-        {THU_TU_DONG.map((k) => {
-          const gt = t.dong[k];
-          const d = dongDoi.get(k);
-          if (!gt && !d) return null;
-          return (
-            <div key={k} className="contents" data-dong={k}>
-              <dt className="text-xam">{TEN_DONG[k]}</dt>
-              <dd
-                className={`m-0 ${k === "gia" || k === "qua" ? "font-semibold" : ""} ${
-                  k === "dieuKien" ? "text-[13px] text-xam" : ""
-                } ${
-                  d ? "rounded-[8px] bg-vang-nhat px-1.5 -mx-1.5" : ""
-                }`}
-              >
-                {gt || "(bỏ)"}
-                {d && d.truoc && (
-                  <span className="block text-[13px] font-normal text-xam" data-truoc>
-                    Trước: <span className="line-through">{d.truoc}</span>
-                  </span>
-                )}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <button
+        type="button"
+        aria-expanded={mo}
+        aria-controls={idChiTiet}
+        onClick={() => setMo((m) => !m)}
+        className="w-full min-h-[56px] flex items-start gap-2 px-3 py-2.5 text-left cursor-pointer"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="text-[15px] font-semibold leading-snug">{t.ten}</span>
+            {moi && <NhanChip chu="Mới" lop="bg-den text-trang" data-nhan-moi="" />}
+            {dongDoi.size > 0 && (
+              <NhanChip chu="Đã đổi" lop="bg-vang-nhat text-den border border-soi" data-nhan-doi="" />
+            )}
+            {t.hetQua && <NhanChip chu="Hết quà" lop="bg-loi-nen text-loi border border-loi-vien" />}
+            {t.sapHet && <NhanChip chu={`Hết ${ngayNgan(t.ketThuc)}`} lop="bg-hong text-den" />}
+          </span>
+          {t.tomTat && (
+            <span data-tom-tat-km className="text-[14px] text-xam leading-snug line-clamp-2">
+              {t.tomTat}
+            </span>
+          )}
+        </span>
+        {t.dong.maPos && <OMaPos ma={t.dong.maPos} />}
+        <span aria-hidden className={`mt-0.5 text-[14px] text-xam transition-transform ${mo ? "rotate-180" : ""}`}>
+          ▾
+        </span>
+      </button>
+      {mo && (
+        <div id={idChiTiet} className="px-3 pb-3 flex flex-col gap-2" data-chi-tiet-km>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <NhanChip chu={t.kieu} lop="bg-kem text-den border border-vien" />
+            {t.moiBatDau && <NhanChip chu="Vừa bắt đầu" lop="bg-oliu-nhat text-den" />}
+          </div>
+          <dl className="m-0 grid grid-cols-[84px_1fr] gap-x-3 gap-y-1.5 text-[14px] leading-snug">
+            {THU_TU_DONG.map((k) => {
+              const gt = t.dong[k];
+              const d = dongDoi.get(k);
+              if (!gt && !d) return null;
+              return (
+                <div key={k} className="contents" data-dong={k}>
+                  <dt className="text-xam">{TEN_DONG[k]}</dt>
+                  <dd
+                    className={`m-0 ${k === "gia" || k === "qua" ? "font-semibold" : ""} ${
+                      k === "dieuKien" ? "text-[13px] text-xam" : ""
+                    } ${d ? "rounded-[8px] bg-vang-nhat px-1.5 -mx-1.5" : ""}`}
+                  >
+                    {k === "maPos" && gt ? <OMaPos ma={gt} /> : gt || "(bỏ)"}
+                    {d && d.truoc && (
+                      <span className="block text-[13px] font-normal text-xam" data-truoc>
+                        Trước: <span className="line-through">{d.truoc}</span>
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      )}
     </li>
   );
 }
@@ -110,12 +149,8 @@ function ManKhuyenMai() {
   const [daNam, setDaNam] = useState<BanLuuKhuyenMai | null>(null);
   const [homNay, setHomNay] = useState(() => chuanHoaNgay(new Date()));
 
-  // Sản phẩm chỉ có trên Supabase (vd RUEM, JEEARA) cũng cần tên + nhãn; lỗi thì dùng bản tĩnh
-  const [sanPham, setSanPham] = useState<readonly SanPham[]>(SAN_PHAM);
-
   const taiLai = useCallback(async () => {
-    const [kq, sp] = await Promise.all([taiDealKhuyenMai(), taiSanPhamTuSupabase()]);
-    setSanPham(sp);
+    const kq = await taiDealKhuyenMai();
     setTai(kq);
     setLuc(new Date());
     setHomNay(chuanHoaNgay(new Date()));
@@ -140,7 +175,7 @@ function ManKhuyenMai() {
     };
   }, [taiLai]);
 
-  const nhom = useMemo(() => (tai ? nhomKhuyenMai(tai.deals, sanPham, homNay) : []), [tai, sanPham, homNay]);
+  const nhom = useMemo(() => (tai ? nhomKhuyenMai(tai.deals, tai.sanPham, homNay) : []), [tai, homNay]);
   const khac = useMemo(() => soKhacBiet(nhom, daNam), [nhom, daNam]);
   const soThe = nhom.reduce((s, n) => s + n.the.length, 0);
   const dot = giaiDoan(nhom);
@@ -231,7 +266,7 @@ function ManKhuyenMai() {
                   <h2 className="m-0 px-1 text-[18px] font-bold">
                     {n.nhan} <span className="text-[14px] font-normal text-xam">· {n.the.length}</span>
                   </h2>
-                  <ul className="m-0 p-0 list-none grid gap-3 md:grid-cols-2">
+                  <ul className="m-0 p-0 list-none grid gap-2 md:grid-cols-2 md:items-start">
                     {n.the.map((t) => (
                       <The key={t.id} t={t} doi={khac.doi.get(t.id)} moi={khac.moi.has(t.id)} />
                     ))}

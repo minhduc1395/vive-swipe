@@ -7,7 +7,9 @@ import {
   giaiDoan,
   nhomKhuyenMai,
   soKhacBiet,
+  tomTatDeal,
 } from "@/lib/nhan-vien/khuyen-mai";
+import { gopSanPham } from "@/lib/nhan-vien/tai-khuyen-mai";
 
 const HOM_NAY = "2026-12-12";
 const the = (nhom: ReturnType<typeof nhomKhuyenMai>, id: string) =>
@@ -59,6 +61,34 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
     expect(k.doi.get("LP-SRM-2T1")).toEqual([{ truong: "gia", truoc: "299.000đ", sau: "249.000đ cho 2 sản phẩm" }]);
     expect(k.daHet).toEqual([{ id: "CU", ten: "Deal cũ" }]);
     expect(k.tong).toBe(3);
+  });
+
+  it("thẻ đóng: tóm tắt giá + quà; mã POS lấy từ ma_pos", () => {
+    const d = (id: string) => DEALS.find((x) => x.id === id) as Deal;
+    expect(tomTatDeal(d("LP-SRM-2T1"))).toBe("249.000đ / 2 sp");
+    expect(tomTatDeal(d("MIND-CB2"))).toBe("1.150.000đ / 2 sp · Tặng 4 miếng mặt nạ Ruem Peptide Moisture Deep Mask");
+    expect(tomTatDeal(d("HAN-TIELA-600"))).toBe("Từ 600.000đ tặng 1 Laluseed Peeling Gel");
+    expect(tomTatDeal(d("HAN-BEAUND-LALU"))).toBe("Tặng 1 Laluseed Peeling Gel cho mỗi máy");
+    expect(tomTatDeal({ ...d("LP-SRM-2T1"), gia_combo: undefined, thanh_phan: undefined, hook: "Câu hook" })).toBe(
+      "Câu hook",
+    );
+    expect(the(nhom, "LP-SRM-2T1")?.dong.maPos).toBe("");
+    const coMa = nhomKhuyenMai([{ ...d("LP-SRM-2T1"), ma_pos: "LP-SRM-2T1" }], SAN_PHAM, HOM_NAY);
+    expect(coMa[0].the[0].dong.maPos).toBe("LP-SRM-2T1");
+    // Bản đã nắm cũ (chưa có maPos) không bị báo đổi
+    const cu = JSON.parse(JSON.stringify(banLuuTu(nhom))) as ReturnType<typeof banLuuTu>;
+    for (const v of Object.values(cu)) delete (v.dong as Partial<typeof v.dong>).maPos;
+    expect(soKhacBiet(nhom, cu).tong).toBe(0);
+  });
+
+  it("sản phẩm DB đè bản tĩnh; mã chỉ có trên DB vẫn ra tên", () => {
+    const moi = { ...SAN_PHAM[0], id: "RUEM-TONER-110", barcode: null, ten_hien_thi: "Nước thần RUEM", thuong_hieu: "RUEM" };
+    const gop = gopSanPham(SAN_PHAM, [moi, { ...SAN_PHAM[1], ten_hien_thi: "Tên mới" }]);
+    expect(gop).toHaveLength(SAN_PHAM.length + 1);
+    expect(gop.find((x) => x.id === SAN_PHAM[1].id)?.ten_hien_thi).toBe("Tên mới");
+    const n = nhomKhuyenMai([DEALS.find((x) => x.id === "MIND-CB2") as Deal], gop, HOM_NAY);
+    expect(n[0].nhan).toContain("RUEM");
+    expect(n[0].the[0].dong.apDung).toContain("Nước thần RUEM");
   });
 
   it("đọc bản đã nắm hỏng thì bỏ qua", () => {
