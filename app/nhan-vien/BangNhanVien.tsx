@@ -119,6 +119,16 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
     );
   }, [danhSach, danhSachHienThi, maDangChon]);
 
+  // Dưới lg chỉ mở chi tiết khi mã đang chọn khớp đúng 1 đơn (mã QR lạ không được rơi sang đơn khác)
+  const coDonKhop = danhSach.some(
+    (d) => d.ma.toUpperCase() === maDangChon.toUpperCase(),
+  );
+  const hienChiTiet = moChiTiet && coDonKhop;
+  const doiTuKhoa = (v: string) => {
+    setTuKhoa(v);
+    setMoChiTiet(false);
+  };
+
   const ngayNhanDon =
     (donDangChon ? thoiDiemNhanMoi[donDangChon.ma] : undefined) || ngayHienTai;
   const dongThuongNhan =
@@ -240,13 +250,13 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
             type="search"
             placeholder="Tìm mã hoặc 4 số cuối SĐT"
             value={tuKhoa}
-            onChange={(e) => setTuKhoa(e.target.value)}
+            onChange={(e) => doiTuKhoa(e.target.value)}
             className="border-none outline-none flex-1 min-w-0 text-[16px] lg:text-[14px] text-den placeholder:text-xam bg-transparent"
           />
           {tuKhoa && (
             <button
               type="button"
-              onClick={() => setTuKhoa("")}
+              onClick={() => doiTuKhoa("")}
               aria-label="Xóa từ khóa"
               className="text-xam hover:text-den text-[13px] min-w-[44px] min-h-[40px] lg:min-w-0 lg:min-h-0 px-1"
             >
@@ -275,7 +285,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         <section
           aria-label="Danh sách giữ hàng"
           className={`w-full lg:w-[612px] p-3 lg:p-5 flex-col gap-3 lg:gap-3.5 lg:border-r border-vien shrink-0 ${
-            moChiTiet ? "hidden lg:flex" : "flex"
+            hienChiTiet ? "hidden lg:flex" : "flex"
           }`}
         >
           {/* Nhóm tab trạng thái */}
@@ -368,7 +378,9 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
 
             {danhSachHienThi.length === 0 && (
               <p className="mt-8 text-center text-[14px] text-xam">
-                Không có mã nào ở trạng thái này.
+                {tuKhoa.trim()
+                  ? `Không tìm thấy đơn nào khớp "${tuKhoa.trim()}".`
+                  : "Không có mã nào ở trạng thái này."}
               </p>
             )}
           </div>
@@ -382,7 +394,7 @@ export function BangNhanVien({ phien, onDangXuat }: Props) {
         {donDangChon ? (
           <section
             aria-label="Chi tiết mã giữ hàng"
-            className={`flex-1 p-4 lg:p-6 flex-col gap-3.5 bg-kem ${moChiTiet ? "flex" : "hidden lg:flex"}`}
+            className={`flex-1 p-4 lg:p-6 flex-col gap-3.5 bg-kem ${hienChiTiet ? "flex" : "hidden lg:flex"}`}
           >
             <button
               type="button"

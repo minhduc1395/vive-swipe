@@ -207,4 +207,40 @@ test.describe("W015 · Trang nhân viên /nhan-vien", () => {
     await expect(chiTiet).toBeVisible();
     await expect(chiTiet.getByText("VIVE-4821")).toBeVisible();
   });
+
+  test("6. Điện thoại 390px: mã QR lạ không mở chi tiết đơn khác; gõ tìm khi đang ở chi tiết thì về danh sách", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/nhan-vien");
+    await page.getByRole("button", { name: /Đăng nhập thử/i }).click();
+    await expect(page.getByRole("heading", { name: "Giữ hàng hôm nay" })).toBeVisible();
+    await expect(page.locator("[data-don]").first()).toBeVisible();
+    const chiTiet = page.getByRole("region", { name: "Chi tiết mã giữ hàng" });
+    const danhSach = page.getByRole("region", { name: "Danh sách giữ hàng" });
+
+    // Mã lạ: ở lại danh sách, báo không tìm thấy, không có nút đổi trạng thái của đơn khác
+    await page.goto("/nhan-vien?ma=VIVE-0000");
+    await expect(danhSach.getByText('Không tìm thấy đơn nào khớp "VIVE-0000".')).toBeVisible();
+    await expect(chiTiet).toBeHidden();
+    await expect(page.getByRole("button", { name: "Đã soạn", exact: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Hủy", exact: true })).toBeHidden();
+    await expect(page.locator("[data-don]")).toHaveCount(0);
+
+    // Đang ở chi tiết, gõ vào ô tìm → về danh sách đã lọc
+    await page.goto("/nhan-vien?ma=VIVE-4821");
+    await expect(chiTiet).toBeVisible();
+    await page.locator("input#tim").fill("3307");
+    await expect(chiTiet).toBeHidden();
+    await expect(page.locator("[data-don]")).toHaveCount(1);
+    await expect(page.locator('[data-don="VIVE-3307"]')).toBeVisible();
+
+    // Mở lại chi tiết rồi bấm ✕: về danh sách đầy đủ
+    await page.locator('[data-don="VIVE-3307"]').click();
+    await expect(chiTiet).toBeVisible();
+    await page.getByRole("button", { name: "Xóa từ khóa" }).click();
+    await expect(chiTiet).toBeHidden();
+    await expect(page.locator("[data-don]").first()).toBeVisible();
+    await expect(page.locator("input#tim")).toHaveValue("");
+  });
 });
