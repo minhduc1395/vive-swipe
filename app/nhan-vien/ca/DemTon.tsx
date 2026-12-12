@@ -8,7 +8,14 @@ import { gioPhutVN } from "@/lib/ca/hien-thi";
 import { ngayVN } from "@/lib/ca/tinh";
 import { ngayNgan } from "@/lib/ca/lich-truc";
 import { docSoLuong, donViDem, nhacDonVi, timSanPhamNhap } from "@/lib/ca/nhap-hang";
-import { cauPhatSinh, lanDemTaiNoi, tonCua, type NoiTon, type TonHangSp } from "@/lib/ca/ton-hang";
+import {
+  cauPhatSinh,
+  lanDemTaiNoi,
+  lanDemTrongNgay,
+  tonCua,
+  type NoiTon,
+  type TonHangSp,
+} from "@/lib/ca/ton-hang";
 import {
   TIEN_TO_NHAP_DEM,
   banNhapDemCu,
@@ -409,6 +416,70 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan }: Pr
             </div>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Xem đếm quầy (BOD 12/12): người không trong ca xem người trực đã đếm gì hôm nay, chỉ đọc.
+ * Chỉ người đang trong ca (và quản trị) mới mở được màn đếm để sửa.
+ */
+export function XemDem({
+  noi,
+  ton,
+  ngay,
+  tenNguoi,
+}: {
+  noi: NoiTon;
+  ton: ReadonlyMap<string, TonHangSp>;
+  ngay: string;
+  tenNguoi: Readonly<Record<string, string>>;
+}) {
+  const ds = useMemo(() => lanDemTrongNgay(ton, noi, ngay), [ton, noi, ngay]);
+  return (
+    <div className="flex flex-col gap-3" data-xem-dem={noi}>
+      <p className="m-0 text-[14px] text-xam">
+        Chỉ xem. Người đang trong ca mới sửa được số đếm.
+      </p>
+      {ds.length === 0 ? (
+        <p className="m-0 text-[15px]" data-chua-dem>
+          Hôm nay chưa ai đếm {noi === "quay" ? "quầy" : "kho"}.
+        </p>
+      ) : (
+        <>
+          <p className="m-0 text-[15px] font-semibold" data-so-ma-xem>
+            Đã đếm {ds.length} mã hôm nay
+          </p>
+          <ul aria-label="Đã đếm hôm nay" className="m-0 p-0 list-none flex flex-col gap-2">
+            {ds.map(({ id, lan }) => {
+              const sp = SP_THEO_ID.get(id);
+              const ten = sp?.ten_hien_thi ?? id;
+              return (
+                <li
+                  key={id}
+                  data-xem-sp={id}
+                  aria-label={ten}
+                  className="flex items-center gap-3 rounded-[14px] bg-trang p-3"
+                >
+                  <AnhSp sp={sp} co={48} />
+                  <div className="flex-1 min-w-0 text-[14px] leading-snug">
+                    <div className="text-[15px] font-medium">{ten}</div>
+                    <div className="text-xam">
+                      {gioNgay(lan.lucGhi)} · {tenNguoi[lan.nguoi] ?? "Nhân viên"}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[20px] font-bold tabular-nums" data-so-xem>
+                      {lan.so}
+                    </span>{" "}
+                    <span className="text-[14px] font-semibold">{sp ? donViDem(sp) : "sp"}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

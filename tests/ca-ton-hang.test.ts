@@ -5,6 +5,7 @@ import {
   cauPhatSinh,
   daDemTrongNgay,
   dsDem,
+  lanDemTrongNgay,
   maCanDem,
   raKeVuotKho,
   tienDoDem,
@@ -161,6 +162,27 @@ describe("#207 · tonHang (hàm thuần)", () => {
     expect(daDemTrongNgay(tonCua(ton, "A"), "2026-12-11")).toBe(true);
     expect(daDemTrongNgay(tonCua(ton, "A"), "2026-12-12")).toBe(false);
     expect(daDemTrongNgay(tonCua(ton, "C"), "2026-12-11")).toBe(false);
+  });
+
+  it("Xem đếm quầy: mã đếm trong ngày, theo giờ đếm, lấy lần mới nhất", () => {
+    const ton = tonHang(
+      du({
+        dem: [
+          dem("B", "ke", 2, 5, { nguoi: "b" }),
+          dem("A", "ke", 1, 3),
+          dem("A", "ke", 4, 9),
+          dem("K", "kho", 3, 1),
+          dem("C", "ke", 7, 0, { ngay: "2026-12-10", luc: new Date(Date.UTC(2026, 11, 10, 2)).toISOString() }),
+        ],
+      }),
+    );
+    const ds = lanDemTrongNgay(ton, "quay", "2026-12-11");
+    expect(ds.map((d) => [d.id, d.lan.so, d.lan.nguoi])).toEqual([
+      ["B", 2, "b"],
+      ["A", 4, "a"],
+    ]);
+    expect(lanDemTrongNgay(ton, "quay", "2026-12-12")).toEqual([]);
+    expect(lanDemTrongNgay(ton, "kho", "2026-12-11").map((d) => d.id)).toEqual(["K"]);
   });
 });
 

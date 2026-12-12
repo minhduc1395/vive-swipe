@@ -121,3 +121,8 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 ## Đếm quầy: lưu tạm + thứ tự lần trước (BOD 11/12)
 - `lib/ca/dem-nhap.ts`: bản nhập tạm ở máy (`localStorage` `vive_ca_dem_<người>_<nơi>_<phiếu|ngày>`: số đang gõ, mã thêm / bỏ, thứ tự, mã đã xác nhận; quá 2 ngày tự dọn) và `thuTuGoiYDem` (thứ tự như lần đếm trước, kể cả người khác).
 - `DemTon.tsx`: bỏ nhóm theo nhãn và bỏ điền sẵn số; ô số để trống, dòng đã xác nhận hiện số vừa nhập. Thêm mã đã có → nhắc sửa ở dòng đã có. Nút "Bỏ" (không ghi gì vào tồn) và "Đếm lần mới" (khi mở riêng từ Tồn hàng).
+
+## Xem đếm quầy (BOD 12/12)
+- Tồn hàng: người không được sửa (không trong ca, không phải quản trị) thấy nút "Xem đếm quầy" thay cho "Đếm quầy". Bấm mở danh sách chỉ đọc (`XemDem` trong `DemTon.tsx`): mã đã đếm quầy hôm nay, số, giờ, người đếm; xếp theo giờ đếm. Không có ô số, Nhập, Bỏ, Thêm.
+- Hàm thuần `lanDemTrongNgay(ton, noi, ngay)` (`lib/ca/ton-hang.ts`): lần đếm gần nhất của từng mã trong ngày.
+- Quyền sửa không đổi: chỉ người đang trong ca (và quản trị); server vẫn chặn ở `kiemQuyenTon`.
