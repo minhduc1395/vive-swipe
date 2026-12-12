@@ -152,6 +152,10 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await expect(hop).toContainText("Lấy ra kệ");
     await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
     await expect(page.getByRole("region", { name: "Đã nhập" })).toContainText(/Ampoule/);
+    // BOD 12/12: mỗi dòng Đã nhập hiện ai nhập
+    await expect(page.getByRole("region", { name: "Đã nhập" }).locator("[data-nguoi-nhap]").first()).toHaveText(
+      /VIVE \(thử\)$/,
+    );
     const hang = dongTon(page, /Ampoule/);
     await expect(hang.locator('[data-o="quay"]')).toHaveText("2");
     await expect(hang.locator('[data-o="kho"]')).toHaveText("-2");
