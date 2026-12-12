@@ -8,7 +8,7 @@ import { donViDem, timSanPhamNhap, type CheDoNhap } from "@/lib/ca/nhap-hang";
 import { CAU_CHI_NGUOI_TRONG_CA } from "@/lib/ca/quyen";
 import { daDemTrongNgay, tonCua, type TonHangSp } from "@/lib/ca/ton-hang";
 import { AnhSp, NhapHang } from "./NhapHang";
-import { DemTon, gioNgay } from "./DemTon";
+import { DemTonRieng, gioNgay } from "./DemTon";
 import { actionTonHang, type TonHangCa } from "./actions";
 
 const SP_THEO_ID = new Map(SAN_PHAM.map((sp) => [sp.id, sp]));
@@ -174,8 +174,10 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
         >
           <h2 className="m-0 text-[18px] font-semibold">{VIEC.find((v) => v.viec === viec)?.ten}</h2>
           {viec === "dem-quay" || viec === "kiem-kho" ? (
-            <DemTon
+            <DemTonRieng
               key={viec}
+              toiId={toi.id}
+              ngay={data.ngay}
               noi={viec === "dem-quay" ? "quay" : "kho"}
               ton={ton}
               tenNguoi={data.tenNguoi}

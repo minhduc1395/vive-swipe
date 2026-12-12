@@ -23,11 +23,11 @@ import { BangThongBao } from "./BangThongBao";
 import { HomNay } from "./HomNay";
 import { PhieuCa } from "./PhieuCa";
 import { LichTruc } from "./LichTruc";
-import { DemTon } from "./DemTon";
+import { DemTon, useBanNhapDem } from "./DemTon";
 import { SoTay } from "./SoTay";
 import { ThanhTabCa, type TabCaChinh } from "./ThanhTabCa";
 import { TonHang, useTonHang, type ViecTon } from "./TonHang";
-import { tienDoDem } from "@/lib/ca/ton-hang";
+import { danhSachDangDem, thuTuGoiYDem, tienDoDangDem } from "@/lib/ca/dem-nhap";
 
 /** Màn Tồn hàng mở từ lối tắt Hôm nay (`?m=`), kèm việc mở sẵn (#207; `dem` là link cũ). */
 const MAN_TON: Record<string, ViecTon | null> = {
@@ -42,7 +42,12 @@ const MAN_TON: Record<string, ViecTon | null> = {
 function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem" | "onBatDauDem" | "khoiDem" | "dangDem">) {
   const [moDem, setMoDem] = useState(false);
   const { data, ton, tai } = useTonHang();
-  const tienDo = data ? tienDoDem(ton, "quay", { phieuId: props.phieu.id }) : undefined;
+  const [ban, doiBan] = useBanNhapDem(props.hn.toi.id, "quay", props.phieu.id, props.hn.ngay);
+  const tienDo = data
+    ? tienDoDangDem(ton, "quay", danhSachDangDem(ban, thuTuGoiYDem(ton, "quay", props.phieu.id)), {
+        phieuId: props.phieu.id,
+      })
+    : undefined;
   return (
     <PhieuCa
       {...props}
@@ -51,7 +56,15 @@ function PhieuCoDem(props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem
       onBatDauDem={() => setMoDem((m) => !m)}
       khoiDem={
         moDem && data ? (
-          <DemTon noi="quay" ton={ton} tenNguoi={data.tenNguoi} phieuId={props.phieu.id} onDaLuu={tai} />
+          <DemTon
+            noi="quay"
+            ton={ton}
+            tenNguoi={data.tenNguoi}
+            phieuId={props.phieu.id}
+            onDaLuu={tai}
+            ban={ban}
+            doiBan={doiBan}
+          />
         ) : null
       }
     />

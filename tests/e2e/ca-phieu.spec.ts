@@ -113,7 +113,7 @@ test.describe("Ca làm việc · J2", () => {
     await demQuay.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("lopoe");
     await demQuay.getByRole("button", { name: /Cleansing Foam/ }).click();
     const dongDem = demQuay.locator("[data-dem-sp]").filter({ hasText: /Cleansing Foam/ });
-    await expect(dongDem.getByRole("textbox")).toHaveValue("0"); // mã mới: điền sẵn 0
+    await expect(dongDem.getByRole("textbox")).toHaveValue(""); // BOD 11/12: ô số để trống, nhập từ đầu
     await dongDem.getByRole("textbox").fill("5");
     await dongDem.getByRole("button", { name: /^Nhập / }).click();
     const hopDem = page.getByRole("dialog", { name: "Xác nhận nhập" });
