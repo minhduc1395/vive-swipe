@@ -218,9 +218,15 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu, quaTang }: Props) {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-xam">
                 {nhan.cachDung}
               </h2>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-den">
-                {cachDung}
-              </p>
+              <div className="space-y-1.5 text-sm leading-relaxed text-den">
+                {cachDung.split("\n").map((dong, i) =>
+                  dong.includes("→") ? (
+                    <DayBuocQuyTrinh key={i} dong={dong} />
+                  ) : (
+                    <p key={i}>{dong}</p>
+                  ),
+                )}
+              </div>
             </section>
           )}
 
@@ -398,5 +404,40 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu, quaTang }: Props) {
         </section>
       )}
     </main>
+  );
+}
+
+/**
+ * PRD 12/12 (BOD): dong quy trinh skincare "A → B → 【C】 → D" hien thanh chuoi o,
+ * buoc cua san pham (boc trong 【】) duoc vien dam + nen hong de de nhan ra.
+ */
+function DayBuocQuyTrinh({ dong }: { dong: string }) {
+  const cacBuoc = dong.split("→").map((b) => b.trim()).filter(Boolean);
+  return (
+    <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 pt-0.5">
+      {cacBuoc.map((buoc, i) => {
+        const laBuocNay = /^【.*】/.test(buoc);
+        const ten = buoc.replace(/[【】]/g, "");
+        return (
+          <li key={i} className="flex items-center gap-1">
+            <span
+              className={
+                laBuocNay
+                  ? "rounded-full border-2 border-den bg-hong px-2.5 py-0.5 text-xs font-semibold text-den"
+                  : "rounded-full border border-vien px-2.5 py-0.5 text-xs text-xam"
+              }
+              aria-current={laBuocNay ? "step" : undefined}
+            >
+              {ten}
+            </span>
+            {i < cacBuoc.length - 1 && (
+              <span aria-hidden="true" className="text-xs text-xam">
+                →
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
