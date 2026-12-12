@@ -43,6 +43,8 @@ async function moTab(page: Page, ten: "Hôm nay" | "Thông báo" | "Tồn hàng"
   if (!(await caDesktop.isVisible()) && !(await caDuoi.isVisible())) {
     await tren.getByRole("link", { name: "Ca làm việc" }).click();
     await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
+    // Vào Ca làm việc là đã ở Hôm nay; không bấm lại nút ở thanh dưới (badge dev của Next che góc trái)
+    if (ten === "Hôm nay") return;
   }
   if (ten === "Lịch trực" || ten === "Sổ tay") {
     const nutChinh = caDesktop.getByRole("button", { name: ten, exact: true });
