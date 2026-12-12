@@ -1,0 +1,226 @@
+/*
+ * Giáng sinh cho khu nhân viên và quản trị (BOD 13/12/2026). Bật/tắt: mua-le.ts.
+ * Mọi luật nằm dưới .gs-khung nên ngoài mùa lễ (không có .gs-khung) file này không đổi gì.
+ * Chỉ animate transform và opacity (docs/05 mục 2.2). Tuyết không nhận chạm (pointer-events: none).
+ */
+
+.gs-khung {
+  --gs-do: #B3202E;
+  --gs-do-dam: #8C1A26;
+  --gs-xanh: #1F5136;
+  --gs-xanh-dam: #173F2A;
+  --gs-vang: #D6B88A;
+  --gs-kem: #F7F5EF;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* Trang bên dưới vốn cao tối thiểu 100dvh. Có thêm dải thì nhường chỗ cho dải, không sinh thanh cuộn thừa. */
+.gs-khung > :not(.gs-dai):not(.gs-nen) {
+  min-height: 0;
+  flex: 1 0 auto;
+}
+
+/* ---------- Dải lời chúc trên cùng ---------- */
+.gs-dai {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px 9px;
+  background: linear-gradient(180deg, var(--gs-xanh) 0%, var(--gs-xanh-dam) 100%);
+  color: var(--gs-kem);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Ruy băng đỏ viền vàng chạy dưới đáy dải */
+.gs-dai::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(180deg, var(--gs-vang) 0 1px, var(--gs-do) 1px 3px, var(--gs-do-dam) 3px 4px);
+}
+
+.gs-no {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 27px;
+  height: 20px;
+}
+
+.gs-sao {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--gs-vang);
+}
+
+.gs-loi {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.gs-loi-phu {
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+.gs-loi-phu::before {
+  content: "·";
+  margin: 0 7px;
+  opacity: 0.7;
+}
+
+@media (max-width: 479px) {
+  .gs-loi-phu {
+    display: none;
+  }
+}
+
+/* Tuyết trong dải: 10 bông nhỏ, rơi chậm */
+.gs-tuyet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gs-bong {
+  position: absolute;
+  top: 45%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  opacity: 0.55;
+  animation: gs-roi 7s linear infinite;
+}
+
+.gs-bong:nth-child(1) { left: 4%; top: 30%; animation-duration: 8s; animation-delay: -1s; }
+.gs-bong:nth-child(2) { left: 12%; top: 62%; width: 3px; height: 3px; animation-duration: 6.5s; animation-delay: -4s; }
+.gs-bong:nth-child(3) { left: 21%; top: 22%; width: 5px; height: 5px; animation-duration: 9s; animation-delay: -2.5s; }
+.gs-bong:nth-child(4) { left: 31%; top: 70%; width: 3px; height: 3px; animation-duration: 7.5s; animation-delay: -6s; }
+.gs-bong:nth-child(5) { left: 43%; top: 18%; width: 3px; height: 3px; animation-duration: 8.5s; animation-delay: -3s; }
+.gs-bong:nth-child(6) { left: 57%; top: 74%; width: 3px; height: 3px; animation-duration: 7s; animation-delay: -5s; }
+.gs-bong:nth-child(7) { left: 68%; top: 26%; width: 5px; height: 5px; animation-duration: 9.5s; animation-delay: -0.5s; }
+.gs-bong:nth-child(8) { left: 78%; top: 60%; width: 3px; height: 3px; animation-duration: 6.8s; animation-delay: -2s; }
+.gs-bong:nth-child(9) { left: 88%; top: 34%; animation-duration: 8.2s; animation-delay: -4.5s; }
+.gs-bong:nth-child(10) { left: 95%; top: 66%; width: 3px; height: 3px; animation-duration: 7.8s; animation-delay: -7s; }
+
+@keyframes gs-roi {
+  0% { transform: translate3d(0, -34px, 0); opacity: 0; }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.7; }
+  100% { transform: translate3d(8px, 34px, 0); opacity: 0; }
+}
+
+/* ---------- Tuyết nền: chỉ ở màn đăng nhập (không chạy trên màn làm việc) ---------- */
+.gs-nen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gs-khung:has([data-the-dang-nhap]) .gs-nen {
+  display: block;
+}
+
+.gs-nen i {
+  position: absolute;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #C5D8EA;
+  opacity: 0;
+  animation: gs-roi-dai 16s linear infinite;
+}
+
+.gs-nen i:nth-child(1) { left: 5%; animation-duration: 15s; animation-delay: -2s; }
+.gs-nen i:nth-child(2) { left: 13%; width: 5px; height: 5px; animation-duration: 19s; animation-delay: -9s; background: #DBE5D3; }
+.gs-nen i:nth-child(3) { left: 22%; width: 9px; height: 9px; animation-duration: 22s; animation-delay: -5s; }
+.gs-nen i:nth-child(4) { left: 30%; width: 5px; height: 5px; animation-duration: 17s; animation-delay: -13s; }
+.gs-nen i:nth-child(5) { left: 39%; animation-duration: 20s; animation-delay: -1s; background: #DBE5D3; }
+.gs-nen i:nth-child(6) { left: 48%; width: 5px; height: 5px; animation-duration: 16s; animation-delay: -7s; }
+.gs-nen i:nth-child(7) { left: 57%; width: 9px; height: 9px; animation-duration: 23s; animation-delay: -15s; background: #DBE5D3; }
+.gs-nen i:nth-child(8) { left: 66%; animation-duration: 18s; animation-delay: -4s; }
+.gs-nen i:nth-child(9) { left: 74%; width: 5px; height: 5px; animation-duration: 21s; animation-delay: -11s; }
+.gs-nen i:nth-child(10) { left: 82%; animation-duration: 16.5s; animation-delay: -8s; background: #DBE5D3; }
+.gs-nen i:nth-child(11) { left: 90%; width: 9px; height: 9px; animation-duration: 24s; animation-delay: -3s; }
+.gs-nen i:nth-child(12) { left: 96%; width: 5px; height: 5px; animation-duration: 18.5s; animation-delay: -12s; }
+
+@keyframes gs-roi-dai {
+  0% { transform: translate3d(0, -4vh, 0); opacity: 0; }
+  8% { opacity: 0.9; }
+  90% { opacity: 0.9; }
+  100% { transform: translate3d(26px, 104vh, 0); opacity: 0; }
+}
+
+/* ---------- Thẻ đăng nhập nhân viên: nơ trên đỉnh thẻ như hộp quà ---------- */
+.gs-khung [data-the-dang-nhap] {
+  position: relative;
+  z-index: 1;
+  box-shadow: inset 0 3px 0 var(--gs-do), 0 1px 2px rgba(43, 43, 42, 0.06);
+}
+
+.gs-khung [data-the-dang-nhap]::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  width: 62px;
+  height: 46px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 36'%3E%3Cpath d='M22.5 17c-3 5-6.5 11-10.5 16.5l6.2-2.3 2.8 4.3c.8-6.5 2.2-12.5 4.5-18z' fill='%238C1A26'/%3E%3Cpath d='M25.5 17c3 5 6.5 11 10.5 16.5l-6.2-2.3-2.8 4.3c-.8-6.5-2.2-12.5-4.5-18z' fill='%238C1A26'/%3E%3Cpath d='M23 14.5C17.5 5 7.5 1.5 4.2 6.2 1.2 10.5 5 18.5 23 17.5z' fill='%23B3202E'/%3E%3Cpath d='M25 14.5C30.5 5 40.5 1.5 43.8 6.2 46.8 10.5 43 18.5 25 17.5z' fill='%23B3202E'/%3E%3Cpath d='M21.5 15.2C16 9.5 10 7.5 7.8 9.8 6 11.8 9.5 15.2 21.5 16z' fill='%238C1A26' opacity='.55'/%3E%3Cpath d='M26.5 15.2C32 9.5 38 7.5 40.2 9.8 42 11.8 38.5 15.2 26.5 16z' fill='%238C1A26' opacity='.55'/%3E%3Crect x='19.5' y='11.5' width='9' height='9' rx='3' fill='%23C8303F'/%3E%3C/svg%3E");
+}
+
+/* ---------- Hàng tab khu nhân viên: tab đang chọn màu xanh thông, đường gạch dưới kiểu kẹo gậy ---------- */
+.gs-khung [data-tab-nhan-vien] {
+  border-image: repeating-linear-gradient(135deg, var(--gs-do) 0 10px, #F1DADC 10px 20px) 2;
+}
+
+.gs-khung [data-tab-nhan-vien] a[aria-current="page"] {
+  background-color: var(--gs-xanh);
+  border-color: var(--gs-xanh);
+}
+
+/* ---------- Tôn trọng người tắt chuyển động, và không in trang trí ra giấy ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .gs-bong {
+    animation: none;
+  }
+
+  .gs-khung .gs-nen {
+    display: none;
+  }
+}
+
+@media print {
+  .gs-dai,
+  .gs-nen {
+    display: none;
+  }
+
+  .gs-khung [data-the-dang-nhap]::before {
+    display: none;
+  }
+}
