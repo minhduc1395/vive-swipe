@@ -1,8 +1,8 @@
 "use client";
 
+import { useSanPhamCa } from "./san-pham-ca";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { SAN_PHAM } from "@/lib/data";
 import { anhKhoMediaTheoMa, duongDanAnh } from "@/lib/anh";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { giayConSua } from "@/lib/ca/tinh";
@@ -42,7 +42,6 @@ import {
 
 type Dong = DongNhapToiThieu & { anh_path?: string | null; so_hoa_don?: string | null; ghi_chu?: string | null };
 
-const SP_THEO_ID = new Map(SAN_PHAM.map((sp) => [sp.id, sp]));
 
 const LOP_NUT_CHINH =
   "min-h-[52px] px-6 rounded-full bg-den text-trang text-[16px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
@@ -130,6 +129,7 @@ interface Props {
  * gõ nhãn → chọn sản phẩm → tự đếm, nhập số (để trống) → hộp xác nhận → mới lưu 1 dòng.
  */
 export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem, ton, onDaLuu }: Props) {
+  const { sanPham: SAN_PHAM, spTheoId: SP_THEO_ID } = useSanPhamCa();
   const bang: BangDong = cheDo.bang;
   const [noi, setNoi] = useState<CheDoNhap["noi"]>(cheDo.noi);
   const che = useMemo(() => ({ bang, noi }) as CheDoNhap, [bang, noi]);
@@ -184,7 +184,7 @@ export function NhapHang({ cheDo, toi, idThu, phieuId, thuGon, onSoDaDem, ton, o
   );
   const daNhap = useMemo(() => danhSachDaNhap(cuaMan), [cuaMan]);
   const cuoi = useMemo(() => lanNhapCuoi(cuaMan), [cuaMan]);
-  const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [q]);
+  const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [SAN_PHAM, q]);
 
   const soDaDem = useMemo(() => soSanPhamDaDem(cuaManTinh), [cuaManTinh]);
   useEffect(() => {

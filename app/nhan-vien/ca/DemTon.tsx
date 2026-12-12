@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SAN_PHAM } from "@/lib/data";
 import type { SanPham } from "@/lib/data/types";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { gioPhutVN } from "@/lib/ca/hien-thi";
@@ -29,10 +28,10 @@ import {
   tienDoDangDem,
   type BanNhapDem,
 } from "@/lib/ca/dem-nhap";
+import { useSanPhamCa } from "./san-pham-ca";
 import { AnhSp } from "./NhapHang";
 import { actionThemDong } from "./actions";
 
-const SP_THEO_ID = new Map(SAN_PHAM.map((sp) => [sp.id, sp]));
 
 const LOP_NUT_CHINH =
   "min-h-[52px] px-6 rounded-full bg-den text-trang text-[16px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
@@ -121,6 +120,7 @@ export function DemTonRieng(
  * đếm. Số đang gõ, mã thêm / bỏ lưu tạm ở máy. Thêm mã đã có thì nhắc sửa ở dòng đã có.
  */
 export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiXem }: Props) {
+  const { sanPham: SAN_PHAM, spTheoId: SP_THEO_ID } = useSanPhamCa();
   const [nhacTrung, setNhacTrung] = useState<string | null>(null);
   const [hoi, setHoi] = useState<string | null>(null);
   const [moThem, setMoThem] = useState(false);
@@ -138,7 +138,7 @@ export function DemTon({ noi, ton, tenNguoi, phieuId, onDaLuu, ban, doiBan, chiX
     () => tienDoDangDem(ton, noi, chiXem ? ds.filter((id) => !chiXem(id)) : ds, { phieuId, daXacNhan }),
     [ton, noi, ds, phieuId, daXacNhan, chiXem],
   );
-  const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [q]);
+  const goiY = useMemo(() => timSanPhamNhap(SAN_PHAM, q), [SAN_PHAM, q]);
 
   /** Sửa bản nhập tạm; lần sửa đầu chốt luôn thứ tự danh sách để không xáo khi đang đếm. */
   const sua = (fn: (cu: BanNhapDem) => BanNhapDem) =>
@@ -449,6 +449,7 @@ export function XemDem({
   ngay: string;
   tenNguoi: Readonly<Record<string, string>>;
 }) {
+  const { spTheoId: SP_THEO_ID } = useSanPhamCa();
   const ds = useMemo(() => lanDemTrongNgay(ton, noi, ngay), [ton, noi, ngay]);
   return (
     <div className="flex flex-col gap-3" data-xem-dem={noi}>
