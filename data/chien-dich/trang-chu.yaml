@@ -279,7 +279,9 @@ luoi_doi:
         den: "/danh-muc?thuong-hieu=Lalarecipe"
         kieu: "chinh"
 
+# 12/12 (anh Đức): ẩn khối này, chương trình BAC-HOA-DON đã hết 29/11. Có chương trình mới thì sửa và đặt hien: true.
 qua_lopoe:   # QA-003 (20/11): KM-08 đã dừng, dùng mốc hóa đơn 800K / 1,2 triệu
+  hien: false
   deal_id: "BAC-HOA-DON"
   thuong_hieu: "LOPOE"
   phu_de: "Mọi nhãn hàng. Gồm cả combo. Từ 1,2 triệu tặng ampoule LOPOE."   # QD-BOD-060: voucher tách ra KM-09

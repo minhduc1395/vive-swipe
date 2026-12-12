@@ -58,7 +58,6 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
       "#lopoe",
       "#chon-loc",
       ".luoi",
-      "#qua-lopoe",
       "#hang-combo",
       "#ghe-vive",
       "footer",
@@ -67,7 +66,8 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     }
 
     // DIR-040: ô lớn hiện mô tả (xem test 1b), giá và quà chỉ còn ở hàng trượt, lấy từ data/deals.yaml
-    await expect(page.locator("#qua-lopoe")).toContainText("800K"); // QA-003: mốc hóa đơn 800K thay KM-08
+    // 12/12: khối "Từ 800K, tặng LOPOE" (BAC-HOA-DON hết 29/11) đã ẩn
+    await expect(page.locator("#qua-lopoe")).toHaveCount(0);
     // 12/12: combo đợt 11/12–03/01 (MIND-CB1..3, LOPOE mua 2 tính tiền 1) + Uniura DC-05
     for (const gia of ["1150K", "1100K", "600K", "249K", "419K", "549K", "396K"]) {
       await expect(page.locator("#hang-combo .the-combo .gia", { hasText: gia })).toHaveCount(1);
@@ -222,12 +222,6 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     await expectCham(page).toHaveURL(/\/deal\?/);
     expect(new URL(page.url()).searchParams.get("id")).toBe("DC-05");
 
-    // Khối 5 Quà LOPOE: Xem deal -> /deal?id=BAC-HOA-DON (QA-003)
-    await page.goto("/");
-    await page.locator('#qua-lopoe a:has-text("Xem deal")').evaluate((el: HTMLElement) => el.click());
-    await expectCham(page).toHaveURL(/\/deal\?/);
-    expect(new URL(page.url()).searchParams.get("id")).toBe("BAC-HOA-DON");
-
     // Khối 6 Ghé VIVE: Chỉ đường (link ngoài đúng doanh_nghiep.ban_do + tab mới + noopener) và Giữ hàng -> /gio
     await page.goto("/");
     const nutChiDuong = page.locator('#ghe-vive a:has-text("Chỉ đường")');
@@ -312,7 +306,6 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
         "#chon-loc",
         "#personal-color",
         "#combo-ruem",
-        "#qua-lopoe",
         "#hang-combo",
         "#ghe-vive",
       ]) {

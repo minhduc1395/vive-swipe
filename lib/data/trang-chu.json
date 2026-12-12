@@ -385,7 +385,8 @@
         "den": "/deal?id=BAC-HOA-DON",
         "kieu": "chinh"
       }
-    ]
+    ],
+    "hien": false
   },
   "truot_combo": {
     "tieu_de": "Thêm combo.",

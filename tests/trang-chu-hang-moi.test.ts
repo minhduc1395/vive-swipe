@@ -68,3 +68,9 @@ describe("cấu hình hang_moi trong trang-chu.yaml", () => {
     expect(h!.nut.den).toBe("/danh-muc");
   });
 });
+
+describe("khối Quà LOPOE", () => {
+  it("12/12: ẩn khối Từ 800K tặng LOPOE (BAC-HOA-DON hết 29/11)", () => {
+    expect(TRANG_CHU_CONFIG.qua_lopoe.hien).toBe(false);
+  });
+});

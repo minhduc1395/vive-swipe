@@ -626,7 +626,8 @@ export function TrangChuClient({
           })}
         </div>
 
-        {/* Khối 5: Hàng rộng "Từ 700K, tặng LOPOE" */}
+        {/* Khối 5: Hàng rộng "Từ 700K, tặng LOPOE" (12/12: ẩn khi qua_lopoe.hien = false) */}
+        {cauHinh.qua_lopoe.hien && (
         <section className="o lon" id="qua-lopoe">
           <div className="hien">
             <h2>{tieuDeQuaLopoe}</h2>
@@ -650,6 +651,7 @@ export function TrangChuClient({
             />
           </div>
         </section>
+        )}
 
         {/* Khối 5b: Hàng combo trượt ngang (W055) */}
         <HangCombo

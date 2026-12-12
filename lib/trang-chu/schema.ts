@@ -119,6 +119,8 @@ export const QuaLopoeKhoiSchema = z.object({
   mo_ta_anh: z.string().min(1),
   mo_ta_anh_en: z.string().optional(),
   nut: z.array(NutTrangChuSchema).min(1),
+  /** 12/12: false thì không hiện khối trên trang chủ (giữ cấu hình để bật lại khi có chương trình mới) */
+  hien: z.boolean().default(true),
 });
 
 /** W055: thẻ combo trong hàng trượt ngang. Giá, quà lấy từ deal_id trong data/deals.yaml. */
