@@ -229,16 +229,22 @@ export function BangThongBao({
               />
             </label>
           </div>
-          <label className="flex flex-col gap-1 text-[14px]">
-            <span className="font-medium">Nội dung</span>
-            <span className="text-[12px] text-xam">{CHU_THICH_MARKDOWN}</span>
+          <div className="flex flex-col gap-1 text-[14px]">
+            <label htmlFor="tb-noi-dung" className="font-medium">
+              Nội dung
+            </label>
+            <p id="tb-noi-dung-goi-y" className="text-[12px] text-xam">
+              {CHU_THICH_MARKDOWN}
+            </p>
             <textarea
+              id="tb-noi-dung"
+              aria-describedby="tb-noi-dung-goi-y"
               rows={8}
               value={form.noi_dung}
               onChange={(e) => setForm({ ...form, noi_dung: e.target.value })}
               className="rounded-[12px] border border-vien bg-trang p-3 text-[15px]"
             />
-          </label>
+          </div>
           <label className="inline-flex items-center gap-2 text-[14px] min-h-[44px] cursor-pointer">
             <input
               type="checkbox"
