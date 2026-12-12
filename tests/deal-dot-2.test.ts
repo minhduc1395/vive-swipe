@@ -27,10 +27,10 @@ const spMau = SAN_PHAM[0];
 const SP_MIND: SanPham[] = [
   { ...spMau, id: "RUEM-TONER-110", thuong_hieu: "RUEM", ten_hien_thi: "Nước cân bằng Vital Hydrating Toner", gia_ban: 620_000, gia_goc: 620_000, hien_thi: true },
   { ...spMau, id: "RUEM-SUN-50", thuong_hieu: "RUEM", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 620_000, gia_goc: 620_000, hien_thi: true },
-  { ...spMau, id: "8809254249782", thuong_hieu: "JEEARA", ten_hien_thi: "Nước cân bằng Vital Hydrating Balancer Toner", gia_ban: 600_000, gia_goc: null, hien_thi: false },
-  { ...spMau, id: "8809254381345", thuong_hieu: "JEEARA", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 600_000, gia_goc: null, hien_thi: false },
-  { ...spMau, id: "8809722452683", thuong_hieu: "RUEM", ten_hien_thi: "Dầu gội RUEM Shampoo", gia_ban: 310_000, gia_goc: null, hien_thi: false },
-  { ...spMau, id: "8809722452690", thuong_hieu: "RUEM", ten_hien_thi: "Dầu xả RUEM Conditioner", gia_ban: 310_000, gia_goc: null, hien_thi: false },
+  { ...spMau, id: "8809254249782", thuong_hieu: "JEEARA", ten_hien_thi: "Nước cân bằng Vital Hydrating Balancer Toner", gia_ban: 600_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809254381345", thuong_hieu: "JEEARA", ten_hien_thi: "Kem chống nắng Tone-up UV Sunscreen", gia_ban: 600_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809722452683", thuong_hieu: "RUEM", ten_hien_thi: "Dầu gội RUEM Shampoo", gia_ban: 310_000, gia_goc: null, hien_thi: true },
+  { ...spMau, id: "8809722452690", thuong_hieu: "RUEM", ten_hien_thi: "Dầu xả RUEM Conditioner", gia_ban: 310_000, gia_goc: null, hien_thi: true },
   { ...spMau, id: "JEEARA-FOAM-120", thuong_hieu: "JEEARA", ten_hien_thi: "Sữa rửa mặt Creamy & Pure Cleansing Foam", gia_ban: 190_000, gia_goc: 190_000, hien_thi: true },
 ];
 const SP = [...SAN_PHAM, ...SP_MIND];
@@ -149,6 +149,14 @@ describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
       NGAY_DOT_2
     );
     expect(le.tong_tam_tinh).toBe(810_000);
+
+    // BOD 13/12: JEEARA toner MIN012, kem chống nắng MIN003 mua lẻ cũng tặng 2 miếng
+    const jeeara = tinhGio([{ san_pham_id: "8809254249782", so_luong: 1 }, { san_pham_id: "8809254381345", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect(jeeara.tong_tam_tinh).toBe(1_200_000);
+    expect(jeeara.qua_cong_them).toEqual(["2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm"]);
+    // Dầu gội lẻ không quà
+    const goi = tinhGio([{ san_pham_id: "8809722452683", so_luong: 1 }], SP, DEALS, NGAY_DOT_2);
+    expect(goi.qua_cong_them).toEqual([]);
     expect(le.qua_cong_them).toEqual([
       "2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",
       "1 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",
