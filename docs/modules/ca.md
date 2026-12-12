@@ -117,3 +117,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Màn đăng nhập (`DangNhapNhanVien.tsx`): bỏ qua cờ lần đầu khi `BAT_DOI_LAN_DAU = false`; hiện `"Quên mật khẩu? Nhắn quản lý để đặt lại."` khi `CHO_QUEN_MAT_KHAU = false`; `/nhan-vien/dat-lai-mat-khau` vẫn trả 404.
 - Màn Quản lý → Cài đặt → `"Tài khoản nhân viên"` (`TaiKhoanNhanVien.tsx`): `actionDanhSachTaiKhoanNhanVien` và `actionDatLaiMatKhauNhanVien` (`quan_tri`, chặn đặt lại cho chính mình, gọi `auth.admin.updateUserById` bằng service role, ghi nhật ký không kèm mật khẩu).
 - Lịch sử ngắn: 2026-12-11 W084 bật lại Đổi mật khẩu và thêm mục Quản trị đặt lại mật khẩu.
+
+## Đếm quầy: lưu tạm + thứ tự lần trước (BOD 11/12)
+- `lib/ca/dem-nhap.ts`: bản nhập tạm ở máy (`localStorage` `vive_ca_dem_<người>_<nơi>_<phiếu|ngày>`: số đang gõ, mã thêm / bỏ, thứ tự, mã đã xác nhận; quá 2 ngày tự dọn) và `thuTuGoiYDem` (thứ tự như lần đếm trước, kể cả người khác).
+- `DemTon.tsx`: bỏ nhóm theo nhãn và bỏ điền sẵn số; ô số để trống, dòng đã xác nhận hiện số vừa nhập. Thêm mã đã có → nhắc sửa ở dòng đã có. Nút "Bỏ" (không ghi gì vào tồn) và "Đếm lần mới" (khi mở riêng từ Tồn hàng).

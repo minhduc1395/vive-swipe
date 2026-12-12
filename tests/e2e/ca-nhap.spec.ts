@@ -91,6 +91,18 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
     await expect(dong).toContainText("✓ Đã xác nhận");
     await expect(dem.locator("[data-tien-do]")).toHaveText("Đã xác nhận 1/1");
+    // BOD 11/12: thoát ra vào lại vẫn thấy đã xác nhận; "Đếm lần mới" thì đếm lại từ đầu, ô số trống
+    await page.reload();
+    await page.getByRole("button", { name: "Đếm quầy" }).click();
+    await expect(dem.locator("[data-tien-do]")).toHaveText("Đã xác nhận 1/1");
+    await expect(dong.getByRole("textbox")).toHaveValue("7");
+    await dem.getByRole("button", { name: "Đếm lần mới" }).click();
+    await expect(dem.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/1");
+    await expect(dong.getByRole("textbox")).toHaveValue("");
+    await dong.getByRole("textbox").fill("7");
+    await dong.getByRole("button", { name: /^Nhập / }).click();
+    await page.getByRole("dialog", { name: "Xác nhận nhập" }).getByRole("button", { name: "Xác nhận lưu" }).click();
+    await expect(dem.locator("[data-tien-do]")).toHaveText("Đã xác nhận 1/1");
     await expect(dong).toContainText(/Lần trước: 7 · \d{2}:\d{2} \d{2}\/\d{2} · Quản trị VIVE \(thử\)/);
     const hang = dongTon(page, /Avocado/);
     await expect(hang.locator('[data-o="quay"]')).toHaveText("7");
