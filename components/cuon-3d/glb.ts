@@ -52,16 +52,78 @@ export function buTyLeThuyTinh(goc: THREE.Object3D, tiLe: number, heSoDam = 0.42
   });
 }
 
-/** Môi trường ánh sáng studio (phông sáng + các tấm đèn dọc tạo vệt sáng thẳng trên thân chai thủy tinh). */
+/**
+ * W077 phần 2: giữ nguyên vật liệu chuẩn Cycles v5f từ GLB web v7 (`Mat_BottleGlass`, `Mat_BottleShoulder`,
+ * `Mat_BottleBase`, `Mat_Liquid`, `Mat_LiquidMeniscus`, `Mat_Pipette`, `Mat_Collar`, `Mat_Bulb`, `Mat_Label`),
+ * chỉ chỉnh thứ tự vẽ, depthWrite, envMapIntensity, bù `attenuationDistance` cho cổ chai và dịu nhẹ dịch theo lưu ý DES/Claude.
+ */
+export function chinhVatLieuAmpoule(goc: THREE.Object3D, tiLe: number): void {
+  const s = tiLe > 0 && Number.isFinite(tiLe) ? tiLe : 1;
+  goc.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const tenMesh = (o.name || "").toLowerCase();
+    const tenCha = (o.parent?.name || "").toLowerCase();
+    const dsMat = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+
+    for (const mat of dsMat) {
+      const tenMat = (mat.name || "").toLowerCase();
+      const la = (k: string) => tenMat.includes(k) || tenMesh.includes(k) || tenCha.includes(k);
+      const std = mat as THREE.MeshStandardMaterial;
+      const phys = mat as THREE.MeshPhysicalMaterial;
+      mat.userData.glb = true;
+
+      if (la("pipette")) {
+        mesh.renderOrder = 1;
+        mat.depthWrite = false;
+        if ("envMapIntensity" in std) std.envMapIntensity = 1.6;
+      } else if (la("liquid")) {
+        mesh.renderOrder = 2;
+        mat.depthWrite = false;
+        mat.transparent = true;
+        if ("envMapIntensity" in std) std.envMapIntensity = 1.1;
+        if (!mat.userData.daChinhW077) {
+          mat.userData.daChinhW077 = true;
+          const laMeniscus = tenMat.includes("meniscus");
+          mat.opacity = Math.min(mat.opacity, laMeniscus ? 0.58 : 0.45);
+        }
+      } else if (la("bottle_glass") || la("bottleglass") || la("bottleshoulder") || la("bottlebase")) {
+        mesh.renderOrder = 3;
+        mat.depthWrite = false;
+        if ("envMapIntensity" in std) std.envMapIntensity = 2.0;
+      } else if (la("collar")) {
+        mesh.renderOrder = 4;
+        if ("envMapIntensity" in std) std.envMapIntensity = 1.2;
+        if (typeof phys.attenuationDistance === "number" && Number.isFinite(phys.attenuationDistance) && phys.attenuationDistance > 0) {
+          if (phys.userData.attenuationGoc === undefined) {
+            phys.userData.attenuationGoc = phys.attenuationDistance;
+          }
+          phys.attenuationDistance = (phys.userData.attenuationGoc as number) * s;
+        }
+      } else if (la("bulb")) {
+        mesh.renderOrder = 4;
+      } else if (la("label")) {
+        mesh.renderOrder = 5;
+        mat.transparent = true;
+        mat.depthWrite = false;
+        mat.alphaTest = 0;
+      }
+
+      mat.needsUpdate = true;
+    }
+  });
+}
+
+/** Môi trường ánh sáng studio (phông sáng + đèn dọc + tấm tối tạo viền khúc xạ thủy tinh sắc nét). */
 export function taoMoiTruongStudio(renderer: THREE.WebGLRenderer): { pmrem: THREE.PMREMGenerator; envTex: THREE.Texture } {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const st = new THREE.Scene();
-  st.background = new THREE.Color(0xd9d9d9);
+  st.background = new THREE.Color(0xfcfcfc);
   const tamGeo: THREE.BufferGeometry[] = [];
   const tamMat: THREE.Material[] = [];
-  const themDen = (x: number, y: number, z: number, w: number, h: number, k: number) => {
+  const themTam = (x: number, y: number, z: number, w: number, h: number, color: THREE.Color) => {
     const geo = new THREE.PlaneGeometry(w, h);
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k) });
+    const mat = new THREE.MeshBasicMaterial({ color });
     tamGeo.push(geo);
     tamMat.push(mat);
     const m = new THREE.Mesh(geo, mat);
@@ -69,9 +131,11 @@ export function taoMoiTruongStudio(renderer: THREE.WebGLRenderer): { pmrem: THRE
     m.lookAt(0, 0, 0);
     st.add(m);
   };
-  themDen(-3, 0.5, 2, 0.8, 5, 6);
-  themDen(3, 0.5, 2.5, 0.6, 5, 4);
-  themDen(0, 0.5, -3, 3, 3, 1.5);
+  themTam(-3, 0.5, 2, 0.65, 5.5, new THREE.Color(7.5, 7.5, 7.5));
+  themTam(3, 0.5, 2.5, 0.5, 5.5, new THREE.Color(5.0, 5.0, 5.0));
+  themTam(0, 0.5, -3, 3.2, 3.2, new THREE.Color(2.0, 2.0, 2.0));
+  themTam(-4.5, 0.2, 0.2, 1.6, 6.0, new THREE.Color(0x1e2630));
+  themTam(4.5, 0.2, 0.2, 1.6, 6.0, new THREE.Color(0x1e2630));
   const envTex = pmrem.fromScene(st, 0.02).texture;
   for (const g of tamGeo) g.dispose();
   for (const m of tamMat) m.dispose();
@@ -118,7 +182,7 @@ export function dungChaiAmpoule(goc: THREE.Group, cao: number, day: number): Cha
   const h0 = hop(goc), c0 = h0.getCenter(new THREE.Vector3());
   const s = cao / Math.max(1e-6, h0.max.y - h0.min.y);
   tl.scale.setScalar(s);
-  buTyLeThuyTinh(goc, s);
+  chinhVatLieuAmpoule(goc, s);
   tl.position.set(-c0.x * s, day - h0.min.y * s, -c0.z * s);
   tl.updateMatrixWorld(true);
 
