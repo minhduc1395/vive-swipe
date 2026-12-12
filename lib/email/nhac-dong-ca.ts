@@ -28,7 +28,7 @@ export function taoEmailNhacDongCa(t: ThongTinNhacDongCa): { subject: string; ht
     ...t.viec.map((v) => `- ${v}`),
     "",
     `Vào app hoàn tất trước 22:00: ${link}`,
-    "22:00 hệ thống tự đóng phiếu với số đã lưu, sau đó chỉ quản trị sửa được.",
+    "22:00 hệ thống tự đóng phiếu với số đã lưu.",
     "",
     "Đây là email tự động, vui lòng không trả lời.",
   ].join("\n");
@@ -42,7 +42,7 @@ export function taoEmailNhacDongCa(t: ThongTinNhacDongCa): { subject: string; ht
       ${t.viec.map((v) => `<li style="margin:4px 0;font-weight:600;">${thoatHtml(v)}</li>`).join("")}
     </ul>
     <a href="${thoatHtml(link)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#2B2B2A;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;">Mở app, hoàn tất trước 22:00</a>
-    <p style="margin:16px 0 0;font-size:13px;color:#737373;">22:00 hệ thống tự đóng phiếu với số đã lưu, sau đó chỉ quản trị sửa được.</p>
+    <p style="margin:16px 0 0;font-size:13px;color:#737373;">22:00 hệ thống tự đóng phiếu với số đã lưu.</p>
     <p style="margin:16px 0 0;font-size:12px;color:#737373;">Đây là email tự động, vui lòng không trả lời.</p>
   </div>
 </body></html>`;
