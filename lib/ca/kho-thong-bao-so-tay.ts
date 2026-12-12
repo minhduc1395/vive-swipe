@@ -72,15 +72,16 @@ export async function docThongBaoKho(): Promise<DuLieuThongBao> {
     };
   }
 
-  const [{ data: tb }, { data: dd }, { data: nvs }] = await Promise.all([
+  const [{ data: tb }, { data: dd }, { data: nvs, error: loiNv }] = await Promise.all([
     sb
       .from("ca_thong_bao")
       .select("*")
       .order("ghim", { ascending: false })
       .order("tao_luc", { ascending: false }),
     sb.from("ca_thong_bao_da_doc").select("thong_bao_id,nhan_vien_id,luc"),
-    sb.from("nhan_vien").select("id,email,la_tai_khoan_thu").eq("dang_hoat_dong", true),
+    sb.from("nhan_vien").select("id,la_tai_khoan_thu"),
   ]);
+  if (loiNv) console.error("docThongBaoKho: đọc nhan_vien lỗi", loiNv.message);
 
   const idThu = new Set<string>();
   let tongNhanVien = 0;
