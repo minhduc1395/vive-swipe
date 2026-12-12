@@ -145,3 +145,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Tiến độ "Đã xác nhận X/Y" và số trong ô của phiếu tính theo `demPhieu` của đúng phiếu đó.
 - Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
 - Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
+
+## Tab khu nhân viên: Thông báo → Khuyến mãi → Ca làm việc (BOD 12/12)
+
+- `app/nhan-vien/TabNhanVien.tsx`: thứ tự Thông báo (`/nhan-vien/ca?tab=thong-bao`), Khuyến mãi, Ca làm việc. Giữ hàng chỉ quản trị thấy, nằm cuối (`/nhan-vien?xem=giu-hang`).
+- Vào `/nhan-vien` không kèm gì (sau đăng nhập) → mở Thông báo. Quét QR đơn giữ hàng (`/nhan-vien?ma=`) vẫn mở như cũ.
+- Thanh tab có đường gạch 2px phía dưới, ngăn với phần bên dưới (thanh tab Ca, nội dung).
+- e2e: `tab-nhan-vien.spec.ts`; spec cũ vào Giữ hàng dùng `/nhan-vien?xem=giu-hang`.
