@@ -275,6 +275,7 @@ deals:
     may_rui: false
     hien_thi: true
     <<: *popup
+    ket_thuc: 2027-01-03   # BOD 12/12: Uniura mua 4 tặng 1 chạy tiếp đợt 2 (đến hết Christmas Square)
     ap_dung_cho: ["8800274071278", "8800274071247", "8800274071285", "8800274071292"]
     dieu_kien: 5 miếng giá 396.000 (giá 99.000 là giá 1 miếng)
     dieu_kien_en: 5 masks for 396,000 (unit price 99,000)
@@ -333,8 +334,9 @@ deals:
   # Nguồn: QD-SALE-018 (LOPOE), QD-SALE-017 (Hansung: Beaund, Tiela), QD-SALE-016 (Mind: RUEM, JEEARA),
   # phiếu F09 đợt 2 v3 (11/12/2026). BOD 12/12: đưa lên web. Id deal LOPOE và combo RUEM = mã combo trên POS.
   # Không ghi gioi_han / gioi_han_qua vì chưa có số thật ("theo tồn"); chữ "số lượng có hạn" nằm trong dieu_kien.
-  # Chương trình đợt 1 (combo LOPOE 349K/725K/911K, quà theo hóa đơn, voucher, vòng quay, combo Medicube/SKINFOOD, Uniura)
-  # CHƯA có quyết định cho đợt 2: giữ nguyên ngày kết thúc 29/11, không tự bật lại.
+  # BOD 12/12: đợt 2 chỉ chạy 9 deal dưới đây + Uniura mua 4 tặng 1 (DC-05, đã nối ngày kết thúc tới 03/01/2027).
+  # Chương trình đợt 1 còn lại (combo LOPOE 349K/725K/911K, quà theo hóa đơn, voucher, vòng quay, combo Medicube/SKINFOOD)
+  # KHÔNG chạy đợt 2: giữ nguyên ngày kết thúc 29/11, không bật lại.
   - id: LP-SRM-2T1
     ten: "Sữa rửa mặt LOPOE: mua 2 tính tiền 1"
     ten_en: "LOPOE Cleansing Foam: buy 2, pay for 1"

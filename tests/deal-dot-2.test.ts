@@ -30,16 +30,24 @@ const SP_MIND: SanPham[] = [
 const SP = [...SAN_PHAM, ...SP_MIND];
 
 describe("deal đợt 2 (11/12/2026 – 03/01/2027)", () => {
-  it("ngày 12/12 hiện đúng 9 deal đợt 2, không deal đợt 1 nào; LOPOE giảm 25% không còn", () => {
+  it("ngày 12/12 hiện đúng 9 deal đợt 2 + Uniura mua 4 tặng 1 (BOD 12/12); deal đợt 1 khác không hiện", () => {
     const hien = layDealHienThi(DEALS, NGAY_DOT_2).map((d) => d.id).sort();
-    expect(hien).toEqual([...ID_DOT_2].sort());
+    expect(hien).toEqual([...ID_DOT_2, "DC-05"].sort());
     expect(hien).not.toContain("LOPOE-25");
   });
 
   it("trước 11/12 và sau 03/01 không hiện deal đợt 2", () => {
-    expect(layDealHienThi(DEALS, "2026-12-10")).toEqual([]);
-    expect(layDealHienThi(DEALS, "2027-01-03")).toHaveLength(9);
+    expect(layDealHienThi(DEALS, "2026-12-10").map((d) => d.id)).toEqual(["DC-05"]);
+    expect(layDealHienThi(DEALS, "2027-01-03")).toHaveLength(10);
     expect(layDealHienThi(DEALS, "2027-01-04")).toEqual([]);
+  });
+
+  it("Uniura mua 4 tặng 1 chạy tiếp đợt 2: 5 miếng 396.000đ, 4 miếng vẫn 99.000đ/miếng", () => {
+    const nam = tinhGio([{ san_pham_id: "8800274071278", so_luong: 3 }, { san_pham_id: "8800274071247", so_luong: 2 }], SP, DEALS, NGAY_DOT_2);
+    expect(nam.tong_tam_tinh).toBe(396_000);
+    const bon = tinhGio([{ san_pham_id: "8800274071278", so_luong: 4 }], SP, DEALS, NGAY_DOT_2);
+    expect(bon.tong_tam_tinh).toBe(396_000);
+    expect(bon.tiet_kiem).toBe(0);
   });
 
   it("LOPOE mua 2 tính tiền 1: giá combo = giá niêm yết 1 món (QD-SALE-018)", () => {

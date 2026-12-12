@@ -170,7 +170,7 @@ describe("engine giỏ hàng tinhGio (W008)", () => {
     expect(kq.qua_du_kien).toBeNull();
   });
 
-  it("10. Ngày 30/11/2026: không deal pop-up nào hiện hoặc áp dụng", () => {
+  it("10. Ngày 30/11/2026: deal pop-up đợt 1 không áp; chỉ Uniura mua 4 tặng 1 (DC-05, BOD 12/12 chạy tiếp đến 03/01/2027)", () => {
     const kq = tinhGio(
       [
         { loai: "combo", deal_id: "COMBO-PINK", so_luong: 1 },
@@ -182,8 +182,9 @@ describe("engine giỏ hàng tinhGio (W008)", () => {
       "2026-11-30"
     );
 
-    expect(kq.tong_tam_tinh).toBe(kq.tong_le);
-    expect(kq.tiet_kiem).toBe(0);
+    // COMBO PINK và LOPOE không giảm; 5 miếng Uniura 396.000 thay vì 495.000
+    expect(kq.tiet_kiem).toBe(99_000);
+    expect(kq.cac_dong.filter((d) => d.deal_ap_dung.length > 0).map((d) => d.deal_ap_dung)).toEqual([["DC-05"]]);
     expect(kq.qua_du_kien).toBeNull();
     expect(kq.moc_tiep_theo).toBeNull();
   });
