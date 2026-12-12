@@ -22,3 +22,10 @@ Trang nhân viên (tra mã giữ hàng tại booth) và trang quản trị; cron
 
 ## Đang khóa
 - Không khóa (job #140 gộp PR #141, 23/11).
+
+## Tab Khuyến mãi (BOD 12/12)
+- `/nhan-vien/khuyen-mai` (tab thứ 3 trong `TabNhanVien`): mọi deal đang chạy hôm nay (`hienThi`), nhóm theo nhãn, 1 mẫu thẻ cố định: kiểu · tên · Nói với khách · Giá · Quà · Áp dụng · Điều kiện · Thời gian. Chip: Mới, Đã đổi, Sắp hết (≤3 ngày), Vừa bắt đầu (≤3 ngày), Hết quà.
+- Dữ liệu: `lib/nhan-vien/tai-khuyen-mai.ts` đọc thẳng bảng `deal` (không cache, tải lại khi mở tab, quay lại tab và mỗi 5 phút). Quản lý sửa deal trên Supabase là tab tự đổi, không cần sửa mã. Lỗi kết nối → `lib/data/deals.json` + dòng báo "bản dự phòng".
+- Khác so với trước: máy lưu bản tóm tắt thẻ (`localStorage` `vive_khuyen_mai_da_nam`) khi bấm "Đã nắm" (lần đầu tự lưu). Lần sau thấy khung "Có N thay đổi": deal mới, dòng đã đổi (kèm "Trước: …"), deal đã kết thúc.
+- Hàm thuần `lib/nhan-vien/khuyen-mai.ts`; test `tests/nhan-vien-khuyen-mai.test.ts`, e2e `nhan-vien-khuyen-mai.spec.ts`.
+- Quà theo sản phẩm của trang /q/ (`data/qr-qua-tang.json`) không đọc ở đây; quà đã nằm trong deal.
