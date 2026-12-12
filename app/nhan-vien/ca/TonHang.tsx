@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SAN_PHAM } from "@/lib/data";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
 import { donViDem, timSanPhamNhap, type CheDoNhap } from "@/lib/ca/nhap-hang";
@@ -13,11 +12,11 @@ import {
   tonCua,
   type TonHangSp,
 } from "@/lib/ca/ton-hang";
+import { useSanPhamCa } from "./san-pham-ca";
 import { AnhSp, NhapHang } from "./NhapHang";
 import { DemTonRieng, XemDem, gioNgay } from "./DemTon";
 import { actionTonHang, type TonHangCa } from "./actions";
 
-const SP_THEO_ID = new Map(SAN_PHAM.map((sp) => [sp.id, sp]));
 
 export type ViecTon = "dem-quay" | "kiem-kho" | "ra-ke" | "nhan" | "loi";
 
@@ -89,6 +88,7 @@ interface Props {
  * trị) đếm / lấy ra kệ / nhận hàng / báo hàng lỗi. Quầy theo đếm ca, Kho theo kiểm kê.
  */
 export function TonHang({ toi, idThu, viecDau }: Props) {
+  const { sanPham: SAN_PHAM, spTheoId: SP_THEO_ID } = useSanPhamCa();
   const laQuanTri = toi.vaiTro === "quan_tri";
   const [kemThu, setKemThu] = useState(false);
   const { data, ton, loi, tai } = useTonHang(kemThu);
@@ -105,7 +105,7 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
       [...new Set((data?.ton ?? []).map((t) => SP_THEO_ID.get(t.san_pham_id)?.thuong_hieu ?? "Khác"))].sort(
         (a, b) => a.localeCompare(b, "vi"),
       ),
-    [data],
+    [data, SP_THEO_ID],
   );
 
   const dong = useMemo(() => {
@@ -132,7 +132,7 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
         (ten(a)?.thuong_hieu ?? "").localeCompare(ten(b)?.thuong_hieu ?? "", "vi") ||
         (ten(a)?.ten_hien_thi ?? a.san_pham_id).localeCompare(ten(b)?.ten_hien_thi ?? b.san_pham_id, "vi"),
     );
-  }, [data, ton, q, nhan, chuaDemHomNay]);
+  }, [data, ton, q, nhan, chuaDemHomNay, SAN_PHAM, SP_THEO_ID]);
 
   if (!data)
     return loi ? (
