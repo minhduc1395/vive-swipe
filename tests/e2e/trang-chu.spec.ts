@@ -68,7 +68,8 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
 
     // DIR-040: ô lớn hiện mô tả (xem test 1b), giá và quà chỉ còn ở hàng trượt, lấy từ data/deals.yaml
     await expect(page.locator("#qua-lopoe")).toContainText("800K"); // QA-003: mốc hóa đơn 800K thay KM-08
-    for (const gia of ["911K", "725K", "999K", "896K", "396K"]) {
+    // 12/12: combo đợt 11/12–03/01 (MIND-CB1..3, LOPOE mua 2 tính tiền 1) + Uniura DC-05
+    for (const gia of ["1150K", "1100K", "600K", "249K", "419K", "549K", "396K"]) {
       await expect(page.locator("#hang-combo .the-combo .gia", { hasText: gia })).toHaveCount(1);
     }
     await expect(page.locator("#hang-combo .the-combo .qua").first()).toContainText("Số lượng có hạn");
@@ -88,38 +89,43 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     expect(loiConsole).toEqual([]);
   });
 
-  test("1b. DIR-040: 9 ô lớn hiện đúng chữ mô tả, không giá/quà; hàng trượt giữ giá, quà và tên combo mới", async ({
+  test("1b. DIR-040: 8 ô lớn hiện đúng chữ mô tả, không giá/quà; hàng trượt giữ giá, quà và tên combo mới", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    // 12/12: combo đợt 14–29/11 đã bỏ, thay bằng combo đợt 11/12–03/01
     const CHU_O: Record<string, string> = {
-      "combo-lopoe-bo3": "Làm sạch, làm dịu, khóa ẩm.Phù hợp mọi loại da.",
-      "combo-lopoe-kem-amp": "Dưỡng ẩm chuyên sâu cho làn da khô.",
+      "combo-ruem": "Nước cân bằng + kem chống nắng nâng tông.",
+      "lopoe-mua-2": "Sữa rửa mặt LOPOE Better Balance.Ampoule và kem dưỡng cũng mua 2 tính tiền 1.",
+      "combo-jeeara": "Nước cân bằng + kem chống nắng.",
       repiel: "Làm dịu da nhạy cảm.",
       tiela: "Dưỡng thể nước hoa Tiela.",
+      "combo-ruem-toc": "Cặp dầu gội và dầu xả 400ml.",
       lalarecipe: "Combo sáng da Vita C.",
-      "deal-pdrn": "PDRN + Collagen cho da căng mướt.",
-      "combo-vampire-glow": "Vit C + Glutathione: da sáng bừng.",
-      "combo-lopoe-2srm": "Sạch sâu mà da vẫn mềm mượt.",
       "deal-mat-na": "Mặt nạ thạch cấp ẩm nhanh",
     };
+    for (const cu of ["combo-lopoe-bo3", "combo-lopoe-kem-amp", "deal-pdrn", "combo-vampire-glow", "combo-lopoe-2srm"]) {
+      await expect(page.locator(`#${cu}`)).toHaveCount(0);
+    }
     for (const [id, chu] of Object.entries(CHU_O)) {
       const o = page.locator(`#${id}`);
       await expect(o.locator(".hien > p").first()).toHaveText(chu);
       await expect(o.locator("p.dong-nho")).toHaveCount(0);
       expect(((await o.locator(".hien").first().innerText()).match(/\d[\d.]*\s?(K|đ)\b/g)) ?? []).toHaveLength(0);
     }
-    await expect(page.locator("#combo-vampire-glow h2")).toHaveText("Glow Vitamin C");
+    await expect(page.locator("#combo-ruem h2")).toHaveText("Combo RUEM");
 
-    const truot = page.locator("a[href^='/deal?id=']").filter({ has: page.locator(".gia") });
-    for (const gia of ["911K", "725K", "349K", "999K", "896K", "589K", "396K"]) {
+    // Thẻ trượt: trước 11/12 (ngày giả lập mặc định 25/11) combo đợt mới dẫn về danh mục nhãn, nên lấy mọi thẻ
+    const truot = page.locator("#hang-combo a.the-combo");
+    for (const gia of ["1150K", "1100K", "600K", "249K", "419K", "549K", "396K"]) {
       await expect(truot.locator(".gia", { hasText: gia }).first()).toHaveCount(1);
     }
-    await expect(truot.filter({ hasText: "Glow Vitamin C" })).toHaveCount(1);
-    await expect(truot.filter({ hasText: "Keo Ong Dưỡng Ẩm" })).toHaveCount(1);
-    await expect(truot.filter({ hasText: "Vampire Glow" })).toHaveCount(0);
-    await expect(truot.filter({ hasText: "Zombie" })).toHaveCount(0);
+    await expect(truot.filter({ hasText: "Dầu gội + Dầu xả 400ml" })).toHaveCount(1);
+    await expect(truot.filter({ hasText: "JEEARA" })).toHaveCount(1);
+    for (const cu of ["Bộ 3 LOPOE", "Glow Vitamin C", "Keo Ong Dưỡng Ẩm", "Vampire Glow", "Zombie", "PDRN"]) {
+      await expect(truot.filter({ hasText: cu })).toHaveCount(0);
+    }
   });
 
   test("2. Bấm từng nút trên dải khuyến mãi và khối 1–6 tới đúng URL (sap_co hiện toast)", async ({
@@ -158,15 +164,15 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
       await expect(page.locator('#lopoe [data-mo-dau] a[href="/new-arrival"]')).toHaveCount(0);
     }
 
-    // Khối 2 cuối đoạn 3D: Xem combo -> neo #combo-lopoe-bo3
+    // Khối 2 cuối đoạn 3D: Xem combo -> neo #lopoe-mua-2 (12/12: LOPOE mua 2 tính tiền 1)
     await page.goto("/");
     await page.locator('#lopoe [data-khoi="ket"] a:has-text("Xem combo")').evaluate((el: HTMLElement) => el.click());
-    await expectCham(page).toHaveURL(/#combo-lopoe-bo3$/);
+    await expectCham(page).toHaveURL(/#lopoe-mua-2$/);
 
-    // Hàng combo trượt: thẻ Bộ 3 -> /deal?id=LOPOE-COMBO-BO3
+    // Hàng combo trượt: thẻ Uniura -> /deal?id=DC-05
     await page.goto("/");
-    await page.locator('#hang-combo a.the-combo[href*="LOPOE-COMBO-BO3"]').evaluate((el: HTMLElement) => el.click());
-    await expectCham(page).toHaveURL(/\/deal\?id=LOPOE-COMBO-BO3/);
+    await page.locator('#hang-combo a.the-combo[href*="DC-05"]').evaluate((el: HTMLElement) => el.click());
+    await expectCham(page).toHaveURL(/\/deal\?id=DC-05/);
 
     // Khối 3: Logo thương hiệu Medicube và Rep!el
     await page.goto("/");
@@ -203,11 +209,12 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     expect(new URL(page.url()).pathname).toBe("/");
     await expect(toast).toContainText("Tính năng sắp ra mắt");
 
-    // Khối 4 Combo PDRN Pink: Xem deal -> /deal?id=COMBO-PINK
+    // Khối 4 Combo RUEM: trong đợt 11/12–03/01 -> /deal?id=MIND-CB2, trước đợt -> danh mục RUEM (#202)
     await page.goto("/");
-    await page.locator('#deal-pdrn a:has-text("Xem deal")').evaluate((el: HTMLElement) => el.click());
-    await expectCham(page).toHaveURL(/\/deal\?/);
-    expect(new URL(page.url()).searchParams.get("id")).toBe("COMBO-PINK");
+    await expect(page.locator("#combo-ruem a.tc-btn")).toHaveAttribute(
+      "href",
+      /^\/(deal\?id=MIND-CB2|danh-muc\?thuong-hieu=RUEM)$/
+    );
 
     // Khối 4 Mặt nạ Uniura: Xem deal -> /deal?id=DC-05
     await page.goto("/");
@@ -304,7 +311,7 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
         "#lopoe",
         "#chon-loc",
         "#personal-color",
-        "#deal-pdrn",
+        "#combo-ruem",
         "#qua-lopoe",
         "#hang-combo",
         "#ghe-vive",
@@ -313,7 +320,7 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
         await page.waitForTimeout(150);
       }
       // Trang dài hơn giới hạn ảnh chụp toàn trang (khối 3D 1500vh): chụp từng khối thay cho fullPage
-      for (const idKhoi of ["#lopoe", "#combo-lopoe-bo3", "#hang-combo"]) {
+      for (const idKhoi of ["#lopoe", "#lopoe-mua-2", "#hang-combo"]) {
         await page.locator(idKhoi).evaluate((el: HTMLElement) => el.scrollIntoView({ block: "start" }));
         await page.waitForTimeout(400);
         await page.screenshot({

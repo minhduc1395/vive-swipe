@@ -34,7 +34,11 @@ describe("#202 nutChoDeal", () => {
 });
 
 describe("#202 dữ liệu trang chủ", () => {
-  const thuongHieuCoThat = new Set(SAN_PHAM.map((p) => p.thuong_hieu));
+  // 12/12: nhãn mới nhập ở `hang_moi.thuong_hieu` (RUEM, JEEARA) có trong bảng san_pham trên Supabase, chưa có trong products.csv
+  const thuongHieuCoThat = new Set([
+    ...SAN_PHAM.map((p) => p.thuong_hieu),
+    ...(TRANG_CHU_CONFIG.hang_moi?.thuong_hieu ?? []),
+  ]);
   const mucTieu = [
     ...TRANG_CHU_CONFIG.luoi_doi.filter((o) => o.deal_id).map((o) => ({ id: o.deal_id!, th: o.thuong_hieu })),
     { id: TRANG_CHU_CONFIG.qua_lopoe.deal_id, th: TRANG_CHU_CONFIG.qua_lopoe.thuong_hieu },

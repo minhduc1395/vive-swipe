@@ -8,6 +8,12 @@
       "tiepTheo": "Combo tiếp theo",
       "danhSach": "Danh sách combo, trượt ngang"
     },
+    "hangMoi": {
+      "truoc": "Sản phẩm trước",
+      "tiepTheo": "Sản phẩm tiếp theo",
+      "danhSach": "Hàng mới về, trượt ngang",
+      "xem": "Xem sản phẩm ›"
+    },
     "quaTang": "Tặng {qua}. Số lượng có hạn."
   },
   "trangChu": {

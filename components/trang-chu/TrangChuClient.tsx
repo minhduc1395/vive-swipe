@@ -18,6 +18,8 @@ import { layHomNay } from "@/lib/deals/hom-nay";
 import { nutChoDeal } from "@/lib/trang-chu/nut-deal";
 import type { NutTrangChu as NutTrangChuType } from "@/lib/trang-chu/schema";
 import { NutTrangChu } from "./NutTrangChu";
+import { HangMoi } from "./HangMoi";
+import { useTruotNgang } from "./dung-truot-ngang";
 import "./trang-chu.css";
 
 const ANH_TRONG_SUOT =
@@ -659,6 +661,16 @@ export function TrangChuClient({
           banDoUrl={doanhNghiep.ban_do}
         />
 
+        {/* Khối 5c: Hàng mới về (12/12), sản phẩm nhãn mới nhập, xáo ngẫu nhiên mỗi lần tải trang */}
+        {cauHinh.hang_moi && (
+          <HangMoi
+            cauHinh={cauHinh.hang_moi}
+            ngonNgu={ngonNgu}
+            daTaiAnh={daTaiAnhDuoi}
+            banDoUrl={doanhNghiep.ban_do}
+          />
+        )}
+
         {/* Khối 6: Ô tối "Ghé [logo]" */}
         <section className="o lon toi" id="ghe-vive">
           <div className="hien">
@@ -711,38 +723,11 @@ function HangCombo({
   banDoUrl?: string;
 }) {
   const t = useTranslations("trang-chu.chung");
-  const hangRef = useRef<HTMLDivElement>(null);
-  const [dau, setDau] = useState(true);
-  const [cuoi, setCuoi] = useState(false);
-
-  useEffect(() => {
-    const el = hangRef.current;
-    if (!el) return;
-    const capNhat = () => {
-      setDau(el.scrollLeft <= 4);
-      setCuoi(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
-    };
-    capNhat();
-    el.addEventListener("scroll", capNhat, { passive: true });
-    window.addEventListener("resize", capNhat);
-    return () => {
-      el.removeEventListener("scroll", capNhat);
-      window.removeEventListener("resize", capNhat);
-    };
-  }, []);
-
-  const truot = (huong: 1 | -1) => {
-    const el = hangRef.current;
-    if (!el) return;
-    const the = el.querySelector<HTMLElement>(".the-combo");
-    const buoc = (the?.offsetWidth ?? 320) + 12;
-    el.scrollBy({ left: huong * buoc * 2, behavior: "smooth" });
-  };
-
   const theHienThi = cauHinh.the.filter((the: TheCombo) => {
     const d = dealsMap.get(the.deal_id);
     return d && d.hien_thi && !d.may_rui;
   });
+  const { hangRef, dau, cuoi, truot } = useTruotNgang(".the-combo", theHienThi.length);
 
   return (
     <section className="hang-combo" id="hang-combo" aria-label={cauHinh.tieu_de}>

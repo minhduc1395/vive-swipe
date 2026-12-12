@@ -148,6 +148,22 @@ export const TruotComboSchema = z.object({
   the: z.array(TheComboSchema).min(3),
 });
 
+/**
+ * 12/12: hàng "Hàng mới về" ở trang chủ. Sản phẩm lấy từ bảng san_pham theo nhãn (thuong_hieu),
+ * chỉ hiện sản phẩm đang bán, còn hàng và có ảnh, xáo ngẫu nhiên mỗi lần tải trang (lib/trang-chu/hang-moi.ts).
+ */
+export const HangMoiSchema = z.object({
+  tieu_de: z.string().min(1),
+  tieu_de_en: z.string().optional(),
+  phu_de: z.string().optional(),
+  phu_de_en: z.string().optional(),
+  thuong_hieu: z.array(z.string().min(1)).min(1),
+  so_the: z.number().int().positive().default(6),
+  nut: NutTrangChuSchema,
+});
+
+export type HangMoi = z.infer<typeof HangMoiSchema>;
+
 export const GheViveKhoiSchema = z.object({
   tien_to_tieu_de: z.string().min(1),
   tien_to_tieu_de_en: z.string().optional(),
@@ -161,6 +177,7 @@ export const TrangChuConfigSchema = z.object({
   dai_thong_bao: DaiThongBaoSchema,
   cua_hang: CuaHangKhoiSchema,
   thuong_hieu: ThuongHieuKhoiSchema,
+  hang_moi: HangMoiSchema.optional(),
   luoi_doi: z.array(OTrongLuoiSchema).min(1),
   qua_lopoe: QuaLopoeKhoiSchema,
   truot_combo: TruotComboSchema,
