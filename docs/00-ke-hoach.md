@@ -95,6 +95,7 @@ Chỉ tiêu cụ thể đặt sau 3 ngày chạy đầu, khi đã có số thậ
 | `tasks/`, `handoff/` | Việc và tin nhắn giữa Claude và Antigravity (cách dùng: AGENTS.md) |
 
 ## Nhật ký thay đổi
+- 13/12/2026 (WEB): BOD "Thêm cả 2 món": MIND-QUA-2 áp dụng thêm RUEM White Tone-up Body Cream MIN014 và Deep Clearing Body Scrub MIN011. Migration `20261213030000_mind_qua_2_them_ruem_body`.
 - 13/12/2026 (WEB): BOD "thêm luôn": MIND-QUA-2 (tặng 2 miếng mặt nạ Ruem khi mua lẻ) áp dụng thêm JEEARA Toner MIN012 và Kem chống nắng MIN003. Migration `20261213010000_mind_qua_2_them_jeeara`.
 - 12/12/2026 (WEB, sửa): 4 SP thành phần combo Mind đã được thread đối soát POS-web thêm trước (id = barcode, hiện trên web, có QR sp0156–sp0162). Combo MIND-CB1, MIND-CB3 đổi sang id barcode; xoá 4 dòng id chữ WEB thêm trùng. Migration `20261212200000_combo_mind_dung_ma_barcode`.
 - 12/12/2026 (WEB): BOD chốt thêm 2 combo Mind đợt 2 theo F09-MIND-01: MIND-CB1 (JEEARA Toner MIN012 + Kem chống nắng MIN003, 1.200.000 → 1.100.000) và MIND-CB3 (cặp gội MIN001 + xả MIN002 RUEM 400ml, 620.000 → 600.000), cùng quà 4 miếng mặt nạ Ruem Peptide. Thêm 4 sản phẩm thành phần vào `san_pham` (giá, barcode theo POS 12/12, ẩn khỏi catalog khách). Mã POS trên thẻ Khuyến mãi nhân viên: MIND-CB1/2/3 (OPI tạo đúng mã trên KiotViet), Uniura CB01–CB04. Migration `20261212160000_combo_mind_cb1_cb3_ma_pos`.
