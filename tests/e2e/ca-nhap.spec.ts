@@ -140,6 +140,11 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await page.getByRole("button", { name: "Lấy ra kệ" }).click();
     await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lấy ra kệ" })).toHaveAttribute("aria-pressed", "true");
+    // BOD 12/12: Nhận hàng tạm khoá, vẫn thấy nút nhưng không bấm được
+    const nutNhan = page.getByRole("button", { name: /^Nhận hàng/ });
+    await expect(nutNhan).toBeVisible();
+    await expect(nutNhan).toBeDisabled();
+    await expect(nutNhan).toContainText("sắp có");
     let khoi = await chonVaNhapSo(page, "lopoe amp", /Ampoule/, "2");
     await expect(khoi.locator("[data-ton-hien-tai]")).toHaveText("Quầy: 0 · Kho: 0");
     await expect(khoi.getByText("sp", { exact: true })).toBeVisible();
@@ -179,5 +184,14 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await expect(xemAnh).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\//);
     await expect(xemAnh).toHaveAttribute("target", "_blank");
     await expect(dongTon(page, /Apricot/).locator('[data-o="kho"]')).toHaveText("-1");
+  });
+  test("Nhận hàng tạm khoá: link cũ ?m=nhan không mở khối nhận hàng", async ({ page, context, baseURL }) => {
+    await datKhoang(context, baseURL, "nhan-khoa");
+    await dangNhap(page, "admin@vive.vn");
+    await page.goto("/nhan-vien/ca?m=nhan");
+    await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Nhận hàng/ })).toBeDisabled();
+    await expect(page.getByRole("region", { name: "Nhận hàng" })).toHaveCount(0);
+    await expect(page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm")).toHaveCount(0);
   });
 });
