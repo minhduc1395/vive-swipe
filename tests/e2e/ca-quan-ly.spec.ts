@@ -88,6 +88,41 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
     await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
   });
 
+  test("quản trị: Lịch sử gom đếm cùng người + loại + ngày, bấm mở chi tiết", async ({ page }) => {
+    await dangNhap(page, "admin@vive.vn");
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await page.getByRole("button", { name: "Đếm quầy" }).click();
+    const dem = page.locator('[data-dem-ton="quay"]');
+    const hop = page.getByRole("dialog", { name: "Xác nhận nhập" });
+    for (const [go, ten] of [
+      ["dermal avo", /Avocado/],
+      ["dermal blue", /Blueberry/],
+    ] as const) {
+      await dem.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+      await dem.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill(go);
+      await dem.getByRole("list", { name: "Gợi ý sản phẩm" }).getByRole("button", { name: ten }).first().click();
+      const dong = dem.locator("[data-dem-sp]").filter({ hasText: ten }).first();
+      await dong.getByRole("textbox").fill("3");
+      await dong.getByRole("button", { name: /^Nhập / }).click();
+      await hop.getByRole("button", { name: "Xác nhận lưu" }).click();
+      await expect(dong).toContainText("✓ Đã xác nhận");
+    }
+
+    await page.goto("/nhan-vien/ca/lich-su");
+    await expect(page.getByRole("heading", { name: "Lịch sử" })).toBeVisible();
+    const nhom = page.locator('[data-nhom-lich-su="dem"]');
+    await expect(nhom).toHaveCount(1);
+    await expect(nhom).toContainText("Đếm Quầy");
+    await expect(nhom.locator("[data-so-dong]")).toHaveText("2 sản phẩm");
+    await expect(page.locator('[data-lich-su="dem"]')).toHaveCount(0);
+    const nut = nhom.getByRole("button", { name: /Xem chi tiết/ });
+    await expect(nut).toHaveAttribute("aria-expanded", "false");
+    await nut.click();
+    await expect(nhom.locator('[data-lich-su="dem"]')).toHaveCount(2);
+    await nhom.getByRole("button", { name: /Thu gọn/ }).click();
+    await expect(page.locator('[data-lich-su="dem"]')).toHaveCount(0);
+  });
+
   test("staff: xem Lịch sử 7 ngày, mở xem phiếu chỉ đọc", async ({ page }) => {
     await dangNhap(page, "booth@vive.vn");
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
