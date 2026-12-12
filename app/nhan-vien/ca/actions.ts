@@ -803,7 +803,7 @@ export async function actionLuuNhap(
   phieuId: string,
   goi: GoiNhap,
 ): Promise<KetQuaCa<{ cach: CachLuuNhap }>> {
-  return chay(token, "nhan_vien", async (nv, kho) => {
+  return chay<{ cach: CachLuuNhap }>(token, "nhan_vien", async (nv, kho) => {
     if (typeof phieuId !== "string" || !phieuId || phieuId.length > 64)
       throw new LoiNhap("Mã phiếu không hợp lệ");
     if (!laDoiTuong(goi)) throw new LoiNhap("Dữ liệu nháp không hợp lệ");
