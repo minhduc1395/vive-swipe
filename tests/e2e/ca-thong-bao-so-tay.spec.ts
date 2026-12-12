@@ -38,6 +38,12 @@ async function moTab(page: Page, ten: "Hôm nay" | "Thông báo" | "Tồn hàng"
     await tren.getByRole("link", { name: /^Thông báo/ }).click();
     return;
   }
+  // Hôm nay = trang đầu của Ca làm việc (nút Hôm nay ở thanh dưới nằm dưới biểu tượng dev của Next)
+  if (ten === "Hôm nay") {
+    await tren.getByRole("link", { name: "Ca làm việc" }).click();
+    await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
+    return;
+  }
   const caDesktop = page.getByRole("navigation", { name: "Điều hướng Ca làm việc" });
   const caDuoi = page.getByRole("navigation", { name: "Thanh dưới Ca làm việc" });
   if (!(await caDesktop.isVisible()) && !(await caDuoi.isVisible())) {
