@@ -341,7 +341,7 @@ deals:
     ten: "Sữa rửa mặt LOPOE: mua 2 tính tiền 1"
     ten_en: "LOPOE Cleansing Foam: buy 2, pay for 1"
     loai: combo
-    ma_pos: LP-SRM-2T1   # cột "Mã POS" phiếu F09 đợt 2 v3 (11/12/2026)
+    ma_pos: CB_LOPOE_L1   # mã combo thật trên KiotViet (OPI xuất POS 12/12, doc OPI-ma-POS-khuyen-mai-dot2)
     trang_thai: DA_DUYET
     may_rui: false
     hien_thi: true
@@ -357,7 +357,7 @@ deals:
     ten: "Tinh chất LOPOE Ampoule: mua 2 tính tiền 1"
     ten_en: "LOPOE Ampoule: buy 2, pay for 1"
     loai: combo
-    ma_pos: LP-AMP-2T1   # cột "Mã POS" phiếu F09 đợt 2 v3 (11/12/2026)
+    ma_pos: CB_LOPOE_L2   # mã combo thật trên KiotViet (OPI xuất POS 12/12, doc OPI-ma-POS-khuyen-mai-dot2)
     trang_thai: DA_DUYET
     may_rui: false
     hien_thi: true
@@ -373,7 +373,7 @@ deals:
     ten: "Kem dưỡng LOPOE: mua 2 tính tiền 1"
     ten_en: "LOPOE Moisture Cream: buy 2, pay for 1"
     loai: combo
-    ma_pos: LP-KEM-2T1   # cột "Mã POS" phiếu F09 đợt 2 v3 (11/12/2026)
+    ma_pos: CB_LOPOE_L3   # mã combo thật trên KiotViet (OPI xuất POS 12/12, doc OPI-ma-POS-khuyen-mai-dot2)
     trang_thai: DA_DUYET
     may_rui: false
     hien_thi: true
@@ -442,7 +442,6 @@ deals:
     ten: "Combo RUEM: Nước cân bằng + Kem chống nắng"
     ten_en: "RUEM Combo: Hydrating Toner + Tone-up UV Sunscreen"
     loai: combo
-    ma_pos: MIND-CB2   # cột "Mã POS" phiếu F09 đợt 2 v3 (11/12/2026)
     trang_thai: DA_DUYET
     may_rui: false
     hien_thi: true

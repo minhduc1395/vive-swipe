@@ -19,7 +19,7 @@ async function giaLapSupabase(page: Page, giaSrm: number) {
         body: JSON.stringify(
           MOCK_DEALS_SUPABASE.map((d) =>
             d.id === "LP-SRM-2T1"
-              ? { ...d, du_lieu: { ...d.du_lieu, gia_combo: giaSrm, ma_pos: "LP-SRM-2T1" } }
+              ? { ...d, du_lieu: { ...d.du_lieu, gia_combo: giaSrm, ma_pos: "CB_LOPOE_L1" } }
               : d,
           ),
         ),
@@ -52,9 +52,10 @@ test.describe("Nhân viên · tab Khuyến mãi", () => {
     const srm = page.locator('[data-the-km="LP-SRM-2T1"]');
     // Thẻ đóng: tên + tóm tắt + mã POS, chưa có chi tiết
     await expect(srm.locator("[data-tom-tat-km]")).toHaveText("249.000đ / 2 sp");
-    await expect(srm.locator("[data-ma-pos]")).toHaveText("LP-SRM-2T1");
+    await expect(srm.locator("[data-ma-pos]")).toHaveText("CB_LOPOE_L1");
     await expect(srm.locator("[data-chi-tiet-km]")).toHaveCount(0);
-    await expect(page.locator('[data-the-km="LP-AMP-2T1"] [data-ma-pos]')).toHaveText("LP-AMP-2T1");
+    await expect(page.locator('[data-the-km="LP-AMP-2T1"] [data-ma-pos]')).toHaveText("CB_LOPOE_L2");
+    await expect(page.locator('[data-the-km="MIND-CB2"] [data-ma-pos]')).toHaveCount(0); // combo RUEM chưa có trên POS
     await expect(page.locator('[data-the-km="HAN-TIELA-600"] [data-ma-pos]')).toHaveCount(0);
     await expect(page.locator('[data-the-km="LOPOE-25"]')).toHaveCount(0); // đợt 1 đã hết
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

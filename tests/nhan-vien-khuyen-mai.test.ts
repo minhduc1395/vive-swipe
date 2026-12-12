@@ -73,7 +73,7 @@ describe("Tab Khuyến mãi (BOD 12/12)", () => {
       "Câu hook",
     );
     expect(the(nhom, "HAN-TIELA-600")?.dong.maPos).toBe("");
-    expect(the(nhom, "LP-SRM-2T1")?.dong.maPos).toBe("LP-SRM-2T1"); // phiếu F09 đợt 2
+    expect(the(nhom, "LP-SRM-2T1")?.dong.maPos).toBe("CB_LOPOE_L1"); // mã combo thật trên KiotViet
     // Bản đã nắm cũ (chưa có maPos) không bị báo đổi ở deal chưa có mã POS
     const khongMa = nhomKhuyenMai(
       DEALS.map((x) => ({ ...x, ma_pos: undefined })),
