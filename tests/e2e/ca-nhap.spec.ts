@@ -1,5 +1,6 @@
 import { test, expect, datDaKhaoSat } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
+import { SAN_PHAM } from "@/lib/data";
 
 /**
  * WEB-023 J3 (#194) + #207 · Nhập hàng trong màn Tồn hàng (kho tạm):
@@ -197,5 +198,41 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await expect(page.getByRole("button", { name: /^Nhận hàng/ })).toBeDisabled();
     await expect(page.getByRole("region", { name: "Nhận hàng" })).toHaveCount(0);
     await expect(page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm")).toHaveCount(0);
+  });
+
+  test("BOD 12/12: sản phẩm chỉ có trên bảng san_pham (RUEM) hiện ở gợi ý Đếm quầy và Lấy ra kệ", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const RUEM = {
+      ...SAN_PHAM[0],
+      id: "RUEM-TONER-110",
+      barcode: "8809000000110",
+      ten_hien_thi: "Nước cân bằng RUEM Vital Hydrating Toner",
+      thuong_hieu: "RUEM",
+    };
+    await page.route(
+      (url) => url.pathname.includes("/rest/v1/san_pham"),
+      (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([...SAN_PHAM, RUEM]) }),
+    );
+    await datKhoang(context, baseURL, "ruem");
+    await dangNhap(page, "admin@vive.vn");
+    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
+    const dem = page.locator('[data-dem-ton="quay"]');
+    await dem.getByRole("button", { name: "+ Thêm sản phẩm" }).click();
+    await dem.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("ruem");
+    await expect(dem.getByRole("list", { name: "Gợi ý sản phẩm" })).toContainText("Nước cân bằng RUEM Vital Hydrating Toner");
+    await dem.getByRole("list", { name: "Gợi ý sản phẩm" }).getByRole("button", { name: /RUEM/ }).click();
+    await expect(dem.locator('[data-dem-sp="RUEM-TONER-110"]')).toContainText("Nước cân bằng RUEM");
+
+    await page.getByRole("button", { name: "Lấy ra kệ" }).click();
+    await page.getByLabel("Gõ tên thương hiệu hoặc sản phẩm").fill("ruem");
+    await expect(page.getByRole("list", { name: "Gợi ý sản phẩm" })).toContainText("Nước cân bằng RUEM");
+    // Tìm trong bảng tồn cũng ra mã RUEM (0 · Chưa đếm)
+    await page.getByRole("searchbox", { name: "Tìm mã" }).fill("ruem");
+    await expect(page.getByRole("list", { name: "Tồn từng mã" })).toContainText("Nước cân bằng RUEM");
   });
 });

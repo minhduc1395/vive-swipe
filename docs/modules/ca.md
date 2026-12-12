@@ -133,3 +133,8 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - `NhapHang.tsx` (Lấy ra kệ, Nhận hàng, Hàng lỗi, đếm theo phiếu): mỗi dòng "Đã nhập" hiện "số · giờ · Tên người nhập" (`[data-nguoi-nhap]`).
 - Tên lấy qua `actionTenNguoi(token, ids)` (tối đa 200 id; id lạ → "Nhân viên"). Không đổi `actionDongHomNay`.
 - 2026-12-12 #238: `docThongBaoKho` chỉ đọc cột thật của `nhan_vien` (`id,la_tai_khoan_thu`; bảng không có `email`, `dang_hoat_dong`), lỗi truy vấn ghi `console.error`; test `tests/ca-thong-bao-dem-doc.test.ts`.
+
+## Sản phẩm từ bảng san_pham (BOD 12/12, RUEM)
+- Lỗi: gợi ý Đếm quầy / Lấy ra kệ / Hàng lỗi và bảng Tồn hàng chỉ dùng `lib/data/products.json` (tĩnh), không có RUEM, JEEARA… vốn chỉ có trên bảng `san_pham`.
+- Sửa: `app/nhan-vien/ca/san-pham-ca.ts` (`useSanPhamCa`) tải `san_pham` 1 lần (qua `taiSanPhamTuSupabase`), gộp với bản tĩnh (`gopSanPhamCa`, dòng DB đè). Dùng ở `DemTon`, `XemDem`, `NhapHang`, `TonHang`.
+- Còn dùng bản tĩnh (phía server): tên ở Lịch sử, tìm / cấu hình / đối chiếu POS ở Quản lý, `actionTimSanPhamCa`, kiểm mã của kho tạm (dev).
