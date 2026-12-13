@@ -758,13 +758,13 @@
 }
 
 .tc-v3 .the-combo .hinh-the {
-  margin-top: auto;
-  padding-top: 18px;
+  flex: 1 0 auto;
+  padding: 14px 0 6px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 12px;
-  min-height: 170px;
+  gap: 8px;
+  min-height: 224px;
 }
 
 /* Lớp bọc ảnh: máy tính không tạo hộp (ảnh vẫn là con trực tiếp về bố cục); điện thoại dùng để ảnh co theo chỗ còn lại */
@@ -773,29 +773,41 @@
 }
 
 .tc-v3 .the-combo .hinh-the img {
-  height: 168px;
+  height: clamp(210px, 18.5vw, 244px);
   width: auto;
   max-inline-size: none;
   filter: drop-shadow(0 16px 20px rgba(43, 43, 42, 0.18));
 }
 
 .tc-v3 .the-combo .hinh-the img.nho {
-  height: 124px;
+  height: clamp(210px, 18vw, 224px);
 }
 
 .tc-v3 .the-combo .hinh-the img.rong,
 .tc-v3 .the-combo .hinh-the img[src*="medicube"] {
-  height: 176px;
-  width: 176px;
+  height: clamp(216px, 19vw, 252px);
+  width: clamp(216px, 19vw, 252px);
   object-fit: contain;
-  margin: 0 -18px;
+  margin: 0 -26px;
 }
 
 .tc-v3 .the-combo .hinh-the img.kho {
-  height: 176px;
-  width: 176px;
+  height: clamp(208px, 18.5vw, 248px);
+  width: clamp(208px, 18.5vw, 248px);
   object-fit: contain;
-  margin: 0 -22px;
+  margin: 0 -44px;
+}
+
+.tc-v3 .the-combo .hinh-the img.kho:only-child {
+  height: clamp(232px, 21vw, 286px);
+  width: clamp(232px, 21vw, 286px);
+  margin: 0 -16px;
+}
+
+.tc-v3 .the-combo .hinh-the:has(img:nth-child(3)) img.kho {
+  height: clamp(190px, 16.5vw, 224px);
+  width: clamp(190px, 16.5vw, 224px);
+  margin: 0 -52px;
 }
 
 .tc-v3 .the-combo .so-the {

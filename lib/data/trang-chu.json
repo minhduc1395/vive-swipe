@@ -247,6 +247,10 @@
       "deal_id": "MIND-CB1",
       "thuong_hieu": "JEEARA",
       "nhan_thuong_hieu": "JEEARA",
+      "san_pham": [
+        "8809254249782",
+        "8809254381345"
+      ],
       "nut": [
         {
           "chu": "Xem deal",
@@ -419,7 +423,10 @@
         "nhan": "JEEARA",
         "ten": "Nước cân bằng + Kem chống nắng",
         "ten_en": "Toner + Sunscreen",
-        "so_lon": "+4"
+        "san_pham": [
+          "8809254249782",
+          "8809254381345"
+        ]
       },
       {
         "deal_id": "MIND-CB3",

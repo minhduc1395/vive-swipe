@@ -7,6 +7,7 @@ import { ngayNgan } from "@/lib/ca/lich-truc";
 import { TEN_CHE_DO_DEM, TEN_CHIEU, TEN_LOAI_LOI } from "@/lib/ca/nhap-hang";
 import { LOAI_LICH_SU, TEN_LOAI_LICH_SU, type LoaiLichSu, type MucLichSu } from "@/lib/ca/quan-ly/tinh";
 import { gomLichSu, type NhomLichSu } from "@/lib/ca/quan-ly/gom-lich-su";
+import { LOP_MAU, TEN_MAU, THU_TU_MAU, mauLichSu } from "@/lib/ca/quan-ly/mau-lich-su";
 import type { CheDoDem, ChieuXuatNhap, LoaiHangLoi, LoaiPhieu } from "@/lib/ca/types";
 import { ChipThu } from "../HomNay";
 import { actionLichSu, type LichSu, type LocLichSu } from "./actions";
@@ -31,11 +32,15 @@ function DongLichSu({
   m,
   ls,
   onMoPhieu,
+  trongNhom = false,
 }: {
   m: MucLichSu;
   ls: LichSu;
   onMoPhieu: (id: string) => void;
+  /** Dòng con trong nhóm đã mở: nền trắng để tách khỏi nền nhóm. */
+  trongNhom?: boolean;
 }) {
+  const mau = mauLichSu(m);
   const [moNhatKy, setMoNhatKy] = useState(false);
   const gach = m.biThay || m.daHuy;
   const noiDung = (
@@ -54,7 +59,10 @@ function DongLichSu({
     <li
       data-lich-su={m.loai}
       data-bi-thay={gach ? "1" : undefined}
-      className="rounded-[14px] border border-vien p-3 flex flex-col gap-1 text-[14px]"
+      data-mau={mau}
+      className={`rounded-[14px] border border-vien border-l-[6px] ${LOP_MAU[mau].vien} ${
+        trongNhom ? "bg-trang" : LOP_MAU[mau].nen
+      } p-3 flex flex-col gap-1 text-[14px]`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xam tabular-nums">{gioPhutVN(m.luc)}</span>
@@ -113,12 +121,18 @@ function DongNhom({
         ? `${soDong} dòng · ${nhom.soSanPham} sản phẩm`
         : `${soDong} dòng`;
   return (
-    <li data-nhom-lich-su={m0.loai} className="rounded-[14px] border border-vien flex flex-col text-[14px]">
+    <li
+      data-nhom-lich-su={m0.loai}
+      data-mau={mauLichSu(m0)}
+      className={`rounded-[14px] border border-vien border-l-[6px] ${LOP_MAU[mauLichSu(m0)].vien} ${
+        LOP_MAU[mauLichSu(m0)].nen
+      } flex flex-col text-[14px]`}
+    >
       <button
         type="button"
         aria-expanded={mo}
         onClick={() => setMo((x) => !x)}
-        className="min-h-[44px] w-full p-3 flex flex-col gap-1 text-left rounded-[14px] hover:bg-kem"
+        className="min-h-[44px] w-full p-3 flex flex-col gap-1 text-left rounded-[14px]"
       >
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-xam tabular-nums">{gioDau === gioCuoi ? gioDau : `${gioDau}–${gioCuoi}`}</span>
@@ -136,11 +150,28 @@ function DongNhom({
       {mo && (
         <ul aria-label={`Chi tiết ${kieuMuc(m0)}`} className="m-0 px-3 pb-3 list-none flex flex-col gap-2">
           {nhom.muc.map((m) => (
-            <DongLichSu key={`${m.bang}-${m.id}`} m={m} ls={ls} onMoPhieu={onMoPhieu} />
+            <DongLichSu key={`${m.bang}-${m.id}`} m={m} ls={ls} onMoPhieu={onMoPhieu} trongNhom />
           ))}
         </ul>
       )}
     </li>
+  );
+}
+
+/** Chú thích màu: chỉ các loại có trong danh sách đang xem. */
+function ChuThichMau({ muc }: { muc: readonly MucLichSu[] }) {
+  const coMat = new Set(muc.map(mauLichSu));
+  const ds = THU_TU_MAU.filter((x) => coMat.has(x));
+  if (ds.length === 0) return null;
+  return (
+    <ul aria-label="Chú thích màu" className="m-0 px-1 p-0 list-none flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-xam">
+      {ds.map((x) => (
+        <li key={x} className="flex items-center gap-1.5">
+          <span aria-hidden className={`inline-block w-3 h-3 rounded-full ${LOP_MAU[x].cham}`} />
+          {TEN_MAU[x]}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -255,6 +286,8 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
       <BaoLoi loi={loi} />
 
       {phieuMo && <XemPhieu id={phieuMo} laQuanTri={ls.laQuanTri} onDong={() => setPhieuMo(null)} />}
+
+      {ngay.length > 0 && <ChuThichMau muc={ls.muc} />}
 
       {ngay.length === 0 ? (
         <p className="m-0 px-1 text-[15px] text-xam">Không có gì trong khoảng này.</p>
