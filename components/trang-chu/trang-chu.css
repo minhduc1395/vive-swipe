@@ -647,8 +647,8 @@
 .tc-v3 .bang {
   display: flex;
   width: max-content;
-  /* 10 giây mỗi thẻ: chậm đều, không phụ thuộc số thẻ */
-  animation: tc-chay calc(var(--so-the, 7) * 10s) linear infinite;
+  /* Chạy đều, không phụ thuộc số thẻ. 13/12 (BOD): nhanh hơn 20% so với 10 giây mỗi thẻ lúc đầu */
+  animation: tc-chay calc(var(--so-the, 7) * var(--giay-moi-the, 8.333s)) linear infinite;
   will-change: transform;
 }
 
@@ -669,11 +669,35 @@
   }
 }
 
+/* Kéo tay (DongChay.tsx): ấn giữ thì dòng đó đứng yên, kéo ngang thì băng đi theo tay, thả ra chạy tiếp.
+   Vuốt dọc vẫn cuộn trang (pan-y); không bôi đen chữ, không hiện bảng xem trước link khi ấn giữ trên iPhone. */
+@media (prefers-reduced-motion: no-preference) {
+  .tc-v3 .dong-chay {
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .tc-v3 .dong-chay .the-combo {
+    -webkit-touch-callout: none;
+  }
+
+  .tc-v3 .dong-chay .the-combo img {
+    -webkit-user-drag: none;
+  }
+}
+
+.tc-v3 .dong-chay[data-giu] .bang {
+  animation-play-state: paused;
+}
+
 /* Bàn phím: Tab vào một thẻ thì dòng đứng yên và cuộn được tới thẻ đang chọn */
 .tc-v3 .dong-chay:has(a:focus-visible) {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  touch-action: auto;
 }
 
 .tc-v3 .dong-chay:has(a:focus-visible) .bang {
@@ -741,6 +765,11 @@
   justify-content: center;
   gap: 12px;
   min-height: 170px;
+}
+
+/* Lớp bọc ảnh: máy tính không tạo hộp (ảnh vẫn là con trực tiếp về bố cục); điện thoại dùng để ảnh co theo chỗ còn lại */
+.tc-v3 .the-combo .hinh-trong {
+  display: contents;
 }
 
 .tc-v3 .the-combo .hinh-the img {
@@ -966,6 +995,106 @@
 
   .tc-v3 .lg.chu {
     font-size: 22px;
+  }
+}
+
+/* Điện thoại (< 768px, cùng mốc với thanh tab dưới): thẻ combo gọn lại để thấy trọn cả 2 dòng (BOD 13/12, iPhone 15 Pro).
+   Màn 393×659 (Safari còn thanh công cụ) trừ thanh trên 52px và thanh tab 64px còn 543px; 2 dòng 248px + khe 12px = 508px.
+   Thẻ cao cố định, chữ giữ nguyên dòng, phần ảnh (.hinh-the) nhận chỗ còn lại và ảnh co theo (.hinh-trong phủ kín phần ảnh). */
+@media (max-width: 767.98px) {
+  .tc-v3 .bang {
+    /* thẻ hẹp hơn nên mỗi thẻ đi qua nhanh hơn: vẫn khoảng 37px/giây, nhanh hơn 20% so với trước */
+    --giay-moi-the: 6s;
+  }
+
+  .tc-v3 .hang-combo .the-combo {
+    width: clamp(196px, 54vw, 232px);
+    height: 248px;
+    min-height: 0;
+    border-radius: 18px;
+    padding: 14px 16px 12px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .nhan {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .tc-v3 .hang-combo .the-combo .ten {
+    margin-top: 4px;
+    font-size: 16px;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .tc-v3 .hang-combo .the-combo .gia {
+    margin-top: 4px;
+    font-size: 26px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .qua {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-top: 6px;
+    padding-top: 0;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-trong {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img {
+    flex: none;
+    height: 100%;
+    max-height: 96px;
+    width: auto;
+    margin: 0;
+    filter: drop-shadow(0 10px 12px rgba(43, 43, 42, 0.16));
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.nho {
+    max-height: 72px;
+  }
+
+  /* ảnh vuông đã chuẩn hoá (có viền trống quanh sản phẩm): chồng lề nhẹ cho 2 món đứng sát nhau */
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.kho,
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.rong,
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img[src*="medicube"] {
+    max-height: 100px;
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 0 -8px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .so-the {
+    font-size: 48px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .xem {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.2;
   }
 }
 

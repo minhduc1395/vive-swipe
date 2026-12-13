@@ -762,24 +762,26 @@ function HangCombo({
                 {gia && <span className="gia">{gia}</span>}
                 {qua && <span className="qua">{qua}</span>}
                 <span className="hinh-the" aria-hidden="true">
-                  {th.san_pham ? (
-                    [...(th.anh_bo ?? []), ...th.san_pham.map((ma) => anhKhoMediaTheoMa(ma)).filter((u): u is string => Boolean(u))].map((a, i) => (
-                      <img key={`${a}-${i}`} src={daTaiAnh ? a : ANH_TRONG_SUOT} alt="" width={1000} height={1000} loading="lazy" decoding="async" className="kho" />
-                    ))
-                  ) : th.anh_bo ? (
-                    th.anh_bo.map((a, i) => (
-                      <img
-                        key={`${a}-${i}`}
-                        src={daTaiAnh ? a : ANH_TRONG_SUOT}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className={a.includes("ampoule") ? "nho" : a.includes("medicube") ? "rong" : undefined}
-                      />
-                    ))
-                  ) : th.so_lon ? (
-                    <span className="so-the">{th.so_lon}</span>
-                  ) : null}
+                  <span className="hinh-trong">
+                    {th.san_pham ? (
+                      [...(th.anh_bo ?? []), ...th.san_pham.map((ma) => anhKhoMediaTheoMa(ma)).filter((u): u is string => Boolean(u))].map((a, i) => (
+                        <img key={`${a}-${i}`} src={daTaiAnh ? a : ANH_TRONG_SUOT} alt="" width={1000} height={1000} loading="lazy" decoding="async" className="kho" />
+                      ))
+                    ) : th.anh_bo ? (
+                      th.anh_bo.map((a, i) => (
+                        <img
+                          key={`${a}-${i}`}
+                          src={daTaiAnh ? a : ANH_TRONG_SUOT}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className={a.includes("ampoule") ? "nho" : a.includes("medicube") ? "rong" : undefined}
+                        />
+                      ))
+                    ) : th.so_lon ? (
+                      <span className="so-the">{th.so_lon}</span>
+                    ) : null}
+                  </span>
                 </span>
                 <span className="xem">{t(nutThe.loai === "deal" ? "xemDeal" : "xemSanPham")}</span>
               </Link>
