@@ -53,7 +53,7 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     await expectCham(page).toHaveURL(/^http:\/\/[^/]+\/$/);
 
     await expect(page.getByRole("heading", { name: /VIVE/i, level: 1 })).toBeVisible();
-    await expect(page.getByText("K-Beauty Experience").first()).toBeVisible();
+    await expect(page.getByText("K | Beauty Experience").first()).toBeVisible();
     await expect(page.locator(".tc-v3 .dai")).toBeVisible();
 
     for (const selector of [
