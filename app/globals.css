@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Giao diện mùa lễ: chỉ có hiệu lực khi <html data-mua="…"> (bật/tắt ở lib/mua-le.ts) */
+@import "../components/mua-le/mua-le.css";
+@import "../components/mua-le/mua-le-khach.css";
 
 @theme {
   /* W064 (CĐT 21/11): mọi trang theo màu chủ đạo của landing trang chủ = nền trắng + bảng màu nội thất Option 2
