@@ -34,6 +34,8 @@ export function themEmailDev(email: Omit<EmailDaGui, "id" | "taoLuc">): EmailDaG
     taoLuc: new Date().toISOString(),
   };
   kho.unshift(banGhi);
+  // Không để bộ nhớ phình: chỉ giữ 100 thư mới nhất
+  if (kho.length > 100) kho.length = 100;
   return banGhi;
 }
 

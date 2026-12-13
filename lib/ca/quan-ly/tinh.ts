@@ -31,6 +31,14 @@ export function khoangMacDinh(homNay: string, so = 7): { tu: string; den: string
   return { tu: congNgay(homNay, -(so - 1)), den: homNay };
 }
 
+/**
+ * Nhân viên (không phải quản trị) có được xem phiếu / dòng của ngày `ngay` không: chỉ
+ * `SO_NGAY_LICH_SU_STAFF` ngày gần nhất tính tới `homNay` (cùng luật màn Lịch sử).
+ */
+export function trongHanXemStaff(ngay: string, homNay: string): boolean {
+  return typeof ngay === "string" && ngay >= khoangMacDinh(homNay, SO_NGAY_LICH_SU_STAFF).tu;
+}
+
 /** Các ngày từ `tu` tới `den` (gồm 2 đầu). */
 export function cacNgay(tu: string, den: string): string[] {
   const kq: string[] = [];

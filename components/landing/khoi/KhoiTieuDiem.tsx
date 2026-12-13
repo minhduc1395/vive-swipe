@@ -2,7 +2,7 @@ import { lopNut } from "@/components/ui/Nut";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { KhoiTieuDiem as KhoiTieuDiemType } from "@/lib/chien-dich/types";
-import { timDealTheoId, timSanPhamTheoId } from "@/lib/data";
+import { timDealTheoId, timSanPhamTheoId } from "@/lib/data/cong-khai";
 import { dinhDangGia } from "@/lib/dinh-dang";
 import { chuTheoNgonNgu } from "@/lib/trang-chu/ngon-ngu";
 

@@ -19,6 +19,7 @@ import {
   gopLichSu,
   khacBiet,
   khoangMacDinh,
+  trongHanXemStaff,
   type LoaiLichSu,
   type MucLichSu,
   type ThayDoiCot,
@@ -144,9 +145,9 @@ export async function actionChiTietPhieu(
     const idThu = new Set(dsNv.filter((x) => x.la_tai_khoan_thu).map((x) => x.id));
     const laThu = laPhieuThu(p, idThu);
     if (!laQuanTri) {
-      const tu = khoangMacDinh(ngayVN(), SO_NGAY_LICH_SU_STAFF).tu;
       const thayThu = thayDuLieuThu({ id: nv.id, laQuanTri, laThu: idThu.has(nv.id) });
-      if (p.ngay < tu || (laThu && !thayThu)) return loiCa("khong_tim_thay", "Không tìm thấy phiếu");
+      if (!trongHanXemStaff(p.ngay, ngayVN()) || (laThu && !thayThu))
+        return loiCa("khong_tim_thay", "Không tìm thấy phiếu");
     }
     const ct = await chiTietPhieu(kho, ql, p, laQuanTri);
     const ten: Record<string, string> = {};

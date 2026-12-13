@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { NutQuayLai } from "@/components/NutQuayLai";
 import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
-import { DOANH_NGHIEP } from "@/lib/data";
+import { DOANH_NGHIEP } from "@/lib/data/cong-khai";
 
 function layDiaDiemBooth(ngonNgu: string): string {
   return ngonNgu === "en" && DOANH_NGHIEP.dia_chi_booth_en

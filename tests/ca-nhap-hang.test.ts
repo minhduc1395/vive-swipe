@@ -230,14 +230,22 @@ describe("WEB-023 J3 · sửa lỗi QA J1 + action nhập hàng", () => {
   });
 
   it("actionTaoPhieu thay_cho: phiếu cũ của người khác bị từ chối; quản trị được", async () => {
-    await moCaXongTam();
-    const cu = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" }));
-    expect(await A.actionTaoPhieu(NV_B, { loai: "giao_ca", thay_cho: cu.id })).toMatchObject({
+    // Bảo mật 13/12: chỉ thay phiếu đã hoàn tất (không thay phiếu nháp), mỗi phiếu 1 phiếu thay còn hiệu lực
+    const cu = await moCaXongTam();
+    expect(await A.actionTaoPhieu(NV_B, { loai: "mo_ca", thay_cho: cu.id })).toMatchObject({
       ok: false,
       ma: "khong_quyen",
     });
-    expect(chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca", thay_cho: cu.id })).thay_cho).toBe(cu.id);
-    expect(chacChan(await A.actionTaoPhieu(QT, { loai: "giao_ca", thay_cho: cu.id })).thay_cho).toBe(cu.id);
+    const thay = chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca", thay_cho: cu.id }));
+    expect(thay.thay_cho).toBe(cu.id);
+    expect(await A.actionTaoPhieu(QT, { loai: "mo_ca", thay_cho: cu.id })).toMatchObject({
+      ok: false,
+      ma: "khong_quyen",
+      loi: "Phiếu này đã có phiếu thay",
+    });
+    // Phiếu thay bị huỷ thì phiếu cũ còn hiệu lực: quản trị lập phiếu thay được
+    chacChan(await A.actionHuyPhieuNhap(NV_A, thay.id));
+    expect(chacChan(await A.actionTaoPhieu(QT, { loai: "mo_ca", thay_cho: cu.id })).thay_cho).toBe(cu.id);
   });
 
   it("kiểm kê chỉ quản trị; đếm 0 hợp lệ; dòng gắn phiếu", async () => {

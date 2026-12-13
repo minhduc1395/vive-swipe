@@ -124,8 +124,9 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
     await expect(page.getByText(/Sữa rửa mặt.*× 1/)).toBeVisible();
     await expect(page.getByText("249.000đ")).toBeVisible();
     await expect(page.locator("main").getByText(/LL2 Union Square/i)).toBeVisible();
-    // Trang mã ai cũng mở được nên email được che bớt
-    await expect(page.getByText("d•••@vive.vn")).toBeVisible();
+    // Trang mã ai cũng mở được nên không hiện địa chỉ email (kể cả dạng che bớt), chỉ báo đã gửi
+    await expect(page.getByText("Đã gửi xác nhận tới email của bạn")).toBeVisible();
+    await expect(page.getByText("@vive.vn")).toHaveCount(0);
 
     // Hai nút Lưu ảnh và Thêm vào lịch
     await expect(page.getByRole("button", { name: "Lưu ảnh màn hình" })).toBeVisible();

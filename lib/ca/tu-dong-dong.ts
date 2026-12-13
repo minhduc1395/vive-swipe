@@ -9,6 +9,7 @@
 import { tongDoanhThuCa } from "./tinh";
 import type { CaLichTruc, CaPhieu, CaTien } from "./types";
 import type { SuaPhieu } from "./kho-ca";
+import { phieuCungTheGioi } from "./tai-khoan-thu";
 
 export const GIO_DONG_QUAY = "21:00";
 export const GIO_NHAC_DONG_CA = "21:15";
@@ -89,6 +90,24 @@ export function keHoachTuDong(
     }
   }
   return kq;
+}
+
+/**
+ * Kế hoạch tự đóng tính riêng từng "thế giới" (bảo mật 13/12): phiếu thật và phiếu của tài khoản
+ * thử không dùng chung người nhận mặc định. Lịch trực chỉ có nhân viên thật nên thế giới thử không
+ * dùng lịch (người nhận mặc định = người lập kết ca thử, rồi chính người giao).
+ */
+export function keHoachTuDongTheoTheGioi(
+  phieu: readonly CaPhieu[],
+  lich: readonly CaLichTruc[],
+  idThu: ReadonlySet<string>,
+  bayGio: Date | string | number = Date.now(),
+): ViecDong[] {
+  const lichThat = lich.filter((l) => !idThu.has(l.nhan_vien_id));
+  return [
+    ...keHoachTuDong(phieuCungTheGioi(phieu, false, idThu), lichThat, bayGio),
+    ...keHoachTuDong(phieuCungTheGioi(phieu, true, idThu), [], bayGio),
+  ];
 }
 
 const TEN_LOAI: Record<CaPhieu["loai"], string> = { mo_ca: "Mở ca", giao_ca: "Giao ca", ket_ca: "Kết ca" };

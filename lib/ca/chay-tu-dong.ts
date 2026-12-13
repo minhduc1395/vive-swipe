@@ -5,7 +5,8 @@
 import type { KhoCa } from "./kho-ca";
 import { ngayVN } from "./tinh";
 import { congNgay, ngayNgan } from "./lich-truc";
-import { canNhac, keHoachTuDong, trongKhungNhac } from "./tu-dong-dong";
+import { canNhac, keHoachTuDong, keHoachTuDongTheoTheGioi, trongKhungNhac } from "./tu-dong-dong";
+import { phieuCungTheGioi } from "./tai-khoan-thu";
 import { guiEmailNhacDongCa } from "@/lib/email/nhac-dong-ca";
 
 /** Đóng mọi phiếu hôm qua / hôm nay đã quá 22:00 mà còn nháp hoặc chờ nhận. Trả số phiếu đã đóng. */
@@ -17,8 +18,13 @@ export async function dongPhieuQuaHan(kho: KhoCa, bayGio: Date = new Date()): Pr
     kho.layPhieuTheoNgay(ngay),
     kho.layLichTruc(homQua, ngay),
   ]);
+  const phieu = [...a, ...b];
+  // Không có phiếu nào cần đóng (trường hợp thường gặp khi mở app): khỏi đọc thêm danh sách nhân viên
+  if (keHoachTuDong(phieu, lich, bayGio).length === 0) return 0;
+  // Bảo mật 13/12: thế giới thật và thử tính riêng (người nhận mặc định không lẫn sang thế giới kia)
+  const idThu = new Set((await kho.layNhanVien()).filter((n) => n.la_tai_khoan_thu).map((n) => n.id));
   let so = 0;
-  for (const v of keHoachTuDong([...a, ...b], lich, bayGio)) {
+  for (const v of keHoachTuDongTheoTheGioi(phieu, lich, idThu, bayGio)) {
     try {
       if (await kho.capNhatPhieu(v.id, v.sua, v.khiTrangThai)) so += 1;
     } catch (e) {
@@ -42,13 +48,15 @@ export async function guiNhacDongCa(
 ): Promise<{ gui: number; loi: number }> {
   const ngay = ngayVN(bayGio);
   if (!trongKhungNhac(ngay, bayGio)) return { gui: 0, loi: 0 };
-  const [phieu, lich, nhanVien] = await Promise.all([
+  const [tatCaPhieu, lich, nhanVien] = await Promise.all([
     kho.layPhieuTheoNgay(ngay),
     kho.layLichTruc(ngay, ngay),
     kho.layNhanVien(),
   ]);
-  const tien = await kho.layTienNhieuPhieu(phieu.filter((p) => p.loai === "ket_ca").map((p) => p.id));
   const thu = new Set(nhanVien.filter((n) => n.la_tai_khoan_thu).map((n) => n.id));
+  // Bảo mật 13/12: chỉ nhắc theo phiếu thế giới thật (phiếu của tài khoản thử không làm lệch việc nhắc)
+  const phieu = phieuCungTheGioi(tatCaPhieu, false, thu);
+  const tien = await kho.layTienNhieuPhieu(phieu.filter((p) => p.loai === "ket_ca").map((p) => p.id));
   const ten = Object.fromEntries(nhanVien.map((n) => [n.id, n.ten]));
   const daNhac = (globalThis.__VIVE_CA_DA_NHAC__ ??= new Set());
   const can = [...canNhac(ngay, phieu, tien, lich, (id) => thu.has(id))].filter(

@@ -23,10 +23,20 @@ const g = globalThis as unknown as {
 async function tenKhoangTam(): Promise<string> {
   try {
     const c = await cookies();
-    return c.get("vive_ca_dev_khoang")?.value || "mac_dinh";
+    // Cùng luật `docDev` (actions.ts): tên khoang chỉ gồm chữ, số, _ , - (tối đa 80 ký tự)
+    const ten = c.get("vive_ca_dev_khoang")?.value;
+    return ten && /^[A-Za-z0-9_,-]{1,80}$/.test(ten) ? ten : "mac_dinh";
   } catch {
     return "mac_dinh";
   }
+}
+
+/**
+ * Bảo mật 13/12: ghi vào kho tạm chỉ khi được phép (máy dev/e2e). Production thiếu khoá
+ * service role thì báo lỗi như `layKhoCa`, không lặng lẽ ghi vào bộ nhớ.
+ */
+function khoTamDuocGhi(): void {
+  if (!choPhepKhoTam()) throw new Error("Chưa cấu hình SUPABASE_SERVICE_ROLE_KEY trên server");
 }
 
 async function khoTam(): Promise<KhoTamTbSt> {
@@ -170,6 +180,7 @@ export async function luuThongBaoKho(input: {
   const sb = layAdmin();
   const now = new Date().toISOString();
   if (!sb) {
+    khoTamDuocGhi();
     const t = await khoTam();
     if (input.id) {
       const idx = t.thongBao.findIndex((x) => x.id === input.id);
@@ -270,6 +281,7 @@ export async function luuSoTayKho(input: {
   const sb = layAdmin();
   const now = new Date().toISOString();
   if (!sb) {
+    khoTamDuocGhi();
     const t = await khoTam();
     if (input.id) {
       const idx = t.soTay.findIndex((x) => x.id === input.id);
