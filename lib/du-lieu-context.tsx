@@ -7,7 +7,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { SAN_PHAM as SAN_PHAM_TINH, DEALS as DEALS_TINH } from "@/lib/data";
+import { SAN_PHAM as SAN_PHAM_TINH, DEALS as DEALS_TINH } from "@/lib/data/cong-khai";
 import type { SanPham, Deal } from "@/lib/data/types";
 import { usePathname } from "next/navigation";
 import { actionLayDuLieuKhachDev } from "@/app/quan-tri/actions";

@@ -149,6 +149,14 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
 - Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
 
+## Giao giữa ca không đếm sản phẩm (BOD 13/12)
+
+- Nhân viên chỉ đếm sản phẩm lúc mở ca (bước 02) và kết ca. Phiếu Giao ca không còn khối "Đếm quầy", không còn dòng cảnh báo "Đếm quầy mới xác nhận X/Y" (`PhieuCa.tsx`, `PhieuCoDem` trong `CaClient.tsx`). Người nhận ca cũng không thấy khối đếm.
+- Server (`docNoiDung` trong `actions.ts`): không nhận dòng đếm mới gắn `phieu_id` của phiếu giao ca (kể cả "nhập lần mới"), báo "Giao ca không cần đếm sản phẩm. Chỉ đếm lúc mở ca và kết ca."
+- Phiếu giao ca đã có dòng đếm từ trước (lúc đổi, database không có dòng nào): hôm đó vẫn mở "Xem số đã đếm" để xem, không đếm thêm; ngày cũ xem ở Lịch sử như cũ. Không đổi bảng, không xoá dữ liệu.
+- Đếm quầy mở riêng ở tab Tồn hàng giữ nguyên.
+- Test: `tests/ca-kho-actions.test.ts` ("BOD 13/12…"), e2e `ca-phieu.spec.ts` (phiếu giao ca không có khối Đếm quầy).
+
 ## Tab khu nhân viên: Thông báo → Khuyến mãi → Ca làm việc (BOD 12/12)
 
 - `app/nhan-vien/TabNhanVien.tsx`: thứ tự Thông báo (`/nhan-vien/ca?tab=thong-bao`), Khuyến mãi, Ca làm việc. Giữ hàng chỉ quản trị thấy, nằm cuối (`/nhan-vien?xem=giu-hang`).

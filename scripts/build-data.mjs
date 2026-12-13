@@ -33,6 +33,26 @@ function loadParseModule() {
   return mod.exports;
 }
 
+/** Bản công khai của một sản phẩm: giữ nguyên khung dữ liệu, xóa số tồn và ghi chú nội bộ. */
+export function sanPhamCongKhai(sp) {
+  return { ...sp, ton: null, ghi_chu: null };
+}
+
+/** Bản công khai của một deal: bỏ ghi chú nội bộ (ghi_chu_noi_dung, can_xac_nhan, ghi_chu của gợi ý). */
+export function dealCongKhai(deal) {
+  const con = { ...deal };
+  delete con.ghi_chu_noi_dung;
+  delete con.can_xac_nhan;
+  if (Array.isArray(con.goi_y)) {
+    con.goi_y = con.goi_y.map((g) => {
+      const goiY = { ...g };
+      delete goiY.ghi_chu;
+      return goiY;
+    });
+  }
+  return con;
+}
+
 function timLogoThuongHieu(publicDir, slug) {
   if (!slug) return null;
   for (const ext of ["png", "webp", "svg"]) {
@@ -111,6 +131,18 @@ export function buildStaticData({
   fs.writeFileSync(
     path.join(outDir, "deals.json"),
     `${JSON.stringify(deals, null, 2)}\n`,
+    "utf8"
+  );
+  // Bảo mật 13/12: bản công khai cho mã chạy trên trình duyệt (gói JS ai cũng tải được).
+  // Bỏ số tồn, ghi chú nội bộ của sản phẩm và ghi chú nội bộ của deal. Bản đầy đủ chỉ dùng ở server.
+  fs.writeFileSync(
+    path.join(outDir, "products.cong-khai.json"),
+    `${JSON.stringify(products.map(sanPhamCongKhai), null, 2)}\n`,
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(outDir, "deals.cong-khai.json"),
+    `${JSON.stringify(deals.map(dealCongKhai), null, 2)}\n`,
     "utf8"
   );
   fs.writeFileSync(

@@ -1,4 +1,4 @@
-import { DEALS, SAN_PHAM, laySanPhamHienThi } from "@/lib/data";
+import { DEALS, SAN_PHAM, laySanPhamHienThi } from "@/lib/data/cong-khai";
 import type { Deal, SanPham } from "@/lib/data/types";
 import { chuanHoaNgay, layDealHienThi } from "@/lib/deals/hien-thi";
 import { laHoSoRong, tinhDiemSanPham } from "./diem";

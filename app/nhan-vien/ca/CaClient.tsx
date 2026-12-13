@@ -37,7 +37,7 @@ const MAN_TON: Record<string, ViecTon | null> = {
   loi: "loi",
 };
 
-/** Phiếu ca + Đếm quầy điền sẵn gắn vào phiếu (dòng đếm có `phieu_id`, #207). */
+/** Phiếu ca + Đếm quầy điền sẵn gắn vào phiếu (dòng đếm có `phieu_id`, #207). Giao ca không đếm. */
 function PhieuCoDem(
   props: Omit<React.ComponentProps<typeof PhieuCa>, "tienDoDem" | "onBatDauDem" | "khoiDem" | "dangDem" | "xemDem">,
 ) {
@@ -54,6 +54,20 @@ function PhieuCoDem(
         { phieuId: props.phieu.id, demPhieu },
       )
     : undefined;
+  // BOD 13/12: giao giữa ca không đếm sản phẩm (chỉ đếm lúc mở ca và kết ca).
+  // Phiếu giao ca đã có số đếm từ trước thì chỉ hiện để xem.
+  if (props.phieu.loai === "giao_ca") {
+    return (
+      <PhieuCa
+        {...props}
+        xemDem={
+          data && Object.keys(demPhieu).length > 0 ? (
+            <XemDemPhieu demPhieu={demPhieu} tenNguoi={data.tenNguoi} />
+          ) : undefined
+        }
+      />
+    );
+  }
   return (
     <PhieuCa
       {...props}

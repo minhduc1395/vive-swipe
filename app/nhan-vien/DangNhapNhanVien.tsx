@@ -134,7 +134,10 @@ export function DangNhapNhanVien({ onDangNhapThanhCong }: Props) {
   };
 
   return (
-    <div className="w-full max-w-[420px] mx-auto my-12 bg-trang rounded-[24px] p-6 md:p-8 border border-[#E8D2CC] shadow-sm flex flex-col items-center">
+    <div
+      data-the-dang-nhap
+      className="w-full max-w-[420px] mx-auto my-12 bg-trang rounded-[24px] p-6 md:p-8 border border-[#E8D2CC] shadow-sm flex flex-col items-center"
+    >
       <Image
         src="/brand/vive-logo-chu.png"
         alt="VIVE"

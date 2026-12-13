@@ -13,6 +13,11 @@ Trang nhân viên (tra mã giữ hàng tại booth) và trang quản trị; cron
 - Chỉ nhân viên đăng nhập mới xem được mã giữ hàng.
 - Nhân viên booth dùng điện thoại: nút to, ít chữ.
 
+## Trang trí Giáng sinh 2026 (BOD 13/12)
+- `app/nhan-vien/_giang-sinh/`: `KhungGiangSinh` (server component, không JS ở trình duyệt) bọc mọi trang `/nhan-vien/*` qua `app/nhan-vien/layout.tsx` và `/quan-tri/*` qua `app/quan-tri/layout.tsx`. Dải xanh thông 38px trên cùng (nơ đỏ, lời đếm ngày tới 25/12, tuyết nhẹ), viền kẹo gậy dưới hàng tab, nơ trên thẻ đăng nhập. CSS riêng `giang-sinh.css`, mọi luật nằm trong `.gs-khung`; không sửa `globals.css` hay component dùng chung.
+- Tự bật 01/12, tự tắt 00:00 ngày 27/12/2026 giờ VN (`mua-le.ts`: `GIANG_SINH_TU`, `GIANG_SINH_DEN`). Tắt sớm: `BAT_GIANG_SINH = false`. Gỡ hẳn: xóa thư mục `_giang-sinh`, `app/nhan-vien/layout.tsx`, bỏ `KhungGiangSinh` trong `app/quan-tri/layout.tsx` và 2 file test `giang-sinh-nhan-vien`.
+- Lớp trang trí không nhận chạm (`pointer-events: none`), tôn trọng `prefers-reduced-motion`, ẩn khi in. Test `tests/giang-sinh-nhan-vien.test.ts`, e2e `giang-sinh-nhan-vien.spec.ts` (tự bỏ qua khi hết mùa).
+
 ## Lịch sử ngắn
 - #136 (23/11) SĐT khách che ở server (`lib/nhan-vien/che-sdt.ts`): `/nhan-vien` chỉ nhận và hiện 4 số cuối; ô tìm khớp 4 số cuối còn thấy.
 - #140 (23/11) `/nhan-vien` không nhận email khách: `actionLayDanhSachDon` bỏ trường `email` ở server (`boEmailKhach` trong `lib/nhan-vien/che-sdt.ts`).

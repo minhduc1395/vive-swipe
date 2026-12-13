@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { SAN_PHAM } from "@/lib/data";
+import { SAN_PHAM } from "@/lib/data/cong-khai";
 import type { SanPham } from "@/lib/data/types";
 import { taiSanPhamTuSupabase } from "@/lib/supabase/du-lieu";
 

@@ -1,5 +1,10 @@
 import { laySupabase } from "./client";
-import { SAN_PHAM, DEALS } from "@/lib/data";
+import {
+  SAN_PHAM,
+  DEALS,
+  COT_SAN_PHAM_CONG_KHAI,
+  dienCotNoiBoTrong,
+} from "@/lib/data/cong-khai";
 import {
   SanPhamSchema,
   DealSchema,
@@ -63,7 +68,8 @@ async function taiSanPhamMoi(doi: number): Promise<SanPham[]> {
   try {
     const { data, error } = await supabase
       .from("san_pham")
-      .select("*")
+      // Bảo mật 13/12: chỉ đọc cột công khai, không lấy số tồn và ghi chú nội bộ.
+      .select(COT_SAN_PHAM_CONG_KHAI)
       .order("id");
 
     if (error || !data || data.length === 0) {
@@ -75,7 +81,9 @@ async function taiSanPhamMoi(doi: number): Promise<SanPham[]> {
 
     const danhSachHopLe: SanPham[] = [];
     for (const row of data) {
-      const parsed = SanPhamSchema.safeParse(row);
+      const parsed = SanPhamSchema.safeParse(
+        dienCotNoiBoTrong(row as unknown as Record<string, unknown>)
+      );
       if (parsed.success) {
         danhSachHopLe.push(parsed.data);
       } else {

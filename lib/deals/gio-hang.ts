@@ -1,5 +1,5 @@
 import { layHomNay } from "./hom-nay";
-import { DEALS, SAN_PHAM } from "@/lib/data";
+import { DEALS, SAN_PHAM } from "@/lib/data/cong-khai";
 import type { Deal, SanPham } from "@/lib/data/types";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
 import { chuanHoaNgay, layDealHienThi } from "./hien-thi";

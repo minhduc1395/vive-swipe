@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  kiemThongBaoNhap,
   nhanDangHien,
   phanTichInline,
   phanTichMarkdown,
@@ -84,5 +85,39 @@ describe("Thanh công cụ soạn", () => {
     expect(lui("x", true)).toBe("  x");
     expect(lui("  x", false)).toBe("x");
     expect(lui("        x", true)).toBe("        x");
+  });
+});
+
+describe("BOD 13/12: xuống dòng khi soạn phải hiện đúng khi xem", () => {
+  it("danh sách đánh số 1. / 2. tách thành từng mục, không dồn một hàng", () => {
+    const bl = phanTichMarkdown(
+      "## Cách tính\n\n1. **Thưởng 2 giờ công** khi đạt **4.500.000đ**. \n2. **Thưởng 1 giờ công** cho **mỗi 4.500.000đ** cộng dồn.",
+    );
+    const ol = bl.find((b) => b.loai === "ol");
+    expect(ol).toBeDefined();
+    expect(ol && ol.loai === "ol" ? ol.muc.length : 0).toBe(2);
+  });
+
+  it("xuống dòng đơn trong đoạn văn thành ngắt dòng", () => {
+    const [p] = phanTichMarkdown("Dòng một\nDòng hai");
+    expect(p.loai).toBe("p");
+    expect(p.loai === "p" && p.inlines.some((t) => t.loai === "br")).toBe(true);
+  });
+});
+
+describe("kiemThongBaoNhap: giờ đăng và nhãn", () => {
+  const goc = { tieu_de: "A", noi_dung: "x", loai: "chung", ghim: false, dang_dung: true };
+  it("nhận giờ đăng có múi giờ và nhãn hợp lệ", () => {
+    const kq = kiemThongBaoNhap({ ...goc, dang_luc: "2026-12-13T09:00+07:00", nhan: "moi" });
+    expect(kq).toMatchObject({ ok: true, giaTri: { dang_luc: "2026-12-13T02:00:00.000Z", nhan: "moi" } });
+  });
+  it("không gửi giờ đăng / nhãn thì không có trong kết quả (giữ nguyên khi sửa)", () => {
+    const kq = kiemThongBaoNhap({ ...goc, dang_luc: "", hien_tu: null });
+    expect(kq.ok && "dang_luc" in kq.giaTri).toBe(false);
+    expect(kq.ok && "nhan" in kq.giaTri).toBe(false);
+  });
+  it("chặn giờ đăng sai và nhãn lạ", () => {
+    expect(kiemThongBaoNhap({ ...goc, dang_luc: "abc" })).toEqual({ ok: false, loi: "Thời gian đăng không hợp lệ." });
+    expect(kiemThongBaoNhap({ ...goc, nhan: "hot" })).toEqual({ ok: false, loi: "Nhãn thông báo không hợp lệ." });
   });
 });
