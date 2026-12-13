@@ -234,10 +234,10 @@ test.describe("Trang chủ · Hàng mới về", () => {
       };
     });
     // iPhone 15 Pro (Safari còn thanh công cụ): màn 659px trừ thanh trên 52px và thanh tab 64px còn 543px
-    expect(so.caoHaiDong).toBeLessThanOrEqual(520);
+    expect(so.caoHaiDong).toBeLessThanOrEqual(530);
     const manHinh = page.viewportSize()!;
     expect(so.caoHaiDong).toBeLessThanOrEqual(manHinh.height - 52 - 64);
-    for (const c of so.cao) expect(Math.round(c)).toBe(248);
+    for (const c of so.cao) expect(Math.round(c)).toBe(256);
     // Thẻ hẹp hơn nhiều so với 76% bề ngang trước đây: thấy gần 2 thẻ mỗi dòng
     for (const r of so.rong) {
       expect(r).toBeGreaterThanOrEqual(196);
@@ -245,12 +245,12 @@ test.describe("Trang chủ · Hàng mới về", () => {
       expect(r).toBeLessThan(manHinh.width * 0.6);
     }
     expect(so.tran).toEqual([]);
-    // Ảnh co theo chỗ còn lại của thẻ: nằm gọn trong phần ảnh, không co mất hình
+    // Ảnh cao đúng bằng phần ảnh của thẻ: nằm gọn trong đó và vẫn to (W088: ít nhất 40% chiều cao thẻ, 256 × 0,4 = 102,4)
     expect(so.anh.length).toBeGreaterThan(10);
     for (const a of so.anh) {
       expect(a.trongKhung).toBe(true);
-      expect(a.cao).toBeGreaterThanOrEqual(36);
-      expect(a.cao).toBeLessThanOrEqual(100.5);
+      expect(a.cao).toBeGreaterThanOrEqual(103);
+      expect(a.cao).toBeLessThanOrEqual(150);
     }
     expect(so.soTo.length).toBeGreaterThan(0);
     for (const trong of so.soTo) expect(trong).toBe(true);
