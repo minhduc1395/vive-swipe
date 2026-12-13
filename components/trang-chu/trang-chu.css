@@ -589,12 +589,12 @@
   width: 380px;
 }
 
-/* Hàng combo trượt ngang (hàng cuối phần combo) */
+/* Khu combo (hàng cuối phần combo): một tiêu đề, 2 dòng thẻ tự chạy ngang ngược chiều nhau (13/12) */
 .tc-v3 .hang-combo {
   background: var(--kem);
   padding: 56px 0 8px;
   content-visibility: auto;
-  contain-intrinsic-size: auto 640px;
+  contain-intrinsic-size: auto 1100px;
 }
 
 .tc-v3 .dau-hang {
@@ -622,57 +622,71 @@
 .tc-v3 .dieu-khien {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   flex: none;
 }
 
-.tc-v3 .mui {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--be);
-  color: var(--den);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s, opacity 0.2s;
+/* Dòng thẻ tự chạy (DongChay.tsx): băng gồm 2 nửa giống hệt nhau, kéo đi đúng một nửa (-50%) rồi lặp,
+   nên quay về đầu không khựng. Dòng thường chạy sang trái, dòng .nguoc chạy sang phải.
+   Lề trên dưới 6px: chỗ cho thẻ phóng nhẹ khi rê chuột; 2 dòng cách nhau 12px, bằng khe giữa 2 thẻ. */
+.tc-v3 .dong-chay {
+  overflow: hidden;
+  overflow: clip;
+  padding: 6px 0;
 }
 
-.tc-v3 .mui:hover:not(:disabled) {
-  background: var(--cat);
+.tc-v3 .dau-hang + .dong-chay {
+  padding-top: 28px;
 }
 
-.tc-v3 .mui:disabled {
-  opacity: 0.35;
-  cursor: default;
+.tc-v3 .dong-chay:last-child {
+  padding-bottom: 24px;
 }
 
-.tc-v3 .truot {
+.tc-v3 .bang {
+  display: flex;
+  width: max-content;
+  /* 10 giây mỗi thẻ: chậm đều, không phụ thuộc số thẻ */
+  animation: tc-chay calc(var(--so-the, 7) * 10s) linear infinite;
+  will-change: transform;
+}
+
+.tc-v3 .dong-chay.nguoc .bang {
+  animation-direction: reverse;
+}
+
+.tc-v3 .nua {
   display: flex;
   gap: 12px;
+  padding-right: 12px;
+}
+
+/* Máy có chuột: rê vào dòng nào thì dòng đó tạm dừng cho dễ bấm (máy cảm ứng không dừng, tránh kẹt hover) */
+@media (hover: hover) and (pointer: fine) {
+  .tc-v3 .dong-chay:hover .bang {
+    animation-play-state: paused;
+  }
+}
+
+/* Bàn phím: Tab vào một thẻ thì dòng đứng yên và cuộn được tới thẻ đang chọn */
+.tc-v3 .dong-chay:has(a:focus-visible) {
   overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding: 0 max(20px, 4vw);
-  padding: 28px max(20px, 4vw) 24px;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 
-.tc-v3 .truot::-webkit-scrollbar {
+.tc-v3 .dong-chay:has(a:focus-visible) .bang {
+  animation: none;
+}
+
+.tc-v3 .dong-chay::-webkit-scrollbar {
   display: none;
 }
 
-.tc-v3 .truot:focus-visible {
-  outline: 2px solid var(--den);
-  outline-offset: -2px;
-}
-
 .tc-v3 .the-combo {
-  flex: 0 0 clamp(264px, 25vw, 340px);
+  flex: none;
+  width: clamp(264px, 25vw, 340px);
   min-height: 430px;
   border-radius: 22px;
   padding: 28px 26px 24px;
@@ -680,7 +694,6 @@
   flex-direction: column;
   text-decoration: none;
   color: var(--den);
-  scroll-snap-align: start;
   overflow: hidden;
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -804,6 +817,25 @@
     animation: none !important;
   }
 
+  /* Dòng combo: không tự chạy, bỏ bản sao, thành hàng cuộn tay */
+  .tc-v3 .bang {
+    animation: none !important;
+  }
+
+  .tc-v3 .dong-chay {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-left: max(20px, 4vw);
+    padding-right: max(20px, 4vw);
+  }
+
+  .tc-v3 .dong-chay .ban-sao,
+  .tc-v3 .dong-chay [data-ban-sao] {
+    display: none;
+  }
+
   .tc-v3 .the-combo {
     transition: none !important;
   }
@@ -913,7 +945,8 @@
   }
 
   .tc-v3 .the-combo {
-    flex-basis: 76vw;
+    /* điện thoại: 76vw như trước; tablet không để thẻ phình quá 340px */
+    width: min(76vw, 340px);
     min-height: 400px;
   }
 

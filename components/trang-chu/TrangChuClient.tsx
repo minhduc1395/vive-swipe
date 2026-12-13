@@ -19,7 +19,7 @@ import { nutChoDeal } from "@/lib/trang-chu/nut-deal";
 import type { NutTrangChu as NutTrangChuType } from "@/lib/trang-chu/schema";
 import { NutTrangChu } from "./NutTrangChu";
 import { HangMoi } from "./HangMoi";
-import { useTruotNgang } from "./dung-truot-ngang";
+import { DongChay } from "./DongChay";
 import "./trang-chu.css";
 
 const ANH_TRONG_SUOT =
@@ -653,25 +653,16 @@ export function TrangChuClient({
         </section>
         )}
 
-        {/* Khối 5b: Hàng combo trượt ngang (W055) */}
+        {/* Khối 5b: Khu combo (W055; 13/12 gộp "Hàng mới về" vào làm dòng thứ hai): 2 dòng thẻ tự chạy ngược chiều nhau */}
         <HangCombo
           cauHinh={cauHinh.truot_combo}
+          hangMoi={cauHinh.hang_moi}
           dealsMap={dealsMap}
           homNay={homNay}
           ngonNgu={ngonNgu}
           daTaiAnh={daTaiAnhDuoi}
           banDoUrl={doanhNghiep.ban_do}
         />
-
-        {/* Khối 5c: Hàng mới về (12/12), sản phẩm nhãn mới nhập, xáo ngẫu nhiên mỗi lần tải trang */}
-        {cauHinh.hang_moi && (
-          <HangMoi
-            cauHinh={cauHinh.hang_moi}
-            ngonNgu={ngonNgu}
-            daTaiAnh={daTaiAnhDuoi}
-            banDoUrl={doanhNghiep.ban_do}
-          />
-        )}
 
         {/* Khối 6: Ô tối "Ghé [logo]" */}
         <section className="o lon toi" id="ghe-vive">
@@ -711,6 +702,7 @@ export function TrangChuClient({
 
 function HangCombo({
   cauHinh,
+  hangMoi,
   dealsMap,
   homNay,
   ngonNgu,
@@ -718,6 +710,7 @@ function HangCombo({
   banDoUrl,
 }: {
   cauHinh: TrangChuConfig["truot_combo"];
+  hangMoi?: TrangChuConfig["hang_moi"];
   dealsMap: Map<string, Deal>;
   homNay: string;
   ngonNgu: string;
@@ -729,7 +722,6 @@ function HangCombo({
     const d = dealsMap.get(the.deal_id);
     return d && d.hien_thi && !d.may_rui;
   });
-  const { hangRef, dau, cuoi, truot } = useTruotNgang(".the-combo", theHienThi.length);
 
   return (
     <section className="hang-combo" id="hang-combo" aria-label={cauHinh.tieu_de}>
@@ -740,57 +732,63 @@ function HangCombo({
         </div>
         <div className="dieu-khien">
           <NutTrangChu nut={cauHinh.nut} banDoUrl={banDoUrl} />
-          <button type="button" className="mui" aria-label={t("combo.truoc")} disabled={dau} onClick={() => truot(-1)}>
-            <span aria-hidden="true">‹</span>
-          </button>
-          <button type="button" className="mui" aria-label={t("combo.tiepTheo")} disabled={cuoi} onClick={() => truot(1)}>
-            <span aria-hidden="true">›</span>
-          </button>
+          {hangMoi && <NutTrangChu nut={hangMoi.nut} banDoUrl={banDoUrl} />}
         </div>
       </div>
-      <div ref={hangRef} className="truot" tabIndex={0} aria-label={t("combo.danhSach")}>
-        {theHienThi.map((th) => {
-          const d = dealsMap.get(th.deal_id)!;
-          const { gia, qua } = giaVaQua(d, ngonNgu, (q) => t("quaTang", { qua: q }), th.qua_en);
-          const nutThe = nutChoDeal({ dealId: th.deal_id, deal: d, thuongHieu: th.thuong_hieu, homNay, ngonNgu });
-          return (
-            <Link
-              key={th.deal_id}
-              href={nutThe.den}
-              aria-label={`${th.ten}, ${nutThe.chu}`}
-              data-nut={nutThe.loai}
-              prefetch={false}
-              className={`the-combo nen-${th.mau_nen}`}
-            >
-              <span className="nhan">{th.nhan}</span>
-              <span className="ten">{th.ten}</span>
-              {gia && <span className="gia">{gia}</span>}
-              {qua && <span className="qua">{qua}</span>}
-              <span className="hinh-the" aria-hidden="true">
-                {th.san_pham ? (
-                  [...(th.anh_bo ?? []), ...th.san_pham.map((ma) => anhKhoMediaTheoMa(ma)).filter((u): u is string => Boolean(u))].map((a, i) => (
-                    <img key={`${a}-${i}`} src={daTaiAnh ? a : ANH_TRONG_SUOT} alt="" width={1000} height={1000} loading="lazy" decoding="async" className="kho" />
-                  ))
-                ) : th.anh_bo ? (
-                  th.anh_bo.map((a, i) => (
-                    <img
-                      key={`${a}-${i}`}
-                      src={daTaiAnh ? a : ANH_TRONG_SUOT}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className={a.includes("ampoule") ? "nho" : a.includes("medicube") ? "rong" : undefined}
-                    />
-                  ))
-                ) : th.so_lon ? (
-                  <span className="so-the">{th.so_lon}</span>
-                ) : null}
-              </span>
-              <span className="xem">{t(nutThe.loai === "deal" ? "xemDeal" : "xemSanPham")}</span>
-            </Link>
-          );
-        })}
-      </div>
+      {/* Dòng 1: thẻ combo, chạy từ phải sang trái */}
+      <DongChay
+        id="dong-combo"
+        nhan={t("combo.danhSach")}
+        soThe={theHienThi.length}
+        veThe={(banSao) =>
+          theHienThi.map((th) => {
+            const d = dealsMap.get(th.deal_id)!;
+            const { gia, qua } = giaVaQua(d, ngonNgu, (q) => t("quaTang", { qua: q }), th.qua_en);
+            const nutThe = nutChoDeal({ dealId: th.deal_id, deal: d, thuongHieu: th.thuong_hieu, homNay, ngonNgu });
+            return (
+              <Link
+                key={th.deal_id}
+                href={nutThe.den}
+                aria-label={`${th.ten}, ${nutThe.chu}`}
+                data-nut={nutThe.loai}
+                data-ban-sao={banSao ? "" : undefined}
+                aria-hidden={banSao ? true : undefined}
+                tabIndex={banSao ? -1 : undefined}
+                prefetch={false}
+                className={`the-combo nen-${th.mau_nen}`}
+              >
+                <span className="nhan">{th.nhan}</span>
+                <span className="ten">{th.ten}</span>
+                {gia && <span className="gia">{gia}</span>}
+                {qua && <span className="qua">{qua}</span>}
+                <span className="hinh-the" aria-hidden="true">
+                  {th.san_pham ? (
+                    [...(th.anh_bo ?? []), ...th.san_pham.map((ma) => anhKhoMediaTheoMa(ma)).filter((u): u is string => Boolean(u))].map((a, i) => (
+                      <img key={`${a}-${i}`} src={daTaiAnh ? a : ANH_TRONG_SUOT} alt="" width={1000} height={1000} loading="lazy" decoding="async" className="kho" />
+                    ))
+                  ) : th.anh_bo ? (
+                    th.anh_bo.map((a, i) => (
+                      <img
+                        key={`${a}-${i}`}
+                        src={daTaiAnh ? a : ANH_TRONG_SUOT}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={a.includes("ampoule") ? "nho" : a.includes("medicube") ? "rong" : undefined}
+                      />
+                    ))
+                  ) : th.so_lon ? (
+                    <span className="so-the">{th.so_lon}</span>
+                  ) : null}
+                </span>
+                <span className="xem">{t(nutThe.loai === "deal" ? "xemDeal" : "xemSanPham")}</span>
+              </Link>
+            );
+          })
+        }
+      />
+      {/* Dòng 2: hàng mới về, chạy ngược lại (không tiêu đề, không vạch ngăn) */}
+      {hangMoi && <HangMoi cauHinh={hangMoi} ngonNgu={ngonNgu} daTaiAnh={daTaiAnh} />}
     </section>
   );
 }

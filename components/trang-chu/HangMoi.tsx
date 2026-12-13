@@ -9,8 +9,7 @@ import type { HangMoi as HangMoiCauHinh } from "@/lib/trang-chu/schema";
 import { dinhDangNgan } from "@/lib/trang-chu/dinh-dang";
 import { anhTheHangMoi, chonHangMoi } from "@/lib/trang-chu/hang-moi";
 import { tenSanPham } from "@/components/deck/ngon-ngu-quet";
-import { NutTrangChu } from "./NutTrangChu";
-import { useTruotNgang } from "./dung-truot-ngang";
+import { DongChay } from "./DongChay";
 
 const ANH_TRONG_SUOT =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -19,25 +18,25 @@ const ANH_TRONG_SUOT =
 const MAU_THE = ["oliu-nhat", "trang", "be", "cat", "oliu-vua"] as const;
 
 /**
- * 12/12: hàng "Hàng mới về". Sản phẩm của các nhãn mới nhập (cấu hình `hang_moi.thuong_hieu`),
+ * 12/12: dòng "Hàng mới về". Sản phẩm của các nhãn mới nhập (cấu hình `hang_moi.thuong_hieu`),
  * đọc bảng san_pham sau khi trang tải, chỉ lấy sản phẩm có ảnh và xáo ngẫu nhiên mỗi lần tải trang.
  * Xáo ở trình duyệt (không ở server) để trang chủ vẫn tĩnh và không lệch khi hydrate.
- * Không có sản phẩm nào đủ điều kiện thì không hiện cả khối.
+ * Không có sản phẩm nào đủ điều kiện thì không hiện dòng này.
+ *
+ * 13/12: không còn là khối riêng. Đây là dòng thứ hai của khu combo (`HangCombo`), không tiêu đề,
+ * chạy ngược chiều dòng combo phía trên; nút "Xem sản phẩm" nằm ở đầu khu combo.
  */
 export function HangMoi({
   cauHinh,
   ngonNgu,
   daTaiAnh,
-  banDoUrl,
 }: {
   cauHinh: HangMoiCauHinh;
   ngonNgu: string;
   daTaiAnh: boolean;
-  banDoUrl?: string;
 }) {
   const t = useTranslations("trang-chu.chung");
   const [sanPham, setSanPham] = useState<SanPham[]>([]);
-  const { hangRef, dau, cuoi, truot } = useTruotNgang(".the-combo", sanPham.length);
   const nhanKey = cauHinh.thuong_hieu.join("|");
 
   useEffect(() => {
@@ -58,24 +57,13 @@ export function HangMoi({
   if (sanPham.length === 0) return null;
 
   return (
-    <section className="hang-combo hang-moi" id="hang-moi" aria-label={cauHinh.tieu_de}>
-      <div className="dau-hang hien da">
-        <div>
-          <h2>{cauHinh.tieu_de}</h2>
-          {cauHinh.phu_de && <p>{cauHinh.phu_de}</p>}
-        </div>
-        <div className="dieu-khien">
-          <NutTrangChu nut={cauHinh.nut} banDoUrl={banDoUrl} />
-          <button type="button" className="mui" aria-label={t("hangMoi.truoc")} disabled={dau} onClick={() => truot(-1)}>
-            <span aria-hidden="true">‹</span>
-          </button>
-          <button type="button" className="mui" aria-label={t("hangMoi.tiepTheo")} disabled={cuoi} onClick={() => truot(1)}>
-            <span aria-hidden="true">›</span>
-          </button>
-        </div>
-      </div>
-      <div ref={hangRef} className="truot" tabIndex={0} aria-label={t("hangMoi.danhSach")}>
-        {sanPham.map((sp, i) => {
+    <DongChay
+      id="hang-moi"
+      nhan={t("hangMoi.danhSach")}
+      nguoc
+      soThe={sanPham.length}
+      veThe={(banSao) =>
+        sanPham.map((sp, i) => {
           const ten = tenSanPham(sp, ngonNgu);
           const anh = anhTheHangMoi(sp);
           return (
@@ -84,6 +72,9 @@ export function HangMoi({
               href={`/danh-muc?sp=${encodeURIComponent(sp.id)}`}
               aria-label={`${ten}, ${t("hangMoi.xem")}`}
               data-san-pham={sp.id}
+              data-ban-sao={banSao ? "" : undefined}
+              aria-hidden={banSao ? true : undefined}
+              tabIndex={banSao ? -1 : undefined}
               prefetch={false}
               className={`the-combo nen-${MAU_THE[i % MAU_THE.length]}`}
             >
@@ -106,8 +97,8 @@ export function HangMoi({
               <span className="xem">{t("hangMoi.xem")}</span>
             </Link>
           );
-        })}
-      </div>
-    </section>
+        })
+      }
+    />
   );
 }

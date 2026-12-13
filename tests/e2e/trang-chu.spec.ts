@@ -7,6 +7,9 @@ import { DOANH_NGHIEP } from "@/lib/data";
 // Trang chủ có khối WebGL: trên máy CI (đồ họa phần mềm) điều hướng sau khi cảnh 3D tải có thể chậm vài giây
 const expectCham = expect.configure({ timeout: 15000 });
 
+// 13/12: dòng combo tự chạy lặp vô hạn nên mỗi thẻ có thêm bản sao (data-ban-sao); chỉ đếm thẻ gốc
+const THE_COMBO = "#dong-combo a.the-combo:not([data-ban-sao])";
+
 const CU_CHUAN_9_CO = [
   { name: "360x780", width: 360, height: 780 },
   { name: "390x844", width: 390, height: 844 },
@@ -70,10 +73,10 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     await expect(page.locator("#qua-lopoe")).toHaveCount(0);
     // 12/12: combo đợt 11/12–03/01 (MIND-CB1..3, LOPOE mua 2 tính tiền 1) + Uniura DC-05
     for (const gia of ["1150K", "1100K", "600K", "249K", "419K", "549K", "396K"]) {
-      await expect(page.locator("#hang-combo .the-combo .gia", { hasText: gia })).toHaveCount(1);
+      await expect(page.locator(`${THE_COMBO} .gia`, { hasText: gia })).toHaveCount(1);
     }
-    await expect(page.locator("#hang-combo .the-combo .qua").first()).toContainText("Số lượng có hạn");
-    await expect(page.locator("#hang-combo .the-combo")).toHaveCount(7);
+    await expect(page.locator(`${THE_COMBO} .qua`).first()).toContainText("Số lượng có hạn");
+    await expect(page.locator(THE_COMBO)).toHaveCount(7);
     // Huy hiệu Hwahae gắn khối giải thưởng Ampoule, không còn "Winner" ở sữa rửa mặt
     await expect(page.locator('#lopoe [data-khoi="amp-giai-thuong"] img[alt*="Hwahae"]')).toHaveCount(1);
     await expect(page.locator("#lopoe")).not.toContainText("Winner");
@@ -117,7 +120,7 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
     await expect(page.locator("#combo-ruem h2")).toHaveText("Combo RUEM");
 
     // Thẻ trượt: trước 11/12 (ngày giả lập mặc định 25/11) combo đợt mới dẫn về danh mục nhãn, nên lấy mọi thẻ
-    const truot = page.locator("#hang-combo a.the-combo");
+    const truot = page.locator(THE_COMBO);
     for (const gia of ["1150K", "1100K", "600K", "249K", "419K", "549K", "396K"]) {
       await expect(truot.locator(".gia", { hasText: gia }).first()).toHaveCount(1);
     }
@@ -171,7 +174,7 @@ test.describe("W050 · Trang chủ mới / theo landing v3", () => {
 
     // Hàng combo trượt: thẻ Uniura -> /deal?id=DC-05
     await page.goto("/");
-    await page.locator('#hang-combo a.the-combo[href*="DC-05"]').evaluate((el: HTMLElement) => el.click());
+    await page.locator(`${THE_COMBO}[href*="DC-05"]`).evaluate((el: HTMLElement) => el.click());
     await expectCham(page).toHaveURL(/\/deal\?id=DC-05/);
 
     // Khối 3: Logo thương hiệu Medicube và Rep!el

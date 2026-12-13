@@ -4,14 +4,10 @@
     "xemDeal": "Xem deal ›",
     "xemSanPham": "Xem sản phẩm ›",
     "combo": {
-      "truoc": "Combo trước",
-      "tiepTheo": "Combo tiếp theo",
-      "danhSach": "Danh sách combo, trượt ngang"
+      "danhSach": "Danh sách combo, tự chạy ngang"
     },
     "hangMoi": {
-      "truoc": "Sản phẩm trước",
-      "tiepTheo": "Sản phẩm tiếp theo",
-      "danhSach": "Hàng mới về, trượt ngang",
+      "danhSach": "Hàng mới về, tự chạy ngang",
       "xem": "Xem sản phẩm ›"
     },
     "quaTang": "Tặng {qua}. Số lượng có hạn."
