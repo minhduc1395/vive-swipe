@@ -121,7 +121,7 @@ export function ChanTrang({ className = "", anChiDuong = false }: ChanTrangProps
           >
             <h3>{CHU_CHAN_TRANG.tieuDeGheBooth}</h3>
             <b>{DOANH_NGHIEP.ten_cua_hang}</b>
-            <p>{diaChiBooth}</p>
+            <p className="ct-dia-chi">{diaChiBooth}</p>
             <p className="ct-gio">
               {CHU_CHAN_TRANG.moCuaPrefix} {gioHienThi}
             </p>
@@ -159,10 +159,10 @@ export function ChanTrang({ className = "", anChiDuong = false }: ChanTrangProps
           >
             <h3>{CHU_CHAN_TRANG.tieuDeDonViVanHanh}</h3>
             <p className="ct-ten">{DOANH_NGHIEP.ten_cong_ty}</p>
-            <p>
+            <p className="ct-mst">
               {CHU_CHAN_TRANG.mstPrefix} {DOANH_NGHIEP.ma_so_thue}
             </p>
-            <p>
+            <p className="ct-dia-chi">
               {diaChiDong1}
               {diaChiDong2 && (
                 <>
@@ -171,11 +171,11 @@ export function ChanTrang({ className = "", anChiDuong = false }: ChanTrangProps
                 </>
               )}
             </p>
-            <p>
+            <p className="ct-email">
               <a href={`mailto:${DOANH_NGHIEP.email}`}>{DOANH_NGHIEP.email}</a>
             </p>
             {DOANH_NGHIEP.so_dien_thoai && (
-              <p>
+              <p className="ct-sdt">
                 {CHU_CHAN_TRANG.sdtPrefix} {DOANH_NGHIEP.so_dien_thoai}
               </p>
             )}
