@@ -275,7 +275,7 @@
     height: 24px;
   }
 
-  /* Vùng chạm 44px, nút tròn nhìn thấy 36px; kéo lề phải để nút tròn thẳng mép thẻ bên dưới */
+  /* Vùng chạm 44px, nút tròn nhìn thấy 36px; kéo lề phải để nút tròn thẳng mép phải với nút Chỉ đường bên dưới */
   .ct-chan .ct-mxh {
     --ct-mxh-co: 44px;
     --ct-mxh-le: 4px;
@@ -288,11 +288,11 @@
     height: 16px;
   }
 
-  /* Booth: thẻ trắng. Tên + giờ bên trái, nút Chỉ đường bên phải, địa chỉ chạy hết chiều ngang */
+  /* Booth: không đóng khung, chữ thẳng mép trái với logo và các khối dưới (chủ shop dặn 13/12).
+     Tên + giờ bên trái, nút Chỉ đường bên phải, địa chỉ chạy hết chiều ngang */
   .ct-chan .ct-booth {
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 12px 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ct-vien);
   }
 
   .ct-chan .ct-booth .ct-gio {
@@ -300,10 +300,10 @@
   }
 
   .ct-chan .ct-booth:not(.ct-khong-nut) {
-    padding: 8px 10px 12px 14px;
+    padding-top: 10px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 10px;
+    column-gap: 12px;
     align-items: center;
   }
 
@@ -335,14 +335,14 @@
     white-space: nowrap;
   }
 
-  /* Nền nút cao 36px nằm giữa vùng chạm 44px */
+  /* Nền nút trắng cao 36px nằm giữa vùng chạm 44px, mép phải thẳng với nút mạng xã hội */
   .ct-chan .ct-booth .ct-lien-ket::before {
     content: "";
     position: absolute;
     inset: 4px 0;
     z-index: -1;
     border-radius: 999px;
-    background: var(--ct-nen-phu);
+    background: #ffffff;
   }
 
   /* Hỗ trợ: một hàng ngang, ngăn bằng dấu chấm giữa */

@@ -140,7 +140,27 @@ test.describe("W049 · Chân trang gọn 4 cụm (bản 2)", () => {
     expect(footerBox).not.toBeNull();
     expect(footerBox!.height).toBeLessThanOrEqual(400);
 
-    // Thẻ booth: địa chỉ chạy hết chiều ngang thẻ, tối đa 2 dòng ở 390px
+    // 13/12: mọi dòng chữ thẳng một mép trái (booth không còn đóng khung thụt vào)
+    const mepTrai = await footer.evaluate((el) =>
+      [
+        ".ct-logo",
+        ".ct-booth b",
+        ".ct-booth .ct-gio",
+        ".ct-booth .ct-dia-chi",
+        ".ct-ds li:first-child a",
+        ".ct-cong-ty .ct-ten",
+        ".ct-cong-ty .ct-mst",
+        ".ct-cong-ty .ct-dia-chi",
+      ].map((bo) => {
+        const phanTu = el.querySelector(bo);
+        return phanTu ? Math.round(phanTu.getBoundingClientRect().left) : -1;
+      })
+    );
+    for (const x of mepTrai) {
+      expect(x).toBe(mepTrai[0]);
+    }
+
+    // Booth: địa chỉ chạy hết chiều ngang, tối đa 2 dòng ở 390px
     const diaChi = footer.locator(".ct-booth .ct-dia-chi");
     const soDong = await diaChi.evaluate((el) => {
       const cs = getComputedStyle(el);
