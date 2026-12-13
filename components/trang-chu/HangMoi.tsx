@@ -82,17 +82,19 @@ export function HangMoi({
               <span className="ten">{ten}</span>
               <span className="gia">{dinhDangNgan(sp.gia_ban)}</span>
               <span className="hinh-the" aria-hidden="true">
-                {anh && (
-                  <img
-                    src={daTaiAnh ? anh : ANH_TRONG_SUOT}
-                    alt=""
-                    width={1000}
-                    height={1000}
-                    loading="lazy"
-                    decoding="async"
-                    className="kho"
-                  />
-                )}
+                <span className="hinh-trong">
+                  {anh && (
+                    <img
+                      src={daTaiAnh ? anh : ANH_TRONG_SUOT}
+                      alt=""
+                      width={1000}
+                      height={1000}
+                      loading="lazy"
+                      decoding="async"
+                      className="kho"
+                    />
+                  )}
+                </span>
               </span>
               <span className="xem">{t("hangMoi.xem")}</span>
             </Link>
