@@ -7,31 +7,34 @@ import type { CSSProperties } from "react";
  * máy bật "giảm chuyển động".
  */
 
-// Vị trí cố định (không random) để server và trình duyệt vẽ giống nhau.
-// [trái %, cỡ px, thời gian rơi s, trễ s, lệch ngang px, độ rõ]
-const BONG_TUYET: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
-  [4, 12, 15, -2, 26, 0.55],
-  [14, 9, 19, -9, -18, 0.45],
-  [25, 14, 17, -5, 30, 0.5],
-  [37, 8, 21, -13, -22, 0.4],
-  [48, 11, 16, -7, 18, 0.5],
-  [59, 13, 20, -1, -28, 0.45],
-  [70, 9, 18, -11, 24, 0.5],
-  [82, 12, 22, -4, -16, 0.45],
-  [92, 10, 17, -15, 20, 0.5],
-  [9, 8, 23, -17, 14, 0.4],
-  [31, 10, 24, -19, -20, 0.4],
-  [54, 8, 25, -3, 22, 0.35],
-  [76, 11, 23, -8, -24, 0.4],
-  [88, 8, 26, -21, 16, 0.35],
+// Danh sách cố định, xếp cho giống ngẫu nhiên (không gọi Math.random) để server và trình duyệt
+// vẽ giống nhau. Bông to bông nhỏ xen kẽ, chỗ rơi và nhịp rơi không đều. Chỉ 12 bông (điện thoại
+// hiện 7 bông đầu) để không tranh sự chú ý với sản phẩm.
+// [trái %, cỡ px, thời gian rơi s, trễ s, lệch ngang px, độ rõ, kiểu]
+// kiểu: "hat" = chấm tròn trắng (bông nhỏ), "bong" = tinh thể tuyết trắng (bông to)
+type KieuTuyet = "hat" | "bong";
+const BONG_TUYET: ReadonlyArray<readonly [number, number, number, number, number, number, KieuTuyet]> = [
+  [8, 6, 17, -3, 22, 0.95, "hat"],
+  [27, 18, 21, -12, -26, 1, "bong"],
+  [44, 4, 15, -7, 16, 0.9, "hat"],
+  [61, 9, 19, -1, -20, 0.95, "hat"],
+  [79, 14, 23, -16, 28, 1, "bong"],
+  [93, 5, 16, -9, -14, 0.9, "hat"],
+  [36, 7, 24, -19, 18, 0.95, "hat"],
+  [17, 22, 26, -5, -30, 1, "bong"],
+  [53, 5, 18, -14, 24, 0.9, "hat"],
+  [70, 10, 22, -21, -18, 0.95, "hat"],
+  [86, 16, 20, -10, 20, 1, "bong"],
+  [3, 4, 25, -23, 14, 0.9, "hat"],
 ];
 
 export function TuyetRoi() {
   return (
     <div className="ml-tuyet" aria-hidden="true">
-      {BONG_TUYET.map(([trai, co, giay, tre, lech, ro], i) => (
+      {BONG_TUYET.map(([trai, co, giay, tre, lech, ro, kieu], i) => (
         <i
           key={i}
+          data-k={kieu}
           style={
             {
               "--x": `${trai}%`,
