@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { DEALS, DOANH_NGHIEP } from "@/lib/data";
+import { DEALS, DOANH_NGHIEP } from "@/lib/data/cong-khai";
 import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
 import { TRANG_CHU_CONFIG } from "@/lib/trang-chu";
 import { TrangChuClient } from "@/components/trang-chu/TrangChuClient";

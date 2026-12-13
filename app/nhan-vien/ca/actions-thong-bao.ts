@@ -16,8 +16,10 @@ import {
 } from "@/lib/ca/kho-thong-bao-so-tay";
 import { ngayVN } from "@/lib/ca/tinh";
 import {
-  LOAI_THONG_BAO,
   demChuaDoc,
+  kiemSoTayNhap,
+  kiemThongBaoNhap,
+  laIdTbSt,
   thongBaoDangHien,
   type CaSoTay,
   type CaThongBao,
@@ -42,22 +44,23 @@ async function chayTb<T>(
       quyen === "quan_tri"
         ? await xacThucQuanTri(token)
         : await xacThucNhanVien(token);
-  } catch (e) {
-    return {
-      ok: false,
-      ma: quyen === "quan_tri" ? "khong_co_quyen" : "chua_dang_nhap",
-      loi: e instanceof Error ? e.message : "Phiên đăng nhập không hợp lệ.",
-    };
+  } catch {
+    // Bảo mật 13/12: không trả nguyên văn lỗi xác thực / DB về máy khách
+    return quyen === "quan_tri"
+      ? { ok: false, ma: "khong_co_quyen", loi: "Chỉ quản trị được làm việc này" }
+      : { ok: false, ma: "chua_dang_nhap", loi: "Phiên đăng nhập không hợp lệ" };
   }
   try {
     return await fn(nv);
   } catch (e) {
-    return {
-      ok: false,
-      ma: "loi_he_thong",
-      loi: e instanceof Error ? e.message : "Lỗi hệ thống.",
-    };
+    // Lỗi thật (DB, kho) chỉ ghi log ở server; máy khách nhận câu chung
+    console.error("[Ca thông báo / sổ tay] Lỗi:", e instanceof Error ? e.message : e);
+    return { ok: false, ma: "loi_he_thong", loi: "Không đọc/lưu được, thử lại sau" };
   }
+}
+
+function loiDuLieu(cau: string): { ok: false; ma: "loi_du_lieu"; loi: string } {
+  return { ok: false, ma: "loi_du_lieu", loi: cau };
 }
 
 export interface DuLieuBangThongBao {
@@ -101,9 +104,7 @@ export async function actionDanhDauDaDoc(
   thongBaoId: number,
 ): Promise<KetQuaTbSt<{ ok: true }>> {
   return chayTb(token, "nhan_vien", async (nv) => {
-    if (!Number.isInteger(thongBaoId) || thongBaoId <= 0) {
-      return { ok: false, ma: "loi_du_lieu", loi: "Mã thông báo không hợp lệ." };
-    }
+    if (!laIdTbSt(thongBaoId)) return loiDuLieu("Mã thông báo không hợp lệ.");
     await danhDauDaDocKho(thongBaoId, nv.id);
     return { ok: true, data: { ok: true } };
   });
@@ -123,33 +124,10 @@ export async function actionLuuThongBao(
   },
 ): Promise<KetQuaTbSt<CaThongBao>> {
   return chayTb(token, "quan_tri", async (nv) => {
-    const tieuDe = input.tieu_de.trim();
-    if (!tieuDe) {
-      return { ok: false, ma: "loi_du_lieu", loi: "Thiếu tiêu đề thông báo." };
-    }
-    if (!LOAI_THONG_BAO.includes(input.loai)) {
-      return { ok: false, ma: "loi_du_lieu", loi: "Loại thông báo không hợp lệ." };
-    }
-    const hienTu = input.hien_tu?.trim() || null;
-    const hienDen = input.hien_den?.trim() || null;
-    if (hienTu && hienDen && hienDen < hienTu) {
-      return {
-        ok: false,
-        ma: "loi_du_lieu",
-        loi: "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.",
-      };
-    }
-    const kq = await luuThongBaoKho({
-      id: input.id,
-      tieu_de: tieuDe,
-      noi_dung: input.noi_dung,
-      loai: input.loai,
-      ghim: Boolean(input.ghim),
-      hien_tu: hienTu,
-      hien_den: hienDen,
-      dang_dung: Boolean(input.dang_dung),
-      nguoi_id: nv.id,
-    });
+    // Kiểm kiểu, độ dài, loại, ngày ở server (không tin dữ liệu từ máy khách)
+    const kiem = kiemThongBaoNhap(input);
+    if (!kiem.ok) return loiDuLieu(kiem.loi);
+    const kq = await luuThongBaoKho({ ...kiem.giaTri, nguoi_id: nv.id });
     return { ok: true, data: kq };
   });
 }
@@ -178,20 +156,9 @@ export async function actionLuuSoTay(
   },
 ): Promise<KetQuaTbSt<CaSoTay>> {
   return chayTb(token, "quan_tri", async (nv) => {
-    const tieuDe = input.tieu_de.trim();
-    const nhom = input.nhom.trim() || "Chung";
-    if (!tieuDe) {
-      return { ok: false, ma: "loi_du_lieu", loi: "Thiếu tiêu đề mục sổ tay." };
-    }
-    const kq = await luuSoTayKho({
-      id: input.id,
-      nhom,
-      tieu_de: tieuDe,
-      noi_dung: input.noi_dung,
-      thu_tu: input.thu_tu,
-      dang_dung: Boolean(input.dang_dung),
-      nguoi_id: nv.id,
-    });
+    const kiem = kiemSoTayNhap(input);
+    if (!kiem.ok) return loiDuLieu(kiem.loi);
+    const kq = await luuSoTayKho({ ...kiem.giaTri, nguoi_id: nv.id });
     return { ok: true, data: kq };
   });
 }
@@ -202,6 +169,8 @@ export async function actionDoiThuTuSoTay(
   huong: "len" | "xuong",
 ): Promise<KetQuaTbSt<{ ok: true }>> {
   return chayTb(token, "quan_tri", async (nv) => {
+    if (!laIdTbSt(id)) return loiDuLieu("Mã mục sổ tay không hợp lệ.");
+    if (huong !== "len" && huong !== "xuong") return loiDuLieu("Hướng đổi thứ tự không hợp lệ.");
     await doiThuTuSoTayKho(id, huong, nv.id);
     return { ok: true, data: { ok: true } };
   });

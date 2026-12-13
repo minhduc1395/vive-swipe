@@ -45,6 +45,137 @@ export interface CaSoTay {
   cap_nhat_luc: string;
 }
 
+// ===================== Kiểm dữ liệu quản trị gửi lên (bảo mật 13/12) =====================
+
+export const TIEU_DE_TB_ST_TOI_DA = 300;
+/** Thông báo viết bằng Markdown, có thể dài. */
+export const NOI_DUNG_THONG_BAO_TOI_DA = 20_000;
+/** Mục sổ tay là bài hướng dẫn, cho dài hơn thông báo. */
+export const NOI_DUNG_SO_TAY_TOI_DA = 50_000;
+export const NHOM_SO_TAY_TOI_DA = 100;
+export const THU_TU_SO_TAY_TOI_DA = 1_000_000;
+
+export type KetQuaKiemTbSt<T> = { ok: true; giaTri: T } | { ok: false; loi: string };
+
+export interface ThongBaoNhap {
+  id?: number;
+  tieu_de: string;
+  noi_dung: string;
+  loai: LoaiThongBao;
+  ghim: boolean;
+  hien_tu: string | null;
+  hien_den: string | null;
+  dang_dung: boolean;
+}
+
+export interface SoTayNhap {
+  id?: number;
+  nhom: string;
+  tieu_de: string;
+  noi_dung: string;
+  thu_tu?: number;
+  dang_dung: boolean;
+}
+
+const saiTbSt = (loi: string): { ok: false; loi: string } => ({ ok: false, loi });
+
+/** Id bản ghi (bigint identity): số nguyên dương an toàn. */
+export function laIdTbSt(x: unknown): x is number {
+  return typeof x === "number" && Number.isSafeInteger(x) && x > 0;
+}
+
+function laDoiTuongTbSt(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+/** Ngày "YYYY-MM-DD" có thật (không nhập lịch-truc để file này không phụ thuộc thêm). */
+function laNgayTbSt(x: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const d = new Date(`${x}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === x;
+}
+
+/** Ngày hiện từ / đến: rỗng, null, bỏ trống → null; còn lại phải là "YYYY-MM-DD". */
+function docNgayTbSt(x: unknown): string | null | undefined {
+  if (x === null || x === undefined) return null;
+  if (typeof x !== "string" || x.length > 10) return undefined;
+  const t = x.trim();
+  if (!t) return null;
+  return laNgayTbSt(t) ? t : undefined;
+}
+
+/** Kiểm dữ liệu lưu thông báo: kiểu, độ dài, loại, ngày. Trả bản đã chuẩn hoá. */
+export function kiemThongBaoNhap(x: unknown): KetQuaKiemTbSt<ThongBaoNhap> {
+  if (!laDoiTuongTbSt(x)) return saiTbSt("Dữ liệu thông báo không hợp lệ.");
+  if (x.id !== undefined && !laIdTbSt(x.id)) return saiTbSt("Mã thông báo không hợp lệ.");
+  if (typeof x.tieu_de !== "string" || typeof x.noi_dung !== "string")
+    return saiTbSt("Dữ liệu thông báo không hợp lệ.");
+  const tieuDe = x.tieu_de.trim();
+  if (!tieuDe) return saiTbSt("Thiếu tiêu đề thông báo.");
+  if (tieuDe.length > TIEU_DE_TB_ST_TOI_DA)
+    return saiTbSt(`Tiêu đề quá dài (tối đa ${TIEU_DE_TB_ST_TOI_DA} ký tự).`);
+  if (x.noi_dung.length > NOI_DUNG_THONG_BAO_TOI_DA)
+    return saiTbSt(`Nội dung quá dài (tối đa ${NOI_DUNG_THONG_BAO_TOI_DA} ký tự).`);
+  if (typeof x.loai !== "string" || !LOAI_THONG_BAO.includes(x.loai as LoaiThongBao))
+    return saiTbSt("Loại thông báo không hợp lệ.");
+  if (typeof x.ghim !== "boolean" || typeof x.dang_dung !== "boolean")
+    return saiTbSt("Dữ liệu thông báo không hợp lệ.");
+  const hienTu = docNgayTbSt(x.hien_tu);
+  const hienDen = docNgayTbSt(x.hien_den);
+  if (hienTu === undefined || hienDen === undefined) return saiTbSt("Ngày hiển thị không hợp lệ.");
+  if (hienTu && hienDen && hienDen < hienTu)
+    return saiTbSt("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.");
+  return {
+    ok: true,
+    giaTri: {
+      ...(x.id !== undefined && { id: x.id as number }),
+      tieu_de: tieuDe,
+      noi_dung: x.noi_dung,
+      loai: x.loai as LoaiThongBao,
+      ghim: x.ghim,
+      hien_tu: hienTu,
+      hien_den: hienDen,
+      dang_dung: x.dang_dung,
+    },
+  };
+}
+
+/** Kiểm dữ liệu lưu mục sổ tay: kiểu, độ dài, thứ tự. Nhóm trống → "Chung". */
+export function kiemSoTayNhap(x: unknown): KetQuaKiemTbSt<SoTayNhap> {
+  if (!laDoiTuongTbSt(x)) return saiTbSt("Dữ liệu sổ tay không hợp lệ.");
+  if (x.id !== undefined && !laIdTbSt(x.id)) return saiTbSt("Mã mục sổ tay không hợp lệ.");
+  if (typeof x.tieu_de !== "string" || typeof x.noi_dung !== "string" || typeof x.nhom !== "string")
+    return saiTbSt("Dữ liệu sổ tay không hợp lệ.");
+  const tieuDe = x.tieu_de.trim();
+  const nhom = x.nhom.trim() || "Chung";
+  if (!tieuDe) return saiTbSt("Thiếu tiêu đề mục sổ tay.");
+  if (tieuDe.length > TIEU_DE_TB_ST_TOI_DA)
+    return saiTbSt(`Tiêu đề quá dài (tối đa ${TIEU_DE_TB_ST_TOI_DA} ký tự).`);
+  if (nhom.length > NHOM_SO_TAY_TOI_DA)
+    return saiTbSt(`Tên nhóm quá dài (tối đa ${NHOM_SO_TAY_TOI_DA} ký tự).`);
+  if (x.noi_dung.length > NOI_DUNG_SO_TAY_TOI_DA)
+    return saiTbSt(`Nội dung quá dài (tối đa ${NOI_DUNG_SO_TAY_TOI_DA} ký tự).`);
+  if (
+    x.thu_tu !== undefined &&
+    (typeof x.thu_tu !== "number" ||
+      !Number.isInteger(x.thu_tu) ||
+      Math.abs(x.thu_tu) > THU_TU_SO_TAY_TOI_DA)
+  )
+    return saiTbSt("Thứ tự không hợp lệ.");
+  if (typeof x.dang_dung !== "boolean") return saiTbSt("Dữ liệu sổ tay không hợp lệ.");
+  return {
+    ok: true,
+    giaTri: {
+      ...(x.id !== undefined && { id: x.id as number }),
+      nhom,
+      tieu_de: tieuDe,
+      noi_dung: x.noi_dung,
+      ...(x.thu_tu !== undefined && { thu_tu: x.thu_tu as number }),
+      dang_dung: x.dang_dung,
+    },
+  };
+}
+
 export type InlineToken =
   | { loai: "text"; noiDung: string }
   | { loai: "bold"; noiDung: string }

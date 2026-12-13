@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { Deal, SanPham } from "@/lib/data/types";
-import { timDealTheoId } from "@/lib/data";
+import { timDealTheoId } from "@/lib/data/cong-khai";
 import { dieuKienDeal, hookDeal, quaDeal, tenBoGoiY, tenDeal, tienNgan, tienThe } from "@/lib/deals/ngon-ngu";
 import { tenSanPham, thieuBanEn } from "@/components/deck/ngon-ngu-quet";
 import { lopNut } from "@/components/ui/Nut";

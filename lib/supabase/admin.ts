@@ -26,8 +26,13 @@ export function layAdmin(): SupabaseClient | null {
   return admin;
 }
 
-/** Máy dev/e2e không có khóa thì được dùng kho tạm trong bộ nhớ; production thì không. */
+/**
+ * Máy dev/e2e không có khóa thì được dùng kho tạm trong bộ nhớ; production thì không.
+ * Bảo mật 13/12: trên Cloud Run (luôn có biến K_SERVICE) thì không bao giờ cho, kể cả khi ai đó
+ * lỡ đặt VIVE_CHO_PHEP_KHO_TAM=1: kho tạm không kiểm quyền như database thật.
+ */
 export function choPhepKhoTam(): boolean {
+  if (process.env.K_SERVICE) return false;
   return (
     process.env.NODE_ENV !== "production" ||
     process.env.VIVE_CHO_PHEP_KHO_TAM === "1"

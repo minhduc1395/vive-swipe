@@ -28,6 +28,14 @@ export function linkAnhDrive(thamChieu: unknown): string | null {
 }
 
 /**
+ * Link ảnh được phép gắn vào thẻ `<a href>`: chỉ http(s) (chặn `javascript:`, `data:`...).
+ * Lớp chặn thứ 2 ở giao diện; server đã chỉ trả link Drive / URL ký của bucket.
+ */
+export function laLinkAnhAnToan(link: unknown): link is string {
+  return typeof link === "string" && /^https?:\/\/[^\s]+$/i.test(link);
+}
+
+/**
  * Tên file trên Drive: `<ngày>_<loại>_<mã ngắn phiếu hoặc dòng>_<thứ tự>.jpg`,
  * vd `2026-12-11_ban-giao_8b04b988_1.jpg`. Mã chỉ giữ chữ, số (tối đa 8 ký tự).
  */
