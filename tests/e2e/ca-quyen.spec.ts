@@ -177,6 +177,11 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     const homNay = page.locator("li[data-ngay]").filter({ has: page.locator("xpath=self::*[contains(@class,'bg-kem')]") });
     await expect(page.locator("li[data-ngay]")).toHaveCount(7);
     await expect(homNay).toHaveCount(1);
+    // Ngày đã qua gọn 1 dòng (details), tuần sau hiện ngay bên dưới để xem trước.
+    await expect(page.locator("li[data-da-qua] details:not([open])")).toHaveCount(
+      await page.locator("li[data-da-qua]").count(),
+    );
+    await expect(page.locator("[data-tuan-sau]")).toBeVisible();
     await homNay.getByRole("group", { name: /^Mở ca/ }).getByRole("button", { name: "Kho VIVE (thử)" }).click();
     await homNay.getByRole("group", { name: /^Mở ca/ }).getByPlaceholder("Ghi chú").fill("Đến 8h30");
     await homNay.getByRole("group", { name: /^Kết ca/ }).getByRole("button", { name: "Kho VIVE (thử)" }).click();
