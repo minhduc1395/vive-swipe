@@ -10,7 +10,7 @@ import { lopChip } from "@/components/ui/Nhan";
 import { ChonXep } from "./ChonXep";
 import { BangChiTiet } from "@/components/deck/BangChiTiet";
 import { AnhSanPhamO } from "@/components/deck/AnhSanPhamO";
-import { laySanPhamHienThi } from "@/lib/data";
+import { laySanPhamHienThi } from "@/lib/data/cong-khai";
 import { duongDanAnhCoThat } from "@/lib/anh";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import type { SanPham } from "@/lib/data/types";

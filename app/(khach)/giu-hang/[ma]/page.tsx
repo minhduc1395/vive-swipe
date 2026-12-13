@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { NutQuayLai } from "@/components/NutQuayLai";
 import { layDonGiuHangTheoMa } from "@/lib/giu-hang/kho-giu-hang";
+import type { DonGiuHangCongKhai } from "@/lib/giu-hang/types";
 import { ChiTietMaGiuHang } from "./ChiTietMaGiuHang";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +15,17 @@ export default async function TrangMaGiuHang({
 }) {
   const { ma } = await params;
   const t = await getTranslations("giu-hang");
-  const maChuanHoa = decodeURIComponent(ma).toUpperCase();
+  // Bảo mật 13/12: chỉ nhận đúng dạng mã VIVE-xxxx (chữ, số, gạch nối), không đưa chuỗi lạ xuống kho hay log
+  let maTho = ma;
+  try {
+    maTho = decodeURIComponent(ma);
+  } catch {
+    /* giữ nguyên khi chuỗi mã hóa hỏng */
+  }
+  const maChuanHoa = maTho.toUpperCase().slice(0, 40);
+  const maHopLe = /^VIVE-[A-Z0-9-]{1,30}$/.test(maChuanHoa);
 
-  const donGoc = await layDonGiuHangTheoMa(maChuanHoa);
+  const donGoc = maHopLe ? await layDonGiuHangTheoMa(maChuanHoa) : null;
 
   if (!donGoc) {
     return (
@@ -33,11 +42,16 @@ export default async function TrangMaGiuHang({
     );
   }
 
-  // Ai biết mã cũng mở được trang này: ẩn bớt số điện thoại, che bớt email
-  const don = {
-    ...donGoc,
-    sdt: donGoc.sdt.replace(/^(\d{2})\d+(\d{3})$/, "$1•••••$2"),
-    email: donGoc.email ? donGoc.email.replace(/^(.)[^@]*(@.*)$/, "$1•••$2") : null,
+  // Ai biết mã cũng mở được trang này (mã chỉ có 4 số): KHÔNG gửi tên, số điện thoại, email,
+  // mã khách hay ghi chú nhân viên xuống trình duyệt. Chỉ gửi đúng các trường trang cần hiển thị.
+  const don: DonGiuHangCongKhai = {
+    ma: donGoc.ma,
+    ngayDen: donGoc.ngayDen,
+    hetHan: donGoc.hetHan,
+    tongUocTinh: donGoc.tongUocTinh,
+    quaDuKien: donGoc.quaDuKien ?? null,
+    cacDong: donGoc.cacDong,
+    coEmail: Boolean(donGoc.email),
   };
 
   return (

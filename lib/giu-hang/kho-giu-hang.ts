@@ -217,6 +217,35 @@ export async function demSoDonDangGiuTheoSdt(sdt: string): Promise<number> {
   ).length;
 }
 
+/** Số đơn giữ hàng tạo trong `phut` phút gần nhất (mọi khách). Kho tạm máy dev/e2e: không giới hạn, trả 0. */
+export async function demDonTaoGanDay(phut: number): Promise<number> {
+  const admin = canAdminHoacKhoTam();
+  if (!admin) return 0;
+  const tu = new Date(Date.now() - phut * 60_000).toISOString();
+  const { count, error } = await admin
+    .from("giu_hang")
+    .select("id", { count: "exact", head: true })
+    .gte("tao_luc", tu);
+  if (error) throw new LoiKhoGiuHang(error.message);
+  return count ?? 0;
+}
+
+/** Số đơn giữ hàng có email này tạo trong `gio` giờ gần nhất. */
+export async function demDonTheoEmailGanDay(email: string, gio: number): Promise<number> {
+  const admin = canAdminHoacKhoTam();
+  const tu = new Date(Date.now() - gio * 3_600_000).toISOString();
+  if (!admin) {
+    return layKhoGiuHangLocal().filter((d) => d.email === email && d.taoLuc >= tu).length;
+  }
+  const { count, error } = await admin
+    .from("giu_hang")
+    .select("id", { count: "exact", head: true })
+    .eq("email", email)
+    .gte("tao_luc", tu);
+  if (error) throw new LoiKhoGiuHang(error.message);
+  return count ?? 0;
+}
+
 export async function kiemTraMaDaTonTai(ma: string): Promise<boolean> {
   const admin = canAdminHoacKhoTam();
   if (admin) {
@@ -385,7 +414,7 @@ export async function layDanhSachDonGiuHangHomNay(): Promise<
     .select(SELECT_GIU_HANG_CHI_TIET)
     .gte("ngay_den", homQua)
     .order("tao_luc", { ascending: false })
-    .limit(300);
+    .limit(1000);
   if (error) {
     console.error("[GiuHang] Lỗi tải danh sách giữ hàng:", error.message);
     throw new LoiKhoGiuHang(error.message, error.code);

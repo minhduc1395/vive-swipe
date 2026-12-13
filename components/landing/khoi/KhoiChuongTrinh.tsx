@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { KhoiChuongTrinh } from "@/lib/chien-dich/types";
 import type { Deal } from "@/lib/data/types";
-import { timDealTheoId } from "@/lib/data";
+import { timDealTheoId } from "@/lib/data/cong-khai";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import { dinhDangGiaLanding } from "@/lib/trang-chu/dinh-dang";
 import { chuTheoNgonNgu } from "@/lib/trang-chu/ngon-ngu";

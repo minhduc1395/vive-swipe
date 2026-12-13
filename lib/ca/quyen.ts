@@ -76,3 +76,46 @@ export function quyenSuaTonHang(nguoi: NguoiCa, phieuNgay: readonly CaPhieu[]): 
     return { ...DUOC, phuTrach };
   return tuChoi(phuTrach, undefined, CAU_CHI_NGUOI_TRONG_CA);
 }
+
+export interface BoiCanhThayPhieu extends BoiCanhCa {
+  /** Hôm nay theo giờ VN ("YYYY-MM-DD"). */
+  homNay: string;
+  /** Người lập có được ghi vào phiếu cũ không (cùng thế giới thật / thử; quản trị ghi cả hai). */
+  cungTheGioi: boolean;
+  /** Mọi phiếu hôm nay (cả 2 thế giới) để dò phiếu thay đã có; bỏ trống thì dùng `phieu`. */
+  phieuHomNay?: readonly CaPhieu[];
+}
+
+/**
+ * Quyền lập phiếu mới thay phiếu `cu` đã khoá (bảo mật 13/12): trước đây đường `thay_cho` bỏ qua
+ * luật ngày và luật "người đang trong ca".
+ * - Chỉ thay phiếu của hôm nay, đã hoàn tất (không phải nháp / huỷ), chưa có phiếu thay còn hiệu lực.
+ * - Người lập phiếu cũ (hoặc quản trị), cùng thế giới thật / thử với phiếu cũ.
+ * - Nhân viên: giao ca / kết ca vẫn theo luật người đang trong ca, tính như SAU KHI phiếu mới (nháp)
+ *   đã thế chỗ phiếu cũ, vd người giao lập lại phiếu giao ca bị báo sai sót, người kết ca lập lại
+ *   phiếu kết ca đã khoá.
+ * `bc.phieu`: phiếu hôm nay đúng thế giới của người làm (như `quyenTheoCa`).
+ */
+export function quyenThayPhieu(cu: CaPhieu, nguoi: NguoiCa, bc: BoiCanhThayPhieu): QuyenCa {
+  if (cu.nguoi_lap !== nguoi.id && !nguoi.laQuanTri)
+    return tuChoi([], bc.ten, "Chỉ người lập phiếu cũ được lập phiếu thay");
+  if (!bc.cungTheGioi) return tuChoi([], bc.ten, "Tài khoản thử không lập phiếu thay phiếu thật");
+  if (cu.ngay !== bc.homNay) return tuChoi([], bc.ten, "Chỉ lập phiếu thay cho phiếu của hôm nay");
+  if (cu.trang_thai === "nhap" || cu.trang_thai === "huy")
+    return tuChoi([], bc.ten, "Chỉ lập phiếu thay cho phiếu đã hoàn tất");
+  if ((bc.phieuHomNay ?? bc.phieu).some((p) => p.thay_cho === cu.id && p.trang_thai !== "huy"))
+    return tuChoi([], bc.ten, "Phiếu này đã có phiếu thay");
+  if (nguoi.laQuanTri) return DUOC;
+  // Phiếu nháp giả định thế chỗ phiếu cũ: chuỗi ca tính như lúc người này sắp hoàn tất phiếu mới
+  const nhapMoi: CaPhieu = {
+    ...cu,
+    id: `${cu.id}:thay`,
+    trang_thai: "nhap",
+    nguoi_lap: nguoi.id,
+    nguoi_nhan: null,
+    nhan_luc: null,
+    hoan_tat_luc: null,
+    thay_cho: cu.id,
+  };
+  return quyenTheoCa(cu.loai, nguoi, { phieu: [...bc.phieu, nhapMoi], ten: bc.ten });
+}

@@ -25,6 +25,7 @@ import {
 } from "./san-pham-kho";
 import {
   GIOI_HAN_BYTE_EXCEL,
+  LoiNhapExcel,
   phanTichFileExcelSanPham,
   taoFileExcelMau,
   xuatFileExcelSanPham,
@@ -278,6 +279,8 @@ export async function layDuLieuQuanTriServer(): Promise<DuLieuQuanTri> {
       .from("su_kien")
       .select("id, ten, du_lieu, tao_luc")
       .like("ten", "quan_tri_%")
+      // Chỉ lấy dòng do server ghi (khach_id null); khách tự chèn su_kien luôn có khach_id của mình
+      .is("khach_id", null)
       .order("tao_luc", { ascending: false })
       .limit(30),
   ]);
@@ -912,12 +915,13 @@ export async function taoLoXemTruocExcelServer(params: {
   vaiTro: "kho" | "quan_tri";
 }): Promise<LoNhapLieuItem> {
   const tenFile = params.tenFile.trim() || "san-pham.xlsx";
+  // LoiNhapExcel: lỗi do file người dùng, route tải lên được phép hiện nguyên văn
   if (params.buffer.byteLength > GIOI_HAN_BYTE_EXCEL) {
-    throw new Error("Dung lượng file vượt quá giới hạn 5 MB.");
+    throw new LoiNhapExcel("Dung lượng file vượt quá giới hạn 5 MB.");
   }
   const tenLower = tenFile.toLowerCase();
   if (!tenLower.endsWith(".xlsx") && !tenLower.endsWith(".csv")) {
-    throw new Error("Chỉ hỗ trợ file định dạng .xlsx hoặc .csv.");
+    throw new LoiNhapExcel("Chỉ hỗ trợ file định dạng .xlsx hoặc .csv.");
   }
 
   const { sanPham } = await layDanhSachSanPhamKhoServer();

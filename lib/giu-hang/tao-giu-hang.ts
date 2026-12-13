@@ -9,8 +9,12 @@ import { layAdmin } from "@/lib/supabase/admin";
 import { hopNhatDongDeal } from "@/lib/supabase/du-lieu";
 import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
 import { tinhGio, type MucGioInput } from "@/lib/deals/gio-hang";
+import { layDealHienThi } from "@/lib/deals/hien-thi";
+import { quaTanSuat } from "@/lib/gioi-han-tan-suat";
 import { guiEmailXacNhanGiuHang } from "@/lib/email/xac-nhan-giu-hang";
 import {
+  demDonTaoGanDay,
+  demDonTheoEmailGanDay,
   demSoDonDangGiuTheoSdt,
   kiemTraMaDaTonTai,
   luuDonGiuHang,
@@ -47,7 +51,22 @@ export function kiemTraEmail(email: string): boolean {
 export const TEN_TOI_DA = 80;
 export const EMAIL_TOI_DA = 254;
 export const SO_DONG_GIO_TOI_DA = 60;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Bảo mật 13/12: số lượng tối đa mỗi dòng khi giữ hàng (chặn số khổng lồ gửi thẳng vào hành động). */
+export const SO_LUONG_MOI_DONG_TOI_DA = 99;
+/** Cầu dao chống làm ngập: quá số đơn này trong 10 phút (mọi khách cộng lại) thì tạm ngừng nhận đơn mới. */
+export const SO_DON_TOI_DA_10_PHUT = 60;
+/** Một địa chỉ email chỉ nhận tối đa số thư xác nhận này trong 24 giờ (chống dùng web để dội thư người khác). */
+export const SO_THU_XAC_NHAN_TOI_DA_24_GIO = 3;
+
+/**
+ * Tên khách: không nhận ký tự điều khiển, thẻ HTML, địa chỉ web hay email
+ * (tên được in vào email gửi từ tên miền VIVE, không để kẻ xấu chèn đường link vào thư).
+ */
+export function kiemTraTenKhach(ten: string): boolean {
+  if (!ten || ten.length > TEN_TOI_DA) return false;
+  if (/[\u0000-\u001f\u007f<>@\/\\]|https?:|www\./i.test(ten)) return false;
+  return /\p{L}/u.test(ten);
+}
 
 /**
  * Tính ngày và giờ hết hạn theo giờ Việt Nam (UTC+7).
@@ -127,7 +146,7 @@ async function taiGiaTuDatabase(): Promise<{
 export async function xuLyTaoGiuHang(
   input: ThongTinDatGiuHangInput,
 ): Promise<KetQuaTaoGiuHang> {
-  const { ten, sdt, email, ngayDen, dongYChinhSach, gio, khachId } = input;
+  const { ten, sdt, email, ngayDen, dongYChinhSach, gio } = input;
 
   // 0. #177: booth đang đóng thì không tạo đơn, không ghi Supabase (kể cả khi gọi thẳng hành động này)
   if (dangTamDungGiuHang()) {
@@ -149,7 +168,7 @@ export async function xuLyTaoGiuHang(
 
   // 2. Kiểm tra họ và tên
   const tenClean = (typeof ten === "string" ? ten : "").trim();
-  if (!tenClean || tenClean.length > TEN_TOI_DA) {
+  if (!kiemTraTenKhach(tenClean)) {
     return {
       ok: false,
       loi: "Vui lòng nhập họ và tên để nhân viên liên hệ.",
@@ -190,7 +209,17 @@ export async function xuLyTaoGiuHang(
   if (
     gio.length > SO_DONG_GIO_TOI_DA ||
     (ngayDen !== "hom_nay" && ngayDen !== "ngay_mai") ||
-    gio.some((m) => !m || typeof m !== "object" || !Number.isFinite(Number(m.soLuong)))
+    gio.some(
+      (m) =>
+        !m ||
+        typeof m !== "object" ||
+        typeof m.soLuong !== "number" ||
+        !Number.isInteger(m.soLuong) ||
+        m.soLuong < 1 ||
+        m.soLuong > SO_LUONG_MOI_DONG_TOI_DA ||
+        (m.sanPhamId != null && (typeof m.sanPhamId !== "string" || m.sanPhamId.length > 64)) ||
+        (m.dealId != null && (typeof m.dealId !== "string" || m.dealId.length > 64)),
+    )
   ) {
     return {
       ok: false,
@@ -210,26 +239,51 @@ export async function xuLyTaoGiuHang(
       };
     }
 
-    // 7. Tính lại giá toàn bộ trên server bằng tinhGio
-    const mucGioInput: MucGioInput[] = gio.map((item) => {
-      if (item.loai === "combo" && item.dealId) {
-        return {
-          loai: "combo",
-          deal_id: item.dealId,
-          so_luong: item.soLuong,
-        };
-      }
+    // 6b. Cầu dao chống làm ngập (bảo mật 13/12): hành động này ai cũng gọi được, không cần đăng nhập.
+    // Quá nhiều đơn trong 10 phút thì tạm ngừng nhận để không hết mã và không che mất đơn thật của nhân viên.
+    if ((await demDonTaoGanDay(10)) >= SO_DON_TOI_DA_10_PHUT) {
+      console.error("[GiuHang] Cầu dao: quá nhiều đơn giữ hàng trong 10 phút, tạm ngừng nhận đơn mới");
       return {
-        loai: "san_pham",
-        san_pham_id: item.sanPhamId || "",
-        so_luong: item.soLuong,
+        ok: false,
+        loi: "Đang có quá nhiều lượt giữ hàng. Bạn thử lại sau ít phút hoặc đến thẳng booth để nhân viên hỗ trợ.",
+        maLoi: "he_thong",
       };
+    }
+
+    // 7. Tính lại giá toàn bộ trên server bằng tinhGio
+    const { sanPham, deals } = await taiGiaTuDatabase();
+    // Combo chỉ nhận deal đang được phép hiện cho khách (đang chạy, hiện, đúng ngày, may rủi đã đăng ký).
+    // Deal đã hủy, đang đề xuất hay đang ẩn không được giữ, kể cả khi gọi thẳng hành động với mã deal đoán được.
+    const dealDuocGiu = new Set(layDealHienThi(deals).map((d) => d.id));
+    const mucGioInput: MucGioInput[] = gio.flatMap((item): MucGioInput[] => {
+      if (item.loai === "combo" && item.dealId) {
+        if (!dealDuocGiu.has(item.dealId)) return [];
+        return [
+          {
+            loai: "combo",
+            deal_id: item.dealId,
+            so_luong: item.soLuong,
+          },
+        ];
+      }
+      return [
+        {
+          loai: "san_pham",
+          san_pham_id: item.sanPhamId || "",
+          so_luong: item.soLuong,
+        },
+      ];
     });
 
-    const { sanPham, deals } = await taiGiaTuDatabase();
     const ketQuaGio = tinhGio(mucGioInput, sanPham, deals);
 
-    if (ketQuaGio.cac_dong.length === 0) {
+    // Không nhận dòng 0đ (deal không có giá combo) và tổng vượt giới hạn số nguyên của database
+    if (
+      ketQuaGio.cac_dong.length === 0 ||
+      ketQuaGio.cac_dong.some((d) => !(d.gia_sau_uu_dai > 0)) ||
+      !(ketQuaGio.tong_tam_tinh > 0) ||
+      ketQuaGio.tong_tam_tinh > 2_000_000_000
+    ) {
       return {
         ok: false,
         loi: "Không có sản phẩm hợp lệ trong giỏ hàng.",
@@ -256,7 +310,8 @@ export async function xuLyTaoGiuHang(
     const donMoi: DonGiuHangChiTiet = {
       id: crypto.randomUUID(),
       ma,
-      khachId: typeof khachId === "string" && UUID.test(khachId) ? khachId : null,
+      // Bảo mật 13/12: không nhận mã khách do trình duyệt gửi lên (không kiểm chứng được, giao diện cũng không gửi)
+      khachId: null,
       ten: tenClean,
       sdt: sdtChuanHoa,
       email: emailClean || null,
@@ -285,8 +340,15 @@ export async function xuLyTaoGiuHang(
       }
     }
 
-    // 10. Gửi email xác nhận nếu có email
-    if (emailClean) {
+    // 10. Gửi email xác nhận nếu có email. Một địa chỉ chỉ nhận vài thư mỗi 24 giờ
+    // (đơn vừa lưu đã được tính), quá số đó vẫn giữ hàng nhưng không gửi thêm thư.
+    const duocGuiThu =
+      Boolean(emailClean) &&
+      (await demDonTheoEmailGanDay(emailClean, 24).catch(() => 0)) <= SO_THU_XAC_NHAN_TOI_DA_24_GIO;
+    if (emailClean && !duocGuiThu) {
+      console.warn("[GiuHang] Bỏ qua thư xác nhận: địa chỉ này đã nhận đủ số thư trong 24 giờ");
+    }
+    if (emailClean && duocGuiThu) {
       await guiEmailXacNhanGiuHang({
         to: emailClean,
         ten: tenClean,
@@ -332,4 +394,30 @@ export async function xuLyTaoGiuHang(
       maLoi: "he_thong",
     };
   }
+}
+
+/** Mỗi địa chỉ IP tạo tối đa 12 đơn giữ hàng trong 10 phút (khách dùng chung wifi vẫn đủ dùng). */
+const SO_DON_MOI_IP = 12;
+const CUA_SO_IP_MS = 10 * 60_000;
+
+/**
+ * Cửa vào của hành động công khai `actionTaoGiuHang` (bảo mật 13/12): ai cũng gọi được, nên chặn
+ * một máy bắn liên tục (làm ngập bảng nhân viên, dùng hết mã, dội thư xác nhận vào hộp thư người khác)
+ * trước khi chạy `xuLyTaoGiuHang`.
+ */
+export async function xuLyTaoGiuHangCongKhai(
+  input: unknown,
+  ip: string
+): Promise<KetQuaTaoGiuHang> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, loi: "Không có sản phẩm hợp lệ trong giỏ hàng.", maLoi: "khong_hop_le" };
+  }
+  if (quaTanSuat(`giu-hang:${ip}`, SO_DON_MOI_IP, CUA_SO_IP_MS)) {
+    return {
+      ok: false,
+      loi: "Bạn vừa giữ hàng nhiều lần liên tiếp. Vui lòng thử lại sau ít phút hoặc đến thẳng booth để nhân viên hỗ trợ.",
+      maLoi: "he_thong",
+    };
+  }
+  return xuLyTaoGiuHang(input as ThongTinDatGiuHangInput);
 }

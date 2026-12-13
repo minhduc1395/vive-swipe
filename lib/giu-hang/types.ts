@@ -69,3 +69,17 @@ export interface DonGiuHangChiTiet {
   taoLuc: string;
   cacDong: DongGiuHangXacNhan[];
 }
+
+/**
+ * Phần đơn giữ hàng được phép gửi xuống trình duyệt ở trang /giu-hang/[ma] (ai biết mã cũng mở được).
+ * Không có tên, số điện thoại, email, mã khách, ghi chú nhân viên.
+ */
+export interface DonGiuHangCongKhai {
+  ma: string;
+  ngayDen: string;
+  hetHan: string;
+  tongUocTinh: number;
+  quaDuKien: string | null;
+  cacDong: DongGiuHangXacNhan[];
+  coEmail: boolean;
+}

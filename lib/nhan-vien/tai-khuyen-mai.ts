@@ -2,7 +2,12 @@
  * Tải deal cho tab Khuyến mãi (BOD 12/12): đọc thẳng bảng `deal` và `san_pham` mỗi lần mở tab /
  * mỗi 5 phút, không dùng cache chung của trang khách. Không kết nối được thì dùng dữ liệu tĩnh.
  */
-import { DEALS, SAN_PHAM } from "@/lib/data";
+import {
+  COT_SAN_PHAM_CONG_KHAI,
+  DEALS,
+  SAN_PHAM,
+  dienCotNoiBoTrong,
+} from "@/lib/data/cong-khai";
 import { DealSchema, SanPhamSchema, type Deal, type SanPham } from "@/lib/data/types";
 import { laySupabase } from "@/lib/supabase/client";
 import { hopNhatDongDeal } from "@/lib/supabase/du-lieu";
@@ -28,11 +33,13 @@ async function taiSanPhamMoi(): Promise<SanPham[]> {
   const sb = laySupabase();
   if (!sb) return SAN_PHAM;
   try {
-    const { data, error } = await sb.from("san_pham").select("*");
+    const { data, error } = await sb.from("san_pham").select(COT_SAN_PHAM_CONG_KHAI);
     if (error || !data) return SAN_PHAM;
     const db: SanPham[] = [];
     for (const row of data) {
-      const kq = SanPhamSchema.safeParse(row);
+      const kq = SanPhamSchema.safeParse(
+        dienCotNoiBoTrong(row as unknown as Record<string, unknown>)
+      );
       if (kq.success) db.push(kq.data);
     }
     return gopSanPham(SAN_PHAM, db);

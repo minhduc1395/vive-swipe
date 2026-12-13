@@ -6,6 +6,7 @@ test-results
 .git
 .github
 *.md
+public/**/*.md
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
