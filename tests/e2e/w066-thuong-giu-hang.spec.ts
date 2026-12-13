@@ -11,7 +11,10 @@ test.describe("W066 · Trang nhân viên báo thưởng +1 lượt quay từ 27/
 
   test("TIÊU CHÍ XONG: Ngày 27/11 bấm Đã lấy thấy Tặng thêm; ngày 26/11 không hiện; ảnh 390px", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    // Đơn mẫu VIVE-5190 nằm trong kho tạm dùng chung của máy chủ e2e: chạy song song 2 thiết bị thì
+    // bên này bấm "Đã lấy" làm hỏng bên kia. Test tự đặt cỡ 390px nên chỉ cần chạy 1 thiết bị.
+    test.skip(testInfo.project.name !== "pixel-7", "Dùng chung đơn mẫu, chỉ chạy trên pixel-7");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(new Date("2026-11-27T10:00:00+07:00"));
 
@@ -23,9 +26,15 @@ test.describe("W066 · Trang nhân viên báo thưởng +1 lượt quay từ 27/
     await expect(
       page.getByRole("heading", { name: "Giữ hàng hôm nay" }),
     ).toBeVisible();
+    const btnDaLay = page.getByRole("button", { name: "Đã lấy", exact: true });
+    // Lần chạy trước (cùng máy chủ) đã bấm "Đã lấy": đưa đơn về "Đã soạn" để bắt đầu lại
+    await expect(page.getByRole("region", { name: "Chi tiết mã giữ hàng" })).toBeVisible();
+    if (await btnDaLay.isDisabled()) {
+      await page.getByRole("button", { name: "Đã soạn", exact: true }).click();
+      await expect(btnDaLay).toBeEnabled();
+    }
     await expect(page.getByTestId("thuong-giu-hang-nhan-vien")).toHaveCount(0);
 
-    const btnDaLay = page.getByRole("button", { name: "Đã lấy", exact: true });
     await btnDaLay.scrollIntoViewIfNeeded();
     await btnDaLay.click();
 
