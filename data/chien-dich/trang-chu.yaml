@@ -228,7 +228,7 @@ luoi_doi:
         den: "/danh-muc?thuong-hieu=Tiela"
         kieu: "chinh"
 
-  # Hàng 4: 3 ô nhỏ. Gội + xả RUEM: chờ ảnh dầu gội 8809722452683 (Media làm lại W086) rồi thêm san_pham cả 2 chai (xả 8809722452690 đã có).
+  # Hàng 4: 3 ô nhỏ. Gội + xả RUEM: ảnh nền trong cả 2 chai (W086, PR #282 + #290).
   - id: "combo-ruem-toc"
     mau_nen: "cat"
     co: "nho"
@@ -236,6 +236,7 @@ luoi_doi:
     tieu_de_en: "RUEM Hair Duo"
     phu_de_truoc: "Cặp dầu gội và dầu xả 400ml."
     phu_de_truoc_en: "Shampoo and conditioner pair, 400ml."
+    san_pham: ["8809722452683", "8809722452690"]
     deal_id: "MIND-CB3"
     thuong_hieu: "RUEM"
     nhan_thuong_hieu: "RUEM"
@@ -334,7 +335,7 @@ truot_combo:
       nhan: "RUEM"
       ten: "Dầu gội + Dầu xả 400ml"
       ten_en: "Shampoo + Conditioner 400ml"
-      so_lon: "+4"
+      san_pham: ["8809722452683", "8809722452690"]
     - deal_id: "LP-SRM-2T1"
       thuong_hieu: "LOPOE"
       mau_nen: "cat"

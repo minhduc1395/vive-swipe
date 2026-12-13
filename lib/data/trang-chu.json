@@ -315,6 +315,10 @@
       "deal_id": "MIND-CB3",
       "thuong_hieu": "RUEM",
       "nhan_thuong_hieu": "RUEM",
+      "san_pham": [
+        "8809722452683",
+        "8809722452690"
+      ],
       "nut": [
         {
           "chu": "Xem deal",
@@ -435,7 +439,10 @@
         "nhan": "RUEM",
         "ten": "Dầu gội + Dầu xả 400ml",
         "ten_en": "Shampoo + Conditioner 400ml",
-        "so_lon": "+4"
+        "san_pham": [
+          "8809722452683",
+          "8809722452690"
+        ]
       },
       {
         "deal_id": "LP-SRM-2T1",
