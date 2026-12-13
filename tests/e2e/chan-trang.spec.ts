@@ -72,7 +72,7 @@ test.describe("W049 · Chân trang gọn 4 cụm (bản 2)", () => {
     }
   });
 
-  test("2. Ở điện thoại 390x844 trên /deal: © nằm trên tab dưới không bị che, nút >= 44px, công ty 11px, cao <= 400px (trừ tab)", async ({
+  test("2. Ở điện thoại 390x844 trên /deal: © nằm ngay trên tab dưới (không bị che, không thừa khoảng trống), nút >= 44px, công ty 11px, cao <= 400px", async ({
     page,
   }) => {
     await datDaKhaoSat(page);
@@ -108,6 +108,10 @@ test.describe("W049 · Chân trang gọn 4 cụm (bản 2)", () => {
     expect(banQuyenBox!.y + banQuyenBox!.height).toBeLessThanOrEqual(
       tabBox!.y + 1
     );
+    // 13/12: thanh tab nằm trong luồng trang nên chân trang không chừa thêm chỗ; © cách tab <= 24px
+    expect(
+      tabBox!.y - (banQuyenBox!.y + banQuyenBox!.height)
+    ).toBeLessThanOrEqual(24);
 
     // 3 nút mạng xã hội và nút Chỉ đường >= 44px
     const mxhLinks = footer.locator('nav[aria-label="Mạng xã hội"] a');
@@ -131,15 +135,20 @@ test.describe("W049 · Chân trang gọn 4 cụm (bản 2)", () => {
       .evaluate((el) => getComputedStyle(el).fontSize);
     expect(congTyFontSize).toBe("11px");
 
-    // Chiều cao chân trang chưa tính phần chừa tab <= 400px
-    const chieuCaoKhongTinhTab = await footer.evaluate((el) => {
-      const khung = el.querySelector(".ct-khung") || el;
-      const pb = Number.parseFloat(getComputedStyle(khung).paddingBottom) || 0;
-      const chieuCao = el.getBoundingClientRect().height;
-      // Trừ phần chừa tab ~72px
-      return chieuCao - Math.max(0, pb - 16);
+    // Cả chân trang (không còn phần chừa tab) cao <= 400px
+    const footerBox = await footer.boundingBox();
+    expect(footerBox).not.toBeNull();
+    expect(footerBox!.height).toBeLessThanOrEqual(400);
+
+    // Thẻ booth: địa chỉ chạy hết chiều ngang thẻ, tối đa 2 dòng ở 390px
+    const diaChi = footer.locator(".ct-booth .ct-dia-chi");
+    const soDong = await diaChi.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return Math.round(
+        el.getBoundingClientRect().height / Number.parseFloat(cs.lineHeight)
+      );
     });
-    expect(chieuCaoKhongTinhTab).toBeLessThanOrEqual(400);
+    expect(soDong).toBeLessThanOrEqual(2);
   });
 
   test("3. Kiểm tra link MXH chính xác, địa chỉ booth Phường Sài Gòn và ẩn SĐT", async ({
