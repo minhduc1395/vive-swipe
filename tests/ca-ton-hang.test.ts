@@ -346,13 +346,17 @@ describe("#207 · Server Actions Tồn hàng", () => {
     expect(b.sp(SP1)?.demQuay).toMatchObject({ so: 4, nguoi: "dev-nv", phieuId: mo.id });
     expect(b.sp(SP2)?.quay).toBe(2);
 
-    // B đếm quầy từ phiếu giao ca mới của mình: sửa 1 dòng
+    // BOD 13/12: phiếu giao ca không đếm sản phẩm. B (đang trong ca) đếm lại 1 dòng ở Đếm quầy riêng
     sau(5);
     const g2 = chacChan(await A.actionTaoPhieu(NV_B, { loai: "giao_ca" }));
-    chacChan(await A.actionThemDong(NV_B, "ca_dem_hang", { phieu_id: g2.id, che_do: "ke", san_pham_id: SP1, so_luong: 4 }));
+    expect(
+      await A.actionThemDong(NV_B, "ca_dem_hang", { phieu_id: g2.id, che_do: "ke", san_pham_id: SP1, so_luong: 4 }),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le", loi: expect.stringMatching(/Giao ca không cần đếm/) });
+    expect((await ton(NV_A)).sp(SP1)?.demQuay).toMatchObject({ nguoi: "dev-nv", phieuId: mo.id });
+    chacChan(await A.actionThemDong(NV_B, "ca_dem_hang", { phieu_id: null, che_do: "ke", san_pham_id: SP1, so_luong: 4 }));
     const sauDem = await ton(NV_A);
     expect(sauDem.sp(SP1)).toMatchObject({ quay: 4, psQuay: { raKe: 0, loi: 0 } });
-    expect(sauDem.sp(SP1)?.demQuay).toMatchObject({ nguoi: "dev-kho", phieuId: g2.id });
+    expect(sauDem.sp(SP1)?.demQuay).toMatchObject({ nguoi: "dev-kho", phieuId: null });
     // A không còn trong ca: xem được, không sửa được
     expect(sauDem.quyen.duoc).toBe(false);
     expect(

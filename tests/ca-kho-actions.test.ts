@@ -272,6 +272,48 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
     expect(dongMoiNhat(ds).map((x) => [x.id, x.so_luong])).toEqual([[moi.id, 8]]);
   });
 
+  it("BOD 13/12: giao giữa ca không đếm sản phẩm; mở ca, kết ca và đếm riêng vẫn đếm được", async () => {
+    await moCaXongTam();
+    const dem = (phieu_id: string | null) =>
+      A.actionThemDong(NV_A, "ca_dem_hang", { phieu_id, che_do: "ke", san_pham_id: SP, so_luong: 3 });
+
+    const giao = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca" }));
+    expect(await dem(giao.id)).toEqual({
+      ok: false,
+      ma: "khong_hop_le",
+      loi: "Giao ca không cần đếm sản phẩm. Chỉ đếm lúc mở ca và kết ca.",
+    });
+    // Nhập lần mới cũng không chuyển được dòng đếm sang phiếu giao ca
+    const rieng = chacChan(await dem(null));
+    expect(
+      await A.actionNhapLanMoi(NV_A, "ca_dem_hang", rieng.id, {
+        phieu_id: giao.id,
+        che_do: "ke",
+        san_pham_id: SP,
+        so_luong: 4,
+      }),
+    ).toMatchObject({ ok: false, ma: "khong_hop_le" });
+    expect(chacChan(await A.actionDongHomNay(NV_A, "ca_dem_hang"))).toHaveLength(1);
+
+    // Kết ca vẫn đếm gắn phiếu như cũ
+    const ket = chacChan(await A.actionTaoPhieu(NV_A, { loai: "ket_ca" }));
+    expect(chacChan(await dem(ket.id))).toMatchObject({ phieu_id: ket.id, so_luong: 3 });
+  });
+
+  it("BOD 13/12: mở ca vẫn đếm gắn phiếu (bước 02)", async () => {
+    const mo = chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca" }));
+    expect(
+      chacChan(
+        await A.actionThemDong(NV_A, "ca_dem_hang", {
+          phieu_id: mo.id,
+          che_do: "ke",
+          san_pham_id: SP,
+          so_luong: 5,
+        }),
+      ),
+    ).toMatchObject({ phieu_id: mo.id, so_luong: 5 });
+  });
+
   it("kho tạm chặn đổi người / giờ / thay_cho như trigger DB", async () => {
     await moCaXongTam();
     const kho = layKhoCa();

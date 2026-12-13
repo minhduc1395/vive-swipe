@@ -861,6 +861,8 @@ export async function actionLayTien(
 
 // ===================== Dòng nhập: đếm hàng, xuất nhập kho, hàng lỗi =====================
 
+const CAU_GIAO_CA_KHONG_DEM = "Giao ca không cần đếm sản phẩm. Chỉ đếm lúc mở ca và kết ca.";
+
 /** Đọc và kiểm nội dung 1 dòng (gộp với dòng cũ khi sửa). */
 
 async function docNoiDung<B extends BangDong>(
@@ -878,7 +880,10 @@ async function docNoiDung<B extends BangDong>(
   if (bang === "ca_dem_hang") {
     const phieu_id = chuoi(gop.phieu_id, "Phiếu", 64);
     if (phieu_id && phieu_id !== cu?.["phieu_id" as keyof NoiDungDong<B>]) {
-      if (!(await kho.layPhieu(phieu_id))) throw new LoiNhap("Phiếu không tồn tại");
+      const p = await kho.layPhieu(phieu_id);
+      if (!p) throw new LoiNhap("Phiếu không tồn tại");
+      // BOD 13/12: giao giữa ca không đếm sản phẩm, không nhận dòng đếm mới gắn phiếu giao ca
+      if (p.loai === "giao_ca") throw new LoiNhap(CAU_GIAO_CA_KHONG_DEM);
     }
     const che_do = trongDs(gop.che_do, CHE_DO_DEM, "Chế độ đếm");
     if (che_do === "kiem_ke" && nv.vaiTro !== "quan_tri")
