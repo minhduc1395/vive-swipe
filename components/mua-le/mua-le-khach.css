@@ -104,11 +104,11 @@ html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::after {
   right: 10px;
   width: 62px;
   height: 58px;
-  background-image: var(--gs-anh-tuyet-vang), var(--gs-anh-tuyet-do), var(--gs-anh-tuyet-vang);
+  background-image: var(--gs-anh-tuyet-trang-day), var(--gs-anh-tuyet-trang-day), var(--gs-anh-tuyet-trang-day);
   background-repeat: no-repeat;
   background-size: 26px 26px, 16px 16px, 13px 13px;
   background-position: right 2px top 2px, left 4px top 22px, right 14px bottom 2px;
-  opacity: 0.75;
+  filter: drop-shadow(0 1px 1.5px var(--gs-bong-tuyet));
 }
 
 @media (min-width: 768px) {
@@ -198,8 +198,8 @@ html[data-mua="giang-sinh"] [data-vung="khach"]:is([data-duong="danh-muc"], [dat
   bottom: 8px;
   width: 16px;
   height: 16px;
-  background: var(--gs-anh-tuyet-vang) center / contain no-repeat;
-  opacity: 0.6;
+  background: var(--gs-anh-tuyet-trang-day) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1.5px var(--gs-bong-tuyet));
   pointer-events: none;
 }
 
