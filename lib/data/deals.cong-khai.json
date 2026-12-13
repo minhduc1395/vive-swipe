@@ -1,0 +1,957 @@
+[
+  {
+    "id": "LOPOE-25",
+    "ten": "LOPOE giảm 25% khi mua kèm",
+    "ten_en": "25% off LOPOE with any other item",
+    "loai": "giam_khi_mua_kem",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "ap_dung_cho": [
+      "LOPOE-CF",
+      "LOPOE-AMP",
+      "LOPOE-CR"
+    ],
+    "dieu_kien": "Hóa đơn có ít nhất 1 sản phẩm không phải LOPOE",
+    "dieu_kien_en": "Cart contains at least 1 non-LOPOE item",
+    "gia_uu_dai": {
+      "LOPOE-CF": 186000,
+      "LOPOE-AMP": 314000,
+      "LOPOE-CR": 411000
+    },
+    "khong_cong_voi": [
+      "LOPOE-COMBO-2SRM",
+      "LOPOE-COMBO-KEM-AMP",
+      "LOPOE-COMBO-BO3",
+      "KM-10"
+    ],
+    "hook": "LOPOE giảm 25% khi mua kèm sản phẩm bất kỳ tại VIVE",
+    "hook_en": "Get 25% off LOPOE when you buy any other item at VIVE"
+  },
+  {
+    "id": "LOPOE-COMBO-2SRM",
+    "ten": "Combo 2 sữa rửa mặt LOPOE",
+    "ten_en": "LOPOE 2x Cleansing Foam Combo",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "hook": "Sữa rửa mặt LOPOE combo 2 chai 349K",
+    "hook_en": "LOPOE Cleansing Foam combo: 2 bottles for 349K",
+    "thanh_phan": [
+      {
+        "id": "LOPOE-CF",
+        "so_luong": 2
+      }
+    ],
+    "gia_combo": 349000,
+    "qua": "Túi sample và 1 kem chống nắng hoặc kem mềm da",
+    "qua_en": "Sample pouch and 1 sunscreen or skin softening cream",
+    "gioi_han_qua": 15
+  },
+  {
+    "id": "LOPOE-COMBO-KEM-AMP",
+    "ten": "Combo kem dưỡng và ampoule LOPOE",
+    "ten_en": "LOPOE Moisture Cream & Ampoule Combo",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "thanh_phan": [
+      {
+        "id": "LOPOE-CR",
+        "so_luong": 1
+      },
+      {
+        "id": "LOPOE-AMP",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 725000,
+    "qua": "1 ampoule LOPOE",
+    "qua_en": "1 LOPOE ampoule",
+    "gioi_han_qua": 13,
+    "khi_het_qua": {
+      "gia_combo": 699000,
+      "qua": null
+    }
+  },
+  {
+    "id": "LOPOE-COMBO-BO3",
+    "ten": "Bộ 3 LOPOE",
+    "ten_en": "LOPOE Better Balance Trio",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "hook": "Mua bộ 3 LOPOE, tặng thêm kem dưỡng",
+    "hook_en": "Buy the LOPOE Trio, get an extra Moisture Cream",
+    "thanh_phan": [
+      {
+        "id": "LOPOE-CF",
+        "so_luong": 1
+      },
+      {
+        "id": "LOPOE-AMP",
+        "so_luong": 1
+      },
+      {
+        "id": "LOPOE-CR",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 911000,
+    "qua": "1 kem dưỡng LOPOE",
+    "qua_en": "1 LOPOE moisture cream",
+    "gioi_han_qua": 10,
+    "khi_het_qua": {
+      "gia_combo": 889000,
+      "qua": null
+    }
+  },
+  {
+    "id": "KM-10",
+    "ten": "10 đơn LOPOE đầu tiên, mua 2 tính tiền 1",
+    "ten_en": "First 10 LOPOE orders: buy 2, pay for 1",
+    "loai": "mua_x_tang_y",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "dieu_kien": "Mua 2 món LOPOE cùng loại, giá niêm yết, tính tiền 1; kèm 1 toner pad và 3 gói serum dùng thử. 1 suất mỗi khách",
+    "dieu_kien_en": "Buy 2 identical LOPOE items at list price, pay for 1; includes 1 toner pad and 3 trial serum sachets. Limit 1 per customer",
+    "hook": "10 đơn LOPOE đầu tiên: mua 1 được 5",
+    "hook_en": "First 10 LOPOE orders: buy 1, get 5",
+    "gioi_han": 10
+  },
+  {
+    "id": "KM-13",
+    "ten": "Mua LOPOE tặng sản phẩm fullsize",
+    "ten_en": "Buy LOPOE get full-size gift",
+    "loai": "qua_khi_mua",
+    "nhom_qua": "hoa_don",
+    "trang_thai": "HUY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "anh_san_pham": [
+      "LOPOE-CF",
+      "LOPOE-AMP",
+      "LOPOE-CR"
+    ],
+    "dieu_kien": "Mua lẻ 1 món LOPOE. Quà theo giá khách trả cho món LOPOE",
+    "dieu_kien_en": "Purchase any single LOPOE item. Gift tier based on amount paid for LOPOE",
+    "hook": "Mua LOPOE, tặng sản phẩm fullsize",
+    "hook_en": "Buy LOPOE, get a full-size product",
+    "bang_qua": [
+      {
+        "id": "LOPOE-CF",
+        "gia_tra": 249000,
+        "qua": "1 muối tắm salTherapy"
+      },
+      {
+        "id": "LOPOE-CF",
+        "gia_tra": 186000,
+        "qua": null
+      },
+      {
+        "id": "LOPOE-AMP",
+        "gia_tra": 314000,
+        "qua": "1 muối tắm salTherapy"
+      },
+      {
+        "id": "LOPOE-AMP",
+        "gia_tra": 419000,
+        "qua": "1 tẩy tế bào chết salTherapy"
+      },
+      {
+        "id": "LOPOE-CR",
+        "gia_tra": 411000,
+        "qua": "1 mặt nạ Uniura"
+      },
+      {
+        "id": "LOPOE-CR",
+        "gia_tra": 549000,
+        "qua": "1 sữa tắm salTherapy 400ml"
+      }
+    ]
+  },
+  {
+    "id": "KM-11",
+    "ten": "Combo 2 mặt nạ SKINFOOD tặng sữa rửa mặt LOPOE",
+    "ten_en": "Buy 2 SKINFOOD masks get free LOPOE Cleansing Foam",
+    "loai": "qua_khi_mua",
+    "nhom_qua": "hoa_don",
+    "trang_thai": "HUY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "dieu_kien": "Mua combo Mask Party (2 Food Mask SKINFOOD, POS CB06 đến CB20)",
+    "dieu_kien_en": "Buy Mask Party combo (2 SKINFOOD Food Masks, POS CB06 to CB20)",
+    "hook": "Mua combo 2 mặt nạ Skinfood, tặng sữa rửa mặt LOPOE",
+    "hook_en": "Buy 2 Skinfood food masks, get free LOPOE Cleansing Foam",
+    "gia_combo": 500000,
+    "qua": "1 sữa rửa mặt LOPOE",
+    "gioi_han_qua": 9,
+    "khi_het_qua": {
+      "qua": null,
+      "uu_dai": "Được mua sữa rửa mặt LOPOE giá 125.000"
+    }
+  },
+  {
+    "id": "KM-08",
+    "ten": "Mua Medicube, Celimax, SKINFOOD tặng LOPOE",
+    "ten_en": "Buy Medicube, Celimax, SKINFOOD get LOPOE gift",
+    "loai": "qua_theo_nguong_nhan",
+    "nhom_qua": "hoa_don",
+    "trang_thai": "HUY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "anh_san_pham": [
+      "LOPOE-CF",
+      "LOPOE-AMP",
+      "LOPOE-CR"
+    ],
+    "hook": "Mua Medicube, Celimax, Skinfood từ 700K, tặng sữa rửa mặt LOPOE",
+    "hook_en": "Spend 700K on Medicube, Celimax, Skinfood to get free LOPOE Cleansing Foam",
+    "nhan_tinh": [
+      "Medicube",
+      "Celimax",
+      "SKINFOOD"
+    ],
+    "moc": [
+      {
+        "tu": 700000,
+        "qua": "1 sữa rửa mặt LOPOE",
+        "gioi_han": 40
+      },
+      {
+        "tu": 1100000,
+        "qua": "1 ampoule LOPOE",
+        "gioi_han": 20
+      },
+      {
+        "tu": 1300000,
+        "qua": "1 kem dưỡng LOPOE",
+        "gioi_han": 15
+      }
+    ],
+    "goi_y": [
+      {
+        "id": "G-01",
+        "ten": "COMBO PINK",
+        "san_pham": [
+          "8800256108053",
+          "8800289467714"
+        ],
+        "gia": 999000,
+        "moc": 700000
+      },
+      {
+        "id": "G-02",
+        "ten": "Combo Glow Vitamin C",
+        "san_pham": [
+          "8809982769866",
+          "8800256115174"
+        ],
+        "gia": 896000,
+        "moc": 700000
+      },
+      {
+        "id": "G-03",
+        "ten": "Celimax BHA Peeling Pad và serum Pore + Dark Spot",
+        "san_pham": [
+          "8809463992615",
+          "8809875907412"
+        ],
+        "gia": 860000,
+        "moc": 700000
+      },
+      {
+        "id": "G-06",
+        "ten": "Bộ toner pad mix",
+        "san_pham": [
+          "8809153102201",
+          "8809463992615",
+          "8809032673631"
+        ],
+        "gia": 838000,
+        "moc": 700000
+      },
+      {
+        "id": "G-07",
+        "ten": "Medicube Triple Collagen toner và serum",
+        "san_pham": [
+          "8800256114320",
+          "8800256114351"
+        ],
+        "gia": 1135000,
+        "moc": 1100000
+      },
+      {
+        "id": "G-08",
+        "ten": "Medicube Zero Pore Pad và Deep Vita C Pad",
+        "san_pham": [
+          "8800256114665",
+          "8800256109661"
+        ],
+        "gia": 1120000,
+        "moc": 1100000
+      },
+      {
+        "id": "G-09",
+        "ten": "Celimax serum và 2 BHA Peeling Pad",
+        "san_pham": [
+          "8809875907412",
+          "8809463992615",
+          "8809463992615"
+        ],
+        "gia": 1120000,
+        "moc": 1100000
+      },
+      {
+        "id": "G-10",
+        "ten": "Combo Keo Ong Dưỡng Ẩm và Potato Pad",
+        "san_pham": [
+          "8809511276704",
+          "8809511276728",
+          "8809032676359"
+        ],
+        "gia": 1176000,
+        "moc": 1100000
+      },
+      {
+        "id": "G-11",
+        "ten": "COMBO PINK và Glutathione Glow Serum",
+        "san_pham": [
+          "8800256108053",
+          "8800289467714",
+          "8800256115174"
+        ],
+        "gia": 1419000,
+        "moc": 1300000
+      },
+      {
+        "id": "G-12",
+        "ten": "Combo Glow Vitamin C và Deep Vita C Pad",
+        "san_pham": [
+          "8809982769866",
+          "8800256115174",
+          "8800256109661"
+        ],
+        "gia": 1511000,
+        "moc": 1300000
+      },
+      {
+        "id": "G-13",
+        "ten": "Celimax serum, Retinol và BHA Pad",
+        "san_pham": [
+          "8809875907412",
+          "8809700320805",
+          "8809463992615"
+        ],
+        "gia": 1310000,
+        "moc": 1300000
+      },
+      {
+        "id": "G-14",
+        "ten": "SKINFOOD Acorn Pad, Potato Pad và Egg White Mask",
+        "san_pham": [
+          "8809032673662",
+          "8809032676359",
+          "8809032673778"
+        ],
+        "gia": 1471000,
+        "moc": 1300000
+      }
+    ]
+  },
+  {
+    "id": "BAC-HOA-DON",
+    "ten": "Quà theo hóa đơn từ 800K",
+    "ten_en": "Gift with purchase from 800K",
+    "loai": "qua_theo_nguong_don",
+    "nhom_qua": "hoa_don",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "dieu_kien": "Tính trên tổng hóa đơn sau giảm, mọi nhãn, gồm cả combo. Mỗi hóa đơn nhận quà của mốc cao nhất. Số lượng quà có hạn",
+    "dieu_kien_en": "Based on the order total after discounts, all brands, combos included. Each order gets the gift of the highest tier reached. Limited quantity",
+    "hook": "Hóa đơn từ 800K tặng sữa rửa mặt LOPOE, từ 1,2 triệu tặng ampoule LOPOE",
+    "hook_en": "Spend 800K for a free LOPOE cleanser, 1.2M for a free LOPOE ampoule",
+    "moc": [
+      {
+        "tu": 800000,
+        "qua": "1 sữa rửa mặt LOPOE",
+        "qua_en": "1 LOPOE cleansing foam",
+        "gioi_han": 30
+      },
+      {
+        "tu": 1200000,
+        "qua": "1 ampoule LOPOE",
+        "qua_en": "1 LOPOE ampoule",
+        "gioi_han": 15
+      }
+    ]
+  },
+  {
+    "id": "KM-09",
+    "ten": "Voucher nhà hàng Union Square 15%",
+    "ten_en": "15% Union Square restaurant voucher",
+    "loai": "qua_theo_nguong_don",
+    "nhom_qua": "cong_them",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "dieu_kien": "Được tặng voucher nhà hàng Union Square 15%, cộng thêm với quà LOPOE. Nhân viên xác nhận tại quầy",
+    "dieu_kien_en": "Get a 15% Union Square restaurant voucher, on top of the LOPOE gift. Staff confirm at the counter",
+    "hook": "Được tặng voucher nhà hàng 15%",
+    "hook_en": "Get a 15% restaurant voucher",
+    "qua": "1 voucher giảm 15% nhà hàng Union Square",
+    "qua_en": "1 15% off Union Square restaurant voucher",
+    "moc": [
+      {
+        "tu": 1000000,
+        "qua": "1 voucher giảm 15% nhà hàng Union Square",
+        "qua_en": "1 15% off Union Square restaurant voucher"
+      }
+    ],
+    "an_moc": true
+  },
+  {
+    "id": "COMBO-PINK",
+    "ten": "COMBO PINK Medicube PDRN",
+    "ten_en": "Medicube PDRN PINK COMBO",
+    "loai": "combo",
+    "trang_thai": "DANG_CHAY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "thanh_phan": [
+      {
+        "id": "8800256108053",
+        "so_luong": 1
+      },
+      {
+        "id": "8800289467714",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 999000
+  },
+  {
+    "id": "COMBO-VAMPIRE-GLOW",
+    "ten": "Combo Glow Vitamin C Medicube",
+    "ten_en": "Medicube Glow Vitamin C Combo",
+    "loai": "combo",
+    "trang_thai": "DANG_CHAY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "thanh_phan": [
+      {
+        "id": "8809982769866",
+        "so_luong": 1
+      },
+      {
+        "id": "8800256115174",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 896000
+  },
+  {
+    "id": "COMBO-ZOMBIE",
+    "ten": "Combo Keo Ong Dưỡng Ẩm SKINFOOD",
+    "ten_en": "SKINFOOD Propolis Moisture Combo",
+    "loai": "combo",
+    "trang_thai": "DANG_CHAY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "thanh_phan": [
+      {
+        "id": "8809511276704",
+        "so_luong": 1
+      },
+      {
+        "id": "8809511276728",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 589000
+  },
+  {
+    "id": "DC-05",
+    "ten": "Uniura mua 4 tặng 1",
+    "ten_en": "Uniura Buy 4 Get 1 Free",
+    "loai": "mua_x_tang_y",
+    "trang_thai": "DANG_CHAY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2027-01-03",
+    "ap_dung_cho": [
+      "8800274071278",
+      "8800274071247",
+      "8800274071285",
+      "8800274071292"
+    ],
+    "dieu_kien": "5 miếng giá 396.000 (giá 99.000 là giá 1 miếng)",
+    "dieu_kien_en": "5 masks for 396,000 (unit price 99,000)",
+    "gia_combo": 396000,
+    "ma_pos": "CB01–CB04"
+  },
+  {
+    "id": "DC-06",
+    "ten": "Medicube Age-R Booster Pro tặng 2 hộp Uniura",
+    "ten_en": "Medicube Age-R Booster Pro + 2 free Uniura boxes",
+    "loai": "qua_khi_mua",
+    "trang_thai": "HUY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "ap_dung_cho": [
+      "8800289468759",
+      "8800289468674"
+    ],
+    "qua": "2 hộp mặt nạ Uniura (8 miếng, trị giá 792.000)"
+  },
+  {
+    "id": "DC-01",
+    "ten": "Theo dõi 3 kênh nhận 1 sample",
+    "ten_en": "Follow 3 channels get 1 sample",
+    "loai": "khong_can_mua",
+    "trang_thai": "DANG_CHAY",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "dieu_kien": "Theo dõi Facebook, Instagram, TikTok rồi đưa màn hình cho nhân viên, chọn 1 sample",
+    "dieu_kien_en": "Follow Facebook, Instagram, TikTok and show screen to staff, choose 1 sample"
+  },
+  {
+    "id": "DC-02",
+    "ten": "Vòng quay may mắn",
+    "ten_en": "Lucky wheel",
+    "loai": "may_rui",
+    "nhom_qua": "cong_them",
+    "thuong_giu_hang": {
+      "tu_ngay": "2026-11-27",
+      "qua": "Thêm 1 lượt quay vòng quay may mắn",
+      "qua_en": "1 extra lucky-wheel spin"
+    },
+    "trang_thai": "DANG_CHAY",
+    "may_rui": true,
+    "da_dang_ky": true,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-11-14",
+    "ket_thuc": "2026-11-29",
+    "dieu_kien": "Mỗi hóa đơn tại VIVE được quay 1 lượt. Từ 27/11, giữ hàng trên web rồi nhận tại booth được thêm 1 lượt",
+    "dieu_kien_en": "Every order at VIVE gets 1 spin. From 27/11, reserve on the web and pick up at the booth for 1 extra spin",
+    "hook": "Mỗi hóa đơn tại VIVE được quay 1 lượt. Từ 27/11 giữ hàng trên web, thêm 1 lượt",
+    "hook_en": "Every order at VIVE gets 1 spin. From 27/11, reserve on the web for an extra spin",
+    "qua": "1 lượt quay vòng quay may mắn",
+    "qua_en": "1 lucky-wheel spin",
+    "moc": [
+      {
+        "tu": 1,
+        "qua": "1 lượt quay vòng quay may mắn",
+        "qua_en": "1 lucky-wheel spin"
+      }
+    ],
+    "an_moc": true
+  },
+  {
+    "id": "DC-04",
+    "ten": "Lá thăm trong sample",
+    "ten_en": "Lucky draw inside sample",
+    "loai": "may_rui",
+    "trang_thai": "DANG_CHAY",
+    "may_rui": true,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": null,
+    "ket_thuc": null
+  },
+  {
+    "id": "KM-12",
+    "ten": "Vòng quay LOPOE",
+    "ten_en": "LOPOE Lucky Wheel",
+    "loai": "may_rui",
+    "trang_thai": "HUY",
+    "may_rui": true,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": null,
+    "ket_thuc": null
+  },
+  {
+    "id": "KM-12b",
+    "ten": "Bốc thăm máy uốn mi Beaund",
+    "ten_en": "Beaund Lashcurl Lucky Draw",
+    "loai": "may_rui",
+    "trang_thai": "DA_DUYET",
+    "may_rui": true,
+    "da_dang_ky": false,
+    "hien_thi": false,
+    "het_qua": false,
+    "bat_dau": null,
+    "ket_thuc": null
+  },
+  {
+    "id": "LP-SRM-2T1",
+    "ten": "Sữa rửa mặt LOPOE: mua 2 tính tiền 1",
+    "ten_en": "LOPOE Cleansing Foam: buy 2, pay for 1",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "2 sản phẩm cùng loại, tính tiền 1 theo giá niêm yết. Số lượng có hạn",
+    "dieu_kien_en": "2 identical items, pay for 1 at list price. While stocks last",
+    "hook": "Sữa rửa mặt LOPOE mua 2 tính tiền 1: 249.000đ cho 2 sản phẩm",
+    "hook_en": "LOPOE Cleansing Foam buy 2, pay for 1: 249,000đ for 2",
+    "thanh_phan": [
+      {
+        "id": "LOPOE-CF",
+        "so_luong": 2
+      }
+    ],
+    "gia_combo": 249000,
+    "ma_pos": "CB_LOPOE_L1"
+  },
+  {
+    "id": "LP-AMP-2T1",
+    "ten": "Tinh chất LOPOE Ampoule: mua 2 tính tiền 1",
+    "ten_en": "LOPOE Ampoule: buy 2, pay for 1",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "2 sản phẩm cùng loại, tính tiền 1 theo giá niêm yết. Số lượng có hạn",
+    "dieu_kien_en": "2 identical items, pay for 1 at list price. While stocks last",
+    "hook": "LOPOE Ampoule mua 2 tính tiền 1: 419.000đ cho 2 sản phẩm",
+    "hook_en": "LOPOE Ampoule buy 2, pay for 1: 419,000đ for 2",
+    "thanh_phan": [
+      {
+        "id": "LOPOE-AMP",
+        "so_luong": 2
+      }
+    ],
+    "gia_combo": 419000,
+    "ma_pos": "CB_LOPOE_L2"
+  },
+  {
+    "id": "LP-KEM-2T1",
+    "ten": "Kem dưỡng LOPOE: mua 2 tính tiền 1",
+    "ten_en": "LOPOE Moisture Cream: buy 2, pay for 1",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "2 sản phẩm cùng loại, tính tiền 1 theo giá niêm yết. Số lượng có hạn",
+    "dieu_kien_en": "2 identical items, pay for 1 at list price. While stocks last",
+    "hook": "Kem dưỡng LOPOE mua 2 tính tiền 1: 549.000đ cho 2 sản phẩm",
+    "hook_en": "LOPOE Moisture Cream buy 2, pay for 1: 549,000đ for 2",
+    "thanh_phan": [
+      {
+        "id": "LOPOE-CR",
+        "so_luong": 2
+      }
+    ],
+    "gia_combo": 549000,
+    "ma_pos": "CB_LOPOE_L3"
+  },
+  {
+    "id": "HAN-BEAUND-TIELA",
+    "ten": "Mua máy Beaund tặng kem dưỡng thể Tiela",
+    "ten_en": "Buy a Beaund device, get a Tiela body cream",
+    "loai": "qua_khi_mua",
+    "nhom_qua": "cong_them",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "ap_dung_cho": [
+      "8809953160081",
+      "8809953160067",
+      "9880201379621",
+      "8809953160258"
+    ],
+    "dieu_kien": "Mua máy Beaund N Mode Pro, D-Therma, Foincle hoặc Eye Rejuv: mỗi máy tặng 1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml. Số lượng quà có hạn",
+    "dieu_kien_en": "Buy a Beaund N Mode Pro, D-Therma, Foincle or Eye Rejuv: 1 free Tiela Perfume Body Cream · Pure 200ml per device. While stocks last",
+    "hook": "Mua máy Beaund, tặng kem dưỡng thể Tiela Perfume Body Cream",
+    "hook_en": "Buy a Beaund device, get a free Tiela Perfume Body Cream",
+    "qua": "1 kem dưỡng thể Tiela Perfume Body Cream · Pure 200ml cho mỗi máy",
+    "qua_en": "1 Tiela Perfume Body Cream · Pure 200ml per device"
+  },
+  {
+    "id": "HAN-BEAUND-LALU",
+    "ten": "Mua máy uốn mi, máy tỉa lông mày Beaund tặng Laluseed Peeling Gel",
+    "ten_en": "Buy a Beaund Lashcurl or Eyebrow Trimmer, get a Laluseed Peeling Gel",
+    "loai": "qua_khi_mua",
+    "nhom_qua": "cong_them",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "ap_dung_cho": [
+      "8809953160012",
+      "8809953160043"
+    ],
+    "dieu_kien": "Mua máy uốn mi Beaund Lashcurl hoặc máy tỉa lông mày Beaund Eyebrow Trimmer: mỗi máy tặng 1 Laluseed Peeling Gel. Số lượng quà có hạn",
+    "dieu_kien_en": "Buy a Beaund Lashcurl or Beaund Eyebrow Trimmer: 1 free Laluseed Peeling Gel per device. While stocks last",
+    "hook": "Mua máy uốn mi hoặc máy tỉa lông mày Beaund, tặng Laluseed Peeling Gel",
+    "hook_en": "Buy a Beaund Lashcurl or Eyebrow Trimmer, get a free Laluseed Peeling Gel",
+    "qua": "1 Laluseed Peeling Gel cho mỗi máy",
+    "qua_en": "1 Laluseed Peeling Gel per device"
+  },
+  {
+    "id": "HAN-TIELA-600",
+    "ten": "Mua 2 sản phẩm Tiela từ 600K tặng Laluseed Peeling Gel",
+    "ten_en": "Buy 2 Tiela products from 600K, get a Laluseed Peeling Gel",
+    "loai": "qua_theo_nguong_nhan",
+    "nhom_qua": "cong_them",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "Mua 2 sản phẩm Tiela, tổng tiền Tiela từ 600.000đ, tặng 1 Laluseed Peeling Gel. Số lượng quà có hạn. Nhân viên xác nhận tại quầy",
+    "dieu_kien_en": "Buy 2 Tiela products totalling 600,000đ or more and get 1 Laluseed Peeling Gel. While stocks last. Staff confirm at the counter",
+    "hook": "Mua 2 sản phẩm Tiela từ 600K, tặng Laluseed Peeling Gel",
+    "hook_en": "Buy 2 Tiela products from 600K, get a free Laluseed Peeling Gel",
+    "nhan_tinh": [
+      "Tiela"
+    ],
+    "moc": [
+      {
+        "tu": 600000,
+        "qua": "1 Laluseed Peeling Gel",
+        "qua_en": "1 Laluseed Peeling Gel"
+      }
+    ]
+  },
+  {
+    "id": "MIND-CB1",
+    "ten": "Combo JEEARA: Nước cân bằng + Kem chống nắng",
+    "ten_en": "JEEARA Combo: Hydrating Balancer Toner + Tone-up UV Sunscreen",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "Quà theo combo, không cộng quà mua lẻ từng món. Số lượng quà có hạn",
+    "dieu_kien_en": "The combo gift replaces the single-item gifts. While stocks last",
+    "hook": "Combo JEEARA Nước cân bằng + Kem chống nắng 1.100.000đ, tặng 4 miếng mặt nạ Ruem Peptide",
+    "hook_en": "JEEARA Toner + Sunscreen combo 1,100,000đ with 4 free Ruem Peptide mask sheets",
+    "thanh_phan": [
+      {
+        "id": "8809254249782",
+        "so_luong": 1
+      },
+      {
+        "id": "8809254381345",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 1100000,
+    "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB1"
+  },
+  {
+    "id": "MIND-CB2",
+    "ten": "Combo RUEM: Nước cân bằng + Kem chống nắng",
+    "ten_en": "RUEM Combo: Hydrating Toner + Tone-up UV Sunscreen",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "Quà theo combo, không cộng quà mua lẻ từng món. Số lượng quà có hạn",
+    "dieu_kien_en": "The combo gift replaces the single-item gifts. While stocks last",
+    "hook": "Combo RUEM Nước cân bằng + Kem chống nắng 1.150.000đ, tặng 4 miếng mặt nạ Ruem Peptide",
+    "hook_en": "RUEM Toner + Sunscreen combo 1,150,000đ with 4 free Ruem Peptide mask sheets",
+    "thanh_phan": [
+      {
+        "id": "RUEM-TONER-110",
+        "so_luong": 1
+      },
+      {
+        "id": "RUEM-SUN-50",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 1150000,
+    "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB2"
+  },
+  {
+    "id": "MIND-CB3",
+    "ten": "Cặp RUEM: Dầu gội + Dầu xả 400ml",
+    "ten_en": "RUEM Pair: Shampoo + Conditioner 400ml",
+    "loai": "combo",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "dieu_kien": "Mua cặp dầu gội + dầu xả mới có quà, chai lẻ không quà. Số lượng quà có hạn",
+    "dieu_kien_en": "The gift comes with the shampoo + conditioner pair only, single bottles have no gift. While stocks last",
+    "hook": "Cặp dầu gội + dầu xả RUEM 400ml 600.000đ, tặng 4 miếng mặt nạ Ruem Peptide",
+    "hook_en": "RUEM Shampoo + Conditioner pair 600,000đ with 4 free Ruem Peptide mask sheets",
+    "thanh_phan": [
+      {
+        "id": "8809722452683",
+        "so_luong": 1
+      },
+      {
+        "id": "8809722452690",
+        "so_luong": 1
+      }
+    ],
+    "gia_combo": 600000,
+    "qua": "4 miếng mặt nạ Ruem Peptide Moisture Deep Mask",
+    "qua_en": "4 Ruem Peptide Moisture Deep Mask sheets",
+    "ma_pos": "MIND-CB3"
+  },
+  {
+    "id": "MIND-QUA-2",
+    "ten": "Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide",
+    "ten_en": "Buy RUEM or JEEARA, get 2 Ruem Peptide mask sheets",
+    "loai": "qua_khi_mua",
+    "nhom_qua": "cong_them",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "ap_dung_cho": [
+      "RUEM-TONER-110",
+      "RUEM-SUN-50",
+      "RUEM-TXA-50",
+      "JEEARA-SERUM-50",
+      "8809254249782",
+      "8809254381345",
+      "8809975194378",
+      "8809872442336"
+    ],
+    "dieu_kien": "Mua Nước cân bằng RUEM Vital Hydrating Toner, Kem chống nắng RUEM Tone-up UV, Kem dưỡng RUEM TXA Niacinamide, Tinh chất JEEARA Age Control Serum, Nước cân bằng JEEARA Vital Hydrating Balancer, Kem chống nắng JEEARA Tone-up UV, Kem dưỡng body RUEM White Tone-up Body Cream hoặc Tẩy tế bào chết body RUEM Deep Clearing Body Scrub: mỗi sản phẩm tặng 2 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Mua combo thì nhận quà theo combo. Số lượng quà có hạn",
+    "dieu_kien_en": "Buy RUEM Vital Hydrating Toner, RUEM Tone-up UV Sunscreen, RUEM TXA Niacinamide Brightening Cream, JEEARA Age Control Serum, JEEARA Vital Hydrating Balancer Toner, JEEARA Tone-up UV Sunscreen, RUEM White Tone-up Body Cream or RUEM Deep Clearing Body Scrub: 2 free Ruem Peptide Moisture Deep Mask sheets per item. Combos get the combo gift instead. While stocks last",
+    "hook": "Mua RUEM, JEEARA tặng 2 miếng mặt nạ Ruem Peptide",
+    "hook_en": "Buy RUEM or JEEARA, get 2 free Ruem Peptide mask sheets",
+    "qua": "2 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",
+    "qua_en": "2 Ruem Peptide Moisture Deep Mask sheets per item"
+  },
+  {
+    "id": "MIND-QUA-1",
+    "ten": "Mua sữa rửa mặt JEEARA tặng 1 miếng mặt nạ Ruem Peptide",
+    "ten_en": "Buy JEEARA Cleansing Foam, get 1 Ruem Peptide mask sheet",
+    "loai": "qua_khi_mua",
+    "nhom_qua": "cong_them",
+    "trang_thai": "DA_DUYET",
+    "may_rui": false,
+    "da_dang_ky": false,
+    "hien_thi": true,
+    "het_qua": false,
+    "bat_dau": "2026-12-11",
+    "ket_thuc": "2027-01-03",
+    "ap_dung_cho": [
+      "JEEARA-FOAM-120"
+    ],
+    "dieu_kien": "Mua Sữa rửa mặt JEEARA Creamy & Pure Cleansing Foam: mỗi sản phẩm tặng 1 miếng mặt nạ Ruem Peptide Moisture Deep Mask. Số lượng quà có hạn",
+    "dieu_kien_en": "Buy JEEARA Creamy & Pure Cleansing Foam: 1 free Ruem Peptide Moisture Deep Mask sheet per item. While stocks last",
+    "hook": "Mua sữa rửa mặt JEEARA, tặng 1 miếng mặt nạ Ruem Peptide",
+    "hook_en": "Buy JEEARA Cleansing Foam, get 1 free Ruem Peptide mask sheet",
+    "qua": "1 miếng mặt nạ Ruem Peptide Moisture Deep Mask cho mỗi sản phẩm",
+    "qua_en": "1 Ruem Peptide Moisture Deep Mask sheet per item"
+  }
+]

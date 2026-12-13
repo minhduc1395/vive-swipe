@@ -3,12 +3,12 @@
  * checklist, vật tư + ghi chú, tiền, link ảnh Drive, bình luận.
  */
 import type { KhoCa } from "@/lib/ca/kho-ca";
-import { laAnhDrive, linkAnhDrive } from "@/lib/ca/anh";
+import { MAU_ANH_BUCKET, laAnhDrive, linkAnhDrive } from "@/lib/ca/anh";
 import { MUC_VAT_TU, chuanHoaVatTu } from "@/lib/ca/hien-thi";
 import { tienGonTuKho, tongDoanhThuCa, type TienGon } from "@/lib/ca/tinh";
 import { thieuCuaPhieu } from "@/lib/ca/nhap-may";
 import { laTuDong } from "@/lib/ca/tu-dong-dong";
-import type { CaPhieu, CaTien } from "@/lib/ca/types";
+import type { CaMucChecklist, CaPhieu, CaTien } from "@/lib/ca/types";
 import type { KhoQuanLy } from "./kho";
 
 export interface DongChecklistXem {
@@ -52,10 +52,14 @@ export interface NhapMayXem {
   daDung: boolean;
 }
 
-/** Link mở 1 ảnh: Drive → link Drive; ảnh cũ trong bucket → URL ký hạn 10 phút. */
-export async function linkAnh(kho: KhoCa, thamChieu: string): Promise<string | null> {
+/**
+ * Link mở 1 ảnh: Drive → link Drive; ảnh cũ trong bucket → URL ký hạn 10 phút.
+ * Bảo mật 13/12: tham chiếu là dữ liệu nhân viên gửi lên, nên KHÔNG trả nguyên link http(s) tự gõ
+ * và chỉ ký URL cho đúng mẫu đường dẫn bucket cũ (`MAU_ANH_BUCKET`); còn lại không có link.
+ */
+export async function linkAnh(kho: KhoCa, thamChieu: unknown): Promise<string | null> {
   if (laAnhDrive(thamChieu)) return linkAnhDrive(thamChieu);
-  if (/^https?:\/\//.test(thamChieu)) return thamChieu;
+  if (typeof thamChieu !== "string" || !MAU_ANH_BUCKET.test(thamChieu)) return null;
   try {
     return await kho.urlAnh(thamChieu, 600);
   } catch {
@@ -69,6 +73,25 @@ function giaTriChecklist(v: unknown): string {
   if (typeof v === "number") return String(v);
   if (typeof v === "string") return laAnhDrive(v) ? "Ảnh" : v;
   return "";
+}
+
+/**
+ * 1 dòng checklist để xem. Chỉ mục kiểu "ảnh" mới có link (Drive hoặc ảnh bucket cũ đúng mẫu);
+ * mục kiểu khác (tích, số, ghi chú) và mục không còn trong cài đặt luôn hiện dạng chữ.
+ */
+export async function dongChecklistXem(
+  kho: KhoCa,
+  muc: Pick<CaMucChecklist, "id" | "noi_dung" | "kieu"> | null,
+  khoa: string,
+  v: unknown,
+): Promise<DongChecklistXem> {
+  const link = muc?.kieu === "anh" && typeof v === "string" ? await linkAnh(kho, v).catch(() => null) : null;
+  return {
+    id: khoa,
+    noiDung: muc ? muc.noi_dung : `Mục #${khoa}`,
+    giaTri: link ? "Ảnh" : giaTriChecklist(v),
+    link,
+  };
 }
 
 export async function chiTietPhieu(
@@ -91,22 +114,11 @@ export async function chiTietPhieu(
     const k = String(m.id);
     if (!(k in p.checklist) && !m.dang_dung) continue;
     daCo.add(k);
-    const v = p.checklist[k];
-    checklist.push({
-      id: k,
-      noiDung: m.noi_dung,
-      giaTri: giaTriChecklist(v),
-      link: typeof v === "string" ? await linkAnh(kho, v).catch(() => null) : null,
-    });
+    checklist.push(await dongChecklistXem(kho, m, k, p.checklist[k]));
   }
   for (const [k, v] of Object.entries(p.checklist)) {
     if (daCo.has(k)) continue;
-    checklist.push({
-      id: k,
-      noiDung: `Mục #${k}`,
-      giaTri: giaTriChecklist(v),
-      link: typeof v === "string" && laAnhDrive(v) ? linkAnhDrive(v) : null,
-    });
+    checklist.push(await dongChecklistXem(kho, null, k, v));
   }
 
   const vt = chuanHoaVatTu(p.vat_tu);

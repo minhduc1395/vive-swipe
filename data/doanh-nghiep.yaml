@@ -5,7 +5,7 @@ dia_chi: "Lầu 1, 456 Xô Viết Nghệ Tĩnh, Phường Thạnh Mỹ Tây, TP 
 ma_so_thue: "0319121217"
 email: "vkis.business@gmail.com"
 so_dien_thoai: null   # chưa có, chờ chủ dự án. Khi null thì không hiện dòng này.
-ten_cua_hang: "VIVE | K-Beauty Experience"
+ten_cua_hang: "VIVE | K | Beauty Experience"
 dia_diem_booth: "Tầng LL2, Union Square, TP Hồ Chí Minh"
 
 # Thêm 18/11/2026 cho chân trang mới (W049). Địa chỉ booth theo docs/03 §5.

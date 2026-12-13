@@ -114,6 +114,9 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
     await expect(nhom).toHaveCount(1);
     await expect(nhom).toContainText("Đếm Quầy");
     await expect(nhom.locator("[data-so-dong]")).toHaveText("2 sản phẩm");
+    // BOD 12/12: mỗi loại thẻ 1 màu, có chú thích
+    await expect(nhom).toHaveAttribute("data-mau", "dem");
+    await expect(page.getByRole("list", { name: "Chú thích màu" })).toContainText("Đếm");
     await expect(page.locator('[data-lich-su="dem"]')).toHaveCount(0);
     const nut = nhom.getByRole("button", { name: /Xem chi tiết/ });
     await expect(nut).toHaveAttribute("aria-expanded", "false");
@@ -136,6 +139,7 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
     await expect(page.getByRole("form", { name: "Lọc lịch sử" })).toHaveCount(0);
     const dong = page.locator('[data-lich-su="phieu"]').first();
     await expect(dong).toContainText("Mở ca");
+    await expect(dong).toHaveAttribute("data-mau", "mo_ca");
     await dong.getByRole("button", { name: "Xem phiếu" }).click();
     const xem = page.getByRole("dialog", { name: "Chi tiết phiếu" });
     await expect(xem).toBeVisible();

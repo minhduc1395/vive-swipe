@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { KhoiBooth } from "@/lib/chien-dich/types";
 import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
-import { DOANH_NGHIEP } from "@/lib/data";
+import { DOANH_NGHIEP } from "@/lib/data/cong-khai";
 
 interface KhoiBoothProps {
   khoi: KhoiBooth;
@@ -12,7 +12,7 @@ interface KhoiBoothProps {
 export function KhoiBooth({ khoi }: KhoiBoothProps) {
   const t = useTranslations("trang-chu.landing.booth");
   const {
-    tieu_de = "VIVE | K-Beauty Experience",
+    tieu_de = "VIVE | K | Beauty Experience",
     dia_chi = CAU_HINH_BOOTH.diaChiDayDu,
     gio = CAU_HINH_BOOTH.gioMoCua,
     ngay_cuoi = t("ngayCuoi"),

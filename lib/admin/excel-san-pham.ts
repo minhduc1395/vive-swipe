@@ -1,3 +1,4 @@
+import { inflateRawSync } from "node:zlib";
 import ExcelJS from "exceljs";
 import { chuanHoaTimKiem } from "@/lib/dinh-dang";
 import { DANH_MUC_HOP_LE, type DanhMuc } from "@/lib/data/types";
@@ -10,6 +11,26 @@ import {
 
 export const GIOI_HAN_DONG_EXCEL = 2000;
 export const GIOI_HAN_BYTE_EXCEL = 5 * 1024 * 1024; // 5 MB
+/** Số cột tối đa đọc trên mỗi dòng (file mẫu có 18 cột). */
+export const GIOI_HAN_COT_EXCEL = 64;
+/** Số ký tự tối đa của một ô (bằng giới hạn mô tả sản phẩm). */
+export const GIOI_HAN_KY_TU_O_EXCEL = 5000;
+/** .xlsx là file zip: giới hạn sau khi giải nén để chặn "bom nén" trước khi giao cho ExcelJS. */
+export const GIOI_HAN_BYTE_GIAI_NEN_XLSX = 50 * 1024 * 1024; // 50 MB
+export const GIOI_HAN_SO_TEP_XLSX = 2000;
+export const GIOI_HAN_SO_O_XLSX = 300_000;
+export const GIOI_HAN_SO_DONG_XML_XLSX = 100_000;
+
+/**
+ * Lỗi nhập Excel do nội dung file: thông báo tiếng Việt, an toàn để hiện thẳng cho người dùng
+ * (không chứa chi tiết máy chủ hay cơ sở dữ liệu).
+ */
+export class LoiNhapExcel extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LoiNhapExcel";
+  }
+}
 
 export const COT_EXCEL_SAN_PHAM = [
   "id",
@@ -465,20 +486,135 @@ export async function xuatFileExcelSanPham(
   return Buffer.from(raw);
 }
 
+const LOI_XLSX_HONG =
+  "File .xlsx bị hỏng hoặc không đúng định dạng. Vui lòng lưu lại bằng Excel rồi tải lên lần nữa.";
+const LOI_XLSX_QUA_LON =
+  "File .xlsx quá lớn hoặc quá phức tạp sau khi giải nén. Vui lòng dùng file mẫu và chỉ giữ sheet sản phẩm.";
+
+/** Đếm thẻ XML mở (ví dụ `<c`, `<row`) trong nội dung đã giải nén; thẻ có tiền tố khác như `<col` không tính. */
+function demTheXml(noiDung: Buffer, the: string): number {
+  let dem = 0;
+  for (
+    let viTri = noiDung.indexOf(the);
+    viTri !== -1;
+    viTri = noiDung.indexOf(the, viTri + the.length)
+  ) {
+    const sau = noiDung[viTri + the.length];
+    // Sau tên thẻ phải là khoảng trắng, ">" hoặc "/"
+    if (sau === 0x20 || sau === 0x3e || sau === 0x2f || sau === 0x09 || sau === 0x0a || sau === 0x0d) {
+      dem += 1;
+    }
+  }
+  return dem;
+}
+
+/**
+ * Kiểm tra file zip của .xlsx TRƯỚC khi giao cho ExcelJS (ExcelJS giải nén toàn bộ vào bộ nhớ, không có giới hạn).
+ * Đi đúng đường JSZip đi (EOCD cuối cùng -> central directory -> local header) và tự giải nén thử từng tệp với
+ * trần dung lượng, nên kích thước khai sai trong header không qua mặt được. Từ chối zip64, zip có dữ liệu chèn
+ * phía trước, kiểu nén lạ. Đồng thời đếm số ô / số dòng XML để chặn sheet hàng triệu ô.
+ */
+export function kiemTraZipXlsx(buffer: Buffer): void {
+  const eocd = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (eocd < 0 || eocd + 22 > buffer.length) throw new LoiNhapExcel(LOI_XLSX_HONG);
+  const kichThuocCd = buffer.readUInt32LE(eocd + 12);
+  const viTriCd = buffer.readUInt32LE(eocd + 16);
+  const coZip64 = [4, 6, 8, 10].some((o) => buffer.readUInt16LE(eocd + o) === 0xffff);
+  if (coZip64 || kichThuocCd === 0xffffffff || viTriCd + kichThuocCd !== eocd) {
+    throw new LoiNhapExcel(LOI_XLSX_HONG);
+  }
+
+  let tongByte = 0;
+  let soTep = 0;
+  let soO = 0;
+  let soDongXml = 0;
+  let p = viTriCd;
+  while (p + 46 <= buffer.length && buffer.readUInt32LE(p) === 0x02014b50) {
+    soTep += 1;
+    if (soTep > GIOI_HAN_SO_TEP_XLSX) throw new LoiNhapExcel(LOI_XLSX_QUA_LON);
+    const kieuNen = buffer.readUInt16LE(p + 10);
+    const byteNen = buffer.readUInt32LE(p + 20);
+    const byteGoc = buffer.readUInt32LE(p + 24);
+    const viTriTep = buffer.readUInt32LE(p + 42);
+    if (byteNen === 0xffffffff || byteGoc === 0xffffffff || viTriTep === 0xffffffff) {
+      throw new LoiNhapExcel(LOI_XLSX_HONG);
+    }
+    if (viTriTep + 30 > buffer.length || buffer.readUInt32LE(viTriTep) !== 0x04034b50) {
+      throw new LoiNhapExcel(LOI_XLSX_HONG);
+    }
+    const batDau =
+      viTriTep + 30 + buffer.readUInt16LE(viTriTep + 26) + buffer.readUInt16LE(viTriTep + 28);
+    if (batDau + byteNen > buffer.length) throw new LoiNhapExcel(LOI_XLSX_HONG);
+    const nen = buffer.subarray(batDau, batDau + byteNen);
+
+    let noiDung: Buffer;
+    if (kieuNen === 0 || byteNen === 0) {
+      noiDung = nen;
+    } else if (kieuNen === 8) {
+      try {
+        noiDung = inflateRawSync(nen, {
+          maxOutputLength: Math.max(1, GIOI_HAN_BYTE_GIAI_NEN_XLSX - tongByte),
+        });
+      } catch (err) {
+        const quaLon = (err as NodeJS.ErrnoException)?.code === "ERR_BUFFER_TOO_LARGE";
+        throw new LoiNhapExcel(quaLon ? LOI_XLSX_QUA_LON : LOI_XLSX_HONG);
+      }
+    } else {
+      throw new LoiNhapExcel(LOI_XLSX_HONG);
+    }
+
+    tongByte += noiDung.length;
+    soO += demTheXml(noiDung, "<c");
+    soDongXml += demTheXml(noiDung, "<row");
+    if (
+      tongByte > GIOI_HAN_BYTE_GIAI_NEN_XLSX ||
+      soO > GIOI_HAN_SO_O_XLSX ||
+      soDongXml > GIOI_HAN_SO_DONG_XML_XLSX
+    ) {
+      throw new LoiNhapExcel(LOI_XLSX_QUA_LON);
+    }
+
+    p += 46 + buffer.readUInt16LE(p + 28) + buffer.readUInt16LE(p + 30) + buffer.readUInt16LE(p + 32);
+  }
+  if (soTep === 0) throw new LoiNhapExcel(LOI_XLSX_HONG);
+}
+
+function kiemTraDoDaiO(giaTri: string, soDong: number, soCot: number): string {
+  if (giaTri.length > GIOI_HAN_KY_TU_O_EXCEL) {
+    throw new LoiNhapExcel(
+      `Ô ở dòng ${soDong}, cột ${soCot} dài quá ${GIOI_HAN_KY_TU_O_EXCEL.toLocaleString("vi-VN")} ký tự. Vui lòng rút gọn rồi tải lên lại.`,
+    );
+  }
+  return giaTri;
+}
+
+interface BangDocDuoc {
+  /** Các dòng có dữ liệu (kể cả dòng tiêu đề); với .xlsx chỉ giữ tối đa giới hạn dòng + 1 dòng dư. */
+  bang: Array<{ soDong: number; o: string[] }>;
+  /** Tổng số dòng có dữ liệu trong file, kể cả dòng tiêu đề và các dòng vượt giới hạn không được giữ. */
+  tongSoDong: number;
+}
+
 async function docBangTuBuffer(
   buffer: Buffer,
   tenFile: string,
-): Promise<Array<{ soDong: number; o: string[] }>> {
+): Promise<BangDocDuoc> {
   const duoi = tenFile.trim().toLowerCase();
   if (duoi.endsWith(".csv")) {
     const text = buffer.toString("utf8");
     const rows = tachDongCsv(text);
-    return rows.map((r, idx) => ({ soDong: idx + 1, o: r }));
+    const bang = rows.map((r, idx) => ({
+      soDong: idx + 1,
+      o: r.map((giaTri, c) => kiemTraDoDaiO(giaTri, idx + 1, c + 1)),
+    }));
+    return { bang, tongSoDong: bang.length };
   }
 
   if (!duoi.endsWith(".xlsx")) {
-    throw new Error("Chỉ hỗ trợ file Excel (.xlsx) hoặc CSV (.csv).");
+    throw new LoiNhapExcel("Chỉ hỗ trợ file Excel (.xlsx) hoặc CSV (.csv).");
   }
+
+  kiemTraZipXlsx(buffer);
 
   const workbook = new ExcelJS.Workbook();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -491,21 +627,32 @@ async function docBangTuBuffer(
     }) ?? workbook.worksheets[0];
 
   if (!ws) {
-    throw new Error("File Excel không có sheet dữ liệu nào.");
+    throw new LoiNhapExcel("File Excel không có sheet dữ liệu nào.");
   }
 
+  // Giữ tối đa: 1 dòng tiêu đề + giới hạn dòng + 1 dòng dư (đủ để báo "vượt giới hạn"); phần còn lại chỉ đếm
+  const soDongGiuToiDa = GIOI_HAN_DONG_EXCEL + 2;
+  const soCotSheet = Math.min(ws.columnCount || 0, GIOI_HAN_COT_EXCEL);
   const ketQua: Array<{ soDong: number; o: string[] }> = [];
+  let tongSoDong = 0;
   ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (ketQua.length >= soDongGiuToiDa) {
+      tongSoDong += 1;
+      return;
+    }
     const cells: string[] = [];
-    const maxCol = Math.max(row.cellCount, ws.columnCount || 0);
+    const maxCol = Math.max(Math.min(row.cellCount, GIOI_HAN_COT_EXCEL), soCotSheet);
     for (let c = 1; c <= maxCol; c += 1) {
-      cells.push(layChuoiOExcel(row.getCell(c).value));
+      // findCell không tạo ô mới như getCell: sheet thưa không bị phình bộ nhớ
+      const giaTri = layChuoiOExcel(row.findCell(c)?.value ?? null);
+      cells.push(kiemTraDoDaiO(giaTri, rowNumber, c));
     }
     if (cells.some((c) => c.length > 0)) {
       ketQua.push({ soDong: rowNumber, o: cells });
+      tongSoDong += 1;
     }
   });
-  return ketQua;
+  return { bang: ketQua, tongSoDong };
 }
 
 function ketQuaLoiChung(
@@ -552,12 +699,20 @@ export async function phanTichFileExcelSanPham(params: {
   }
 
   let bang: Array<{ soDong: number; o: string[] }>;
+  let tongSoDongCoDuLieu: number;
   try {
-    bang = await docBangTuBuffer(buffer, tenFile);
+    const doc = await docBangTuBuffer(buffer, tenFile);
+    bang = doc.bang;
+    tongSoDongCoDuLieu = doc.tongSoDong;
   } catch (err) {
+    if (err instanceof LoiNhapExcel) {
+      return ketQuaLoiChung(tenFile, err.message);
+    }
+    // Lỗi của thư viện đọc file (tiếng Anh, có chi tiết nội bộ): ghi log, chỉ báo chung cho người dùng
+    console.error("[nhap-excel] Không đọc được file:", err);
     return ketQuaLoiChung(
       tenFile,
-      err instanceof Error ? err.message : "Không đọc được file Excel/CSV.",
+      "Không đọc được file Excel/CSV. File có thể bị hỏng hoặc sai định dạng.",
     );
   }
 
@@ -593,11 +748,12 @@ export async function phanTichFileExcelSanPham(params: {
   }
 
   const cacDongDuLieu = bang.slice(1);
-  if (cacDongDuLieu.length > GIOI_HAN_DONG_EXCEL) {
+  const soDongDuLieu = Math.max(cacDongDuLieu.length, tongSoDongCoDuLieu - 1);
+  if (soDongDuLieu > GIOI_HAN_DONG_EXCEL) {
     return ketQuaLoiChung(
       tenFile,
-      `Số dòng vượt quá giới hạn ${GIOI_HAN_DONG_EXCEL.toLocaleString("vi-VN")} dòng (hiện có ${cacDongDuLieu.length} dòng).`,
-      cacDongDuLieu.length,
+      `Số dòng vượt quá giới hạn ${GIOI_HAN_DONG_EXCEL.toLocaleString("vi-VN")} dòng (hiện có ${soDongDuLieu} dòng).`,
+      soDongDuLieu,
     );
   }
 

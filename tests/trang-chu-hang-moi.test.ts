@@ -14,7 +14,7 @@ function sp(id: string, thuongHieu: string, them: Partial<SanPham> = {}): SanPha
 const CO_ANH = ["RUEM-TONER-110", "RUEM-LOTION-300", "RUEM-TXA-50", "RUEM-SUN-50", "JEEARA-SERUM-50", "JEEARA-FOAM-120"];
 const DANH_SACH: SanPham[] = [
   ...CO_ANH.map((id) => sp(id, id.startsWith("RUEM") ? "Ruem" : "JEEARA")),
-  sp("8809722452683", "RUEM"), // dầu gội: chưa có ảnh
+  sp("RUEM-CHUA-CO-ANH-TEST", "RUEM"), // mã giả lập chưa có ảnh (W086 đã thêm ảnh thật cho 8809722452683)
   sp("LOPOE-CF", "LOPOE"), // nhãn khác
 ];
 
@@ -55,7 +55,7 @@ describe("chonHangMoi", () => {
 
   it("ảnh thẻ ưu tiên ảnh trong repo", () => {
     expect(anhTheHangMoi(sp("RUEM-SUN-50", "RUEM"))).toMatch(/^\/san-pham\/RUEM-SUN-50\/the\.webp/);
-    expect(anhTheHangMoi(sp("8809722452683", "RUEM"))).toBeNull();
+    expect(anhTheHangMoi(sp("RUEM-CHUA-CO-ANH-TEST", "RUEM"))).toBeNull();
   });
 });
 

@@ -589,12 +589,12 @@
   width: 380px;
 }
 
-/* Hàng combo trượt ngang (hàng cuối phần combo) */
+/* Khu combo (hàng cuối phần combo): một tiêu đề, 2 dòng thẻ tự chạy ngang ngược chiều nhau (13/12) */
 .tc-v3 .hang-combo {
   background: var(--kem);
   padding: 56px 0 8px;
   content-visibility: auto;
-  contain-intrinsic-size: auto 640px;
+  contain-intrinsic-size: auto 1100px;
 }
 
 .tc-v3 .dau-hang {
@@ -622,57 +622,95 @@
 .tc-v3 .dieu-khien {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   flex: none;
 }
 
-.tc-v3 .mui {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--be);
-  color: var(--den);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s, opacity 0.2s;
+/* Dòng thẻ tự chạy (DongChay.tsx): băng gồm 2 nửa giống hệt nhau, kéo đi đúng một nửa (-50%) rồi lặp,
+   nên quay về đầu không khựng. Dòng thường chạy sang trái, dòng .nguoc chạy sang phải.
+   Lề trên dưới 6px: chỗ cho thẻ phóng nhẹ khi rê chuột; 2 dòng cách nhau 12px, bằng khe giữa 2 thẻ. */
+.tc-v3 .dong-chay {
+  overflow: hidden;
+  overflow: clip;
+  padding: 6px 0;
 }
 
-.tc-v3 .mui:hover:not(:disabled) {
-  background: var(--cat);
+.tc-v3 .dau-hang + .dong-chay {
+  padding-top: 28px;
 }
 
-.tc-v3 .mui:disabled {
-  opacity: 0.35;
-  cursor: default;
+.tc-v3 .dong-chay:last-child {
+  padding-bottom: 24px;
 }
 
-.tc-v3 .truot {
+.tc-v3 .bang {
+  display: flex;
+  width: max-content;
+  /* Chạy đều, không phụ thuộc số thẻ. 13/12 (BOD): nhanh hơn 20% so với 10 giây mỗi thẻ lúc đầu */
+  animation: tc-chay calc(var(--so-the, 7) * var(--giay-moi-the, 8.333s)) linear infinite;
+  will-change: transform;
+}
+
+.tc-v3 .dong-chay.nguoc .bang {
+  animation-direction: reverse;
+}
+
+.tc-v3 .nua {
   display: flex;
   gap: 12px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding: 0 max(20px, 4vw);
-  padding: 28px max(20px, 4vw) 24px;
-  scrollbar-width: none;
+  padding-right: 12px;
 }
 
-.tc-v3 .truot::-webkit-scrollbar {
+/* Máy có chuột: rê vào dòng nào thì dòng đó tạm dừng cho dễ bấm (máy cảm ứng không dừng, tránh kẹt hover) */
+@media (hover: hover) and (pointer: fine) {
+  .tc-v3 .dong-chay:hover .bang {
+    animation-play-state: paused;
+  }
+}
+
+/* Kéo tay (DongChay.tsx): ấn giữ thì dòng đó đứng yên, kéo ngang thì băng đi theo tay, thả ra chạy tiếp.
+   Vuốt dọc vẫn cuộn trang (pan-y); không bôi đen chữ, không hiện bảng xem trước link khi ấn giữ trên iPhone. */
+@media (prefers-reduced-motion: no-preference) {
+  .tc-v3 .dong-chay {
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .tc-v3 .dong-chay .the-combo {
+    -webkit-touch-callout: none;
+  }
+
+  .tc-v3 .dong-chay .the-combo img {
+    -webkit-user-drag: none;
+  }
+}
+
+.tc-v3 .dong-chay[data-giu] .bang {
+  animation-play-state: paused;
+}
+
+/* Bàn phím: Tab vào một thẻ thì dòng đứng yên và cuộn được tới thẻ đang chọn */
+.tc-v3 .dong-chay:has(a:focus-visible) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  touch-action: auto;
+}
+
+.tc-v3 .dong-chay:has(a:focus-visible) .bang {
+  animation: none;
+}
+
+.tc-v3 .dong-chay::-webkit-scrollbar {
   display: none;
 }
 
-.tc-v3 .truot:focus-visible {
-  outline: 2px solid var(--den);
-  outline-offset: -2px;
-}
-
 .tc-v3 .the-combo {
-  flex: 0 0 clamp(264px, 25vw, 340px);
+  flex: none;
+  width: clamp(264px, 25vw, 340px);
   min-height: 430px;
   border-radius: 22px;
   padding: 28px 26px 24px;
@@ -680,7 +718,6 @@
   flex-direction: column;
   text-decoration: none;
   color: var(--den);
-  scroll-snap-align: start;
   overflow: hidden;
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -721,39 +758,56 @@
 }
 
 .tc-v3 .the-combo .hinh-the {
-  margin-top: auto;
-  padding-top: 18px;
+  flex: 1 0 auto;
+  padding: 14px 0 6px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 12px;
-  min-height: 170px;
+  gap: 8px;
+  min-height: 224px;
+}
+
+/* Lớp bọc ảnh: máy tính không tạo hộp (ảnh vẫn là con trực tiếp về bố cục); điện thoại dùng để ảnh co theo chỗ còn lại */
+.tc-v3 .the-combo .hinh-trong {
+  display: contents;
 }
 
 .tc-v3 .the-combo .hinh-the img {
-  height: 168px;
+  height: clamp(210px, 18.5vw, 244px);
   width: auto;
   max-inline-size: none;
   filter: drop-shadow(0 16px 20px rgba(43, 43, 42, 0.18));
 }
 
 .tc-v3 .the-combo .hinh-the img.nho {
-  height: 124px;
+  height: clamp(210px, 18vw, 224px);
 }
 
 .tc-v3 .the-combo .hinh-the img.rong,
 .tc-v3 .the-combo .hinh-the img[src*="medicube"] {
-  height: 176px;
-  width: 176px;
+  height: clamp(216px, 19vw, 252px);
+  width: clamp(216px, 19vw, 252px);
   object-fit: contain;
-  margin: 0 -18px;
+  margin: 0 -26px;
 }
 
 .tc-v3 .the-combo .hinh-the img.kho {
-  height: 176px;
-  width: 176px;
+  height: clamp(208px, 18.5vw, 248px);
+  width: clamp(208px, 18.5vw, 248px);
   object-fit: contain;
-  margin: 0 -22px;
+  margin: 0 -44px;
+}
+
+.tc-v3 .the-combo .hinh-the img.kho:only-child {
+  height: clamp(232px, 21vw, 286px);
+  width: clamp(232px, 21vw, 286px);
+  margin: 0 -16px;
+}
+
+.tc-v3 .the-combo .hinh-the:has(img:nth-child(3)) img.kho {
+  height: clamp(190px, 16.5vw, 224px);
+  width: clamp(190px, 16.5vw, 224px);
+  margin: 0 -52px;
 }
 
 .tc-v3 .the-combo .so-the {
@@ -802,6 +856,25 @@
 @media (prefers-reduced-motion: reduce) {
   .tc-v3 .chay {
     animation: none !important;
+  }
+
+  /* Dòng combo: không tự chạy, bỏ bản sao, thành hàng cuộn tay */
+  .tc-v3 .bang {
+    animation: none !important;
+  }
+
+  .tc-v3 .dong-chay {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-left: max(20px, 4vw);
+    padding-right: max(20px, 4vw);
+  }
+
+  .tc-v3 .dong-chay .ban-sao,
+  .tc-v3 .dong-chay [data-ban-sao] {
+    display: none;
   }
 
   .tc-v3 .the-combo {
@@ -913,7 +986,8 @@
   }
 
   .tc-v3 .the-combo {
-    flex-basis: 76vw;
+    /* điện thoại: 76vw như trước; tablet không để thẻ phình quá 340px */
+    width: min(76vw, 340px);
     min-height: 400px;
   }
 
@@ -933,6 +1007,114 @@
 
   .tc-v3 .lg.chu {
     font-size: 22px;
+  }
+}
+
+/* Điện thoại (< 768px, cùng mốc với thanh tab dưới): thẻ combo gọn lại để thấy trọn cả 2 dòng (BOD 13/12, iPhone 15 Pro).
+   Màn 393×659 (Safari còn thanh công cụ) trừ thanh trên 52px và thanh tab 64px còn 543px; 2 dòng 256px + khe 12px = 524px.
+   Thẻ cao cố định. Chữ có số dòng tối đa (tên 2 dòng, quà 1 dòng) nên phần ảnh (.hinh-the) luôn còn ít nhất 108px,
+   tức hơn 40% chiều cao thẻ (W088: ảnh sản phẩm phải to); ảnh cao đúng bằng phần ảnh (.hinh-trong phủ kín phần ảnh). */
+@media (max-width: 767.98px) {
+  .tc-v3 .bang {
+    /* thẻ hẹp hơn nên mỗi thẻ đi qua nhanh hơn: vẫn khoảng 37px/giây, nhanh hơn 20% so với trước */
+    --giay-moi-the: 6s;
+  }
+
+  .tc-v3 .hang-combo .the-combo {
+    width: clamp(196px, 54vw, 232px);
+    height: 256px;
+    min-height: 0;
+    border-radius: 18px;
+    padding: 12px 16px 10px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .nhan {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .tc-v3 .hang-combo .the-combo .ten {
+    margin-top: 3px;
+    font-size: 16px;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .tc-v3 .hang-combo .the-combo .gia {
+    margin-top: 4px;
+    font-size: 24px;
+  }
+
+  /* quà tặng: 1 dòng, dài thì "…" (đủ chi tiết ở trang deal khi bấm vào thẻ) */
+  .tc-v3 .hang-combo .the-combo .qua {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-top: 4px;
+    padding: 0;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-trong {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img {
+    flex: none;
+    height: 100%;
+    width: auto;
+    margin: 0;
+    filter: drop-shadow(0 10px 12px rgba(43, 43, 42, 0.16));
+  }
+
+  /* ảnh vuông đã chuẩn hoá (có viền trống quanh sản phẩm): chồng lề cho các món đứng sát nhau, cùng tỉ lệ với máy tính */
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.kho,
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.rong,
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img[src*="medicube"] {
+    height: 100%;
+    width: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 0 -12px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.kho {
+    margin: 0 -22px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the .hinh-trong img.kho:only-child {
+    margin: 0;
+  }
+
+  .tc-v3 .hang-combo .the-combo .hinh-the:has(img:nth-child(3)) .hinh-trong img.kho {
+    margin: 0 -30px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .so-the {
+    font-size: 48px;
+  }
+
+  .tc-v3 .hang-combo .the-combo .xem {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.2;
   }
 }
 

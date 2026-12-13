@@ -1,0 +1,250 @@
+/*
+ * GIAO DIỆN GIÁNG SINH CHO WEB KHÁCH (viveshop.com.vn). BOD 13/12/2026.
+ *
+ * Chỉ ăn khi <html data-mua="giang-sinh"> VÀ nằm trong khung trang khách (AppShell gắn data-vung="khach").
+ * Trang nội bộ (/nhan-vien, /quan-tri) và landing /new-arrival không bị đổi màu bởi file này.
+ * AppShell cũng gắn data-duong="<đoạn đầu của đường dẫn>" (trang-chu, quet, danh-muc, q, deal, gio…) để chỉnh riêng từng trang.
+ *
+ * Nguyên tắc: giữ nền trắng/kem và xanh sage của VIVE; hồng nhấn đổi thành đỏ berry chữ trắng,
+ * nút "thêm vào giỏ" thành xanh thông, viền hồng thành vàng champagne; trang trí tự vẽ (nơ, holly, dây thông, tuyết).
+ * Màu và hình lấy từ mua-le.css. Hết mùa: tắt ở lib/mua-le.ts.
+ */
+
+/* ---------- 1. Màu nhấn dùng chung ---------- */
+
+/* Nút chính, chip đang chọn, nhãn giảm giá, số đếm: hồng -> đỏ berry, chữ trắng */
+html[data-mua="giang-sinh"] [data-vung="khach"] .bg-hong {
+  background-color: var(--gs-do);
+  color: #fff;
+}
+
+/* Nút "Thêm vào giỏ" (chinh-bac-ha) và nhãn bạc hà: xanh thông, chữ trắng */
+html[data-mua="giang-sinh"] [data-vung="khach"] .bg-bac-ha {
+  background-color: var(--gs-thong-vua);
+  color: #fff;
+}
+
+/* Biểu tượng vẽ sẵn màu đen nằm trong nút vừa đổi nền: chuyển trắng cho rõ */
+html[data-mua="giang-sinh"] [data-vung="khach"] :is(.bg-hong, .bg-bac-ha) svg[stroke="#2B2B2A"] {
+  stroke: #fff;
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"] :is(.bg-hong, .bg-bac-ha) svg[fill="#2B2B2A"] {
+  fill: #fff;
+}
+
+/* Viền, vòng sáng hồng -> vàng champagne */
+html[data-mua="giang-sinh"] [data-vung="khach"] .border-hong {
+  border-color: var(--gs-vang);
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .ring-hong,
+html[data-mua="giang-sinh"] [data-vung="khach"] .focus-within\:ring-hong:focus-within {
+  --tw-ring-color: var(--gs-vang);
+}
+
+/* Vệt tô dưới chữ tiêu đề: hồng -> vàng nhạt */
+html[data-mua="giang-sinh"] [data-vung="khach"] .vet-hong {
+  box-shadow: inset 0 -10px 0 var(--gs-vang-nhat);
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .vet-hong-lon {
+  box-shadow: inset 0 -14px 0 var(--gs-vang-nhat);
+}
+
+/* ---------- 2. Tiêu đề trang: nhành holly cuối dòng ---------- */
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .tieu-de-trang::after,
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 .hang-combo .dau-hang h2::after {
+  content: "";
+  display: inline-block;
+  width: 0.86em;
+  height: 0.76em;
+  margin-left: 0.24em;
+  vertical-align: -0.03em;
+  background: var(--gs-anh-la) center / contain no-repeat;
+}
+
+/* ---------- 3. Trang chủ ---------- */
+
+/* Dải thông báo: đỏ berry, chữ kem */
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 .dai {
+  background-color: var(--gs-do);
+  color: var(--gs-chu-tren-do);
+}
+
+@media (min-width: 768px) {
+  html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 .dai {
+    background-image: var(--gs-anh-tuyet-trang-mo), var(--gs-anh-tuyet-trang-mo), var(--gs-anh-tuyet-trang-mo), var(--gs-anh-tuyet-trang-mo);
+    background-repeat: no-repeat;
+    background-size: 18px 18px, 12px 12px, 18px 18px, 12px 12px;
+    background-position: left 28px center, left 62px top 8px, right 28px center, right 62px bottom 8px;
+  }
+}
+
+/* Khối đầu trang: holly góc trái, chùm bông tuyết góc phải (nằm trong vùng đệm, không chạm logo và nút) */
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::before,
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::before {
+  top: 12px;
+  left: 12px;
+  width: 42px;
+  height: 38px;
+  background: var(--gs-anh-la) center / contain no-repeat;
+  transform: rotate(-16deg);
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::after {
+  top: 10px;
+  right: 10px;
+  width: 62px;
+  height: 58px;
+  background-image: var(--gs-anh-tuyet-trang-day), var(--gs-anh-tuyet-trang-day), var(--gs-anh-tuyet-trang-day);
+  background-repeat: no-repeat;
+  background-size: 26px 26px, 16px 16px, 13px 13px;
+  background-position: right 2px top 2px, left 4px top 22px, right 14px bottom 2px;
+  filter: drop-shadow(0 1px 1.5px var(--gs-bong-tuyet));
+}
+
+@media (min-width: 768px) {
+  html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::before {
+    top: 24px;
+    left: 28px;
+    width: 72px;
+    height: 64px;
+  }
+
+  html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang::after {
+    top: 22px;
+    right: 28px;
+    width: 104px;
+    height: 96px;
+    background-size: 44px 44px, 26px 26px, 20px 20px;
+    background-position: right 2px top 2px, left 6px top 36px, right 26px bottom 2px;
+  }
+}
+
+/* Nút chính trên trang chủ: đỏ berry chữ trắng */
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #cua-hang .tc-btn.chinh,
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #chon-loc .tc-btn.chinh,
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #qua-lopoe .tc-btn.chinh,
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 .toi .tc-btn.chinh {
+  background: var(--gs-do);
+  color: #fff;
+}
+
+/* Khối tối cuối trang: đen -> xanh thông, điểm bông tuyết trắng mờ ở hai góc trên */
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 .toi {
+  background-color: var(--gs-thong);
+  background-image: var(--gs-anh-tuyet-trang-mo), var(--gs-anh-tuyet-trang-mo), var(--gs-anh-tuyet-trang-mo), var(--gs-anh-tuyet-trang-mo);
+  background-repeat: no-repeat;
+  background-size: 30px 30px, 18px 18px, 30px 30px, 18px 18px;
+  background-position: left 18px top 18px, left 54px top 44px, right 18px top 18px, right 54px top 44px;
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 #ghe-vive .so-lon {
+  -webkit-text-stroke-color: var(--gs-vang);
+}
+
+/* Thẻ combo: nhãn nhỏ đỏ đậm */
+html[data-mua="giang-sinh"] [data-vung="khach"] .tc-v3 .the-combo .nhan {
+  color: var(--gs-do-dam);
+}
+
+/* ---------- 4. Quẹt ---------- */
+
+/* Thẻ sản phẩm như một hộp quà: viền vàng nhạt, nơ nhỏ giữa mép trên (không nhận chạm) */
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="quet"] article.bg-trang {
+  border-color: var(--gs-vang-nhat);
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="quet"] article.bg-trang::before {
+  content: "";
+  position: absolute;
+  z-index: 21;
+  top: 2px;
+  left: 50%;
+  width: 30px;
+  height: 24px;
+  margin-left: -15px;
+  background: var(--gs-anh-no) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Khảo sát: vạch tiến độ đỏ */
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="bat-dau"] .bg-moc {
+  background-color: var(--gs-do);
+}
+
+/* Màn hình thấp: bỏ dây thông ở trang khoá chiều cao để nhường chỗ cho thẻ */
+@media (max-height: 700px) {
+  html[data-mua="giang-sinh"] [data-vung="khach"]:is([data-duong="quet"], [data-duong="bat-dau"]) > .ml-day-thong {
+    display: none;
+  }
+}
+
+/* ---------- 5. Sản phẩm, đã thích ---------- */
+
+/* Bông tuyết nhỏ ở góc dưới phải khung ảnh (góc trên đã có nhãn giảm giá và nút tim) */
+html[data-mua="giang-sinh"] [data-vung="khach"]:is([data-duong="danh-muc"], [data-duong="da-thich"]) article > div.relative.overflow-hidden::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 16px;
+  height: 16px;
+  background: var(--gs-anh-tuyet-trang-day) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1.5px var(--gs-bong-tuyet));
+  pointer-events: none;
+}
+
+/* ---------- 6. Trang thông tin sản phẩm (/q/[ma]) ---------- */
+
+/* Khối giá: viền vàng nhạt, nơ đỏ cài góc trên phải */
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="q"] main section.bg-kem.rounded-2xl {
+  position: relative;
+  border-color: var(--gs-vang-nhat);
+}
+
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="q"] main section.bg-kem.rounded-2xl::after,
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="deal"] article[id^="deal-"]::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  right: 16px;
+  width: 34px;
+  height: 27px;
+  background: var(--gs-anh-no) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* ---------- 7. Deal ---------- */
+
+/* Mỗi thẻ deal cài một nơ đỏ ở mép trên */
+html[data-mua="giang-sinh"] [data-vung="khach"][data-duong="deal"] article[id^="deal-"] {
+  position: relative;
+}
+
+/* ---------- 8. Chân trang: dây thông viền mép trên ---------- */
+
+html[data-mua="giang-sinh"] [data-vung="khach"] .ct-chan::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 17px;
+  background: var(--gs-anh-day-thong) repeat-x center top / auto 100%;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  html[data-mua="giang-sinh"] [data-vung="khach"] .ct-chan .ct-khung {
+    padding-top: 28px;
+  }
+}

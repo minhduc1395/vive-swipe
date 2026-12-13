@@ -74,7 +74,7 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
   <div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 32px 24px; box-sizing: border-box;">
     
     <div style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #2B2B2A; letter-spacing: 1px;">VIVE | K-Beauty Experience</h2>
+      <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #2B2B2A; letter-spacing: 1px;">VIVE | K | Beauty Experience</h2>
       <p style="margin: 6px 0 0 0; font-size: 13px; color: #737373;">Mỹ phẩm Hàn Quốc tại TP. Hồ Chí Minh</p>
     </div>
 
@@ -128,7 +128,7 @@ export function taoHtmlEmailGiuHang(thongTin: ThongTinEmailGiuHang): {
   `.trim();
 
   const text = `
-VIVE | K-Beauty Experience
+VIVE | K | Beauty Experience
 Xác nhận giữ hàng tại booth
 
 Chào ${ten},
@@ -157,6 +157,12 @@ export async function guiEmailXacNhanGiuHang(
   const { html, text, subject } = taoHtmlEmailGiuHang(thongTin);
   const from = process.env.EMAIL_FROM || "VIVE <deal@ten-mien-cua-vive>";
   const apiKey = process.env.RESEND_API_KEY;
+
+  if (process.env.NODE_ENV === "production" && !apiKey) {
+    // Bảo mật 13/12: production không cất thư (có email, tên khách) vào bộ nhớ máy chủ, và không báo "đã gửi" giả
+    console.error("[Email] Chưa cấu hình RESEND_API_KEY, không gửi được thư xác nhận giữ hàng");
+    return { ok: false, error: "chua_cau_hinh" };
+  }
 
   if (process.env.NODE_ENV === "development" || !apiKey) {
     themEmailDev({
@@ -190,16 +196,18 @@ export async function guiEmailXacNhanGiuHang(
     if (!res.ok) {
       const errJson = await res.json().catch(() => ({}));
       console.error("[Email] Lỗi gửi Resend:", errJson);
-      // Fallback dev store nếu gửi thật lỗi
-      themEmailDev({
-        to: thongTin.to,
-        from,
-        subject,
-        html,
-        text,
-        maGiuHang: thongTin.ma,
-        loai: "xac_nhan_giu_hang",
-      });
+      // Fallback dev store nếu gửi thật lỗi (không làm ở production: không giữ thư khách trong bộ nhớ)
+      if (process.env.NODE_ENV !== "production") {
+        themEmailDev({
+          to: thongTin.to,
+          from,
+          subject,
+          html,
+          text,
+          maGiuHang: thongTin.ma,
+          loai: "xac_nhan_giu_hang",
+        });
+      }
       return { ok: false, error: JSON.stringify(errJson) };
     }
 

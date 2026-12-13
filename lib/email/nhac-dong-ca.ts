@@ -55,6 +55,10 @@ export async function guiEmailNhacDongCa(t: ThongTinNhacDongCa): Promise<{ ok: b
   const { subject, html, text } = taoEmailNhacDongCa(t);
   const from = process.env.EMAIL_FROM || "VIVE <no-reply@viveshop.com.vn>";
   const apiKey = process.env.RESEND_API_KEY;
+  if (process.env.NODE_ENV === "production" && !apiKey) {
+    console.error("[Email] Chưa cấu hình RESEND_API_KEY, không gửi được thư nhắc đóng ca");
+    return { ok: false, error: "chua_cau_hinh" };
+  }
   if (process.env.NODE_ENV === "development" || !apiKey) {
     themEmailDev({ to: t.to, from, subject, html, text, loai: "khac" });
     return { ok: true, dev: true };

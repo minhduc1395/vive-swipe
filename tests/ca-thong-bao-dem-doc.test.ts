@@ -69,7 +69,7 @@ describe("docThongBaoKho: đếm đã đọc", () => {
 
   it("chỉ chọn cột có thật của nhan_vien, không lọc dang_hoat_dong", async () => {
     await docThongBaoKho();
-    expect(nhanVien.cot).toBe("id,la_tai_khoan_thu");
+    expect(nhanVien.cot).toBe("id,ten,la_tai_khoan_thu");
     expect(nhanVien.boLoc).toBe(false);
   });
 

@@ -8,7 +8,7 @@ dai_thong_bao:   # BOD 03/12 (#173): ẩn ưu đãi đợt 1, hẹn gặp ở Ch
   chu_ngan_en: "See you at VIVE · Christmas Square, 11 Dec – 3 Jan"
 
 cua_hang:
-  phu_de: "K-Beauty Experience"
+  phu_de: "K | Beauty Experience"
   mo_ta_anh: "Mặt tiền VIVE với nhiều phương án trang trí"
   mo_ta_anh_en: "VIVE storefront with several decoration options"
   cot: 6
@@ -180,7 +180,7 @@ luoi_doi:
         den: "/deal?id=LP-SRM-2T1"
         kieu: "chinh"
 
-  # Hàng 3: 3 ô nhỏ. Combo JEEARA chưa có ảnh sản phẩm (12/12) nên ô chỉ có chữ; có ảnh thì thêm san_pham.
+  # Hàng 3: 3 ô nhỏ. Combo JEEARA: ảnh nền trong từ W086 (PR #282, 13/12).
   - id: "combo-jeeara"
     mau_nen: "be"
     co: "nho"
@@ -188,6 +188,7 @@ luoi_doi:
     tieu_de_en: "JEEARA Combo"
     phu_de_truoc: "Nước cân bằng + kem chống nắng."
     phu_de_truoc_en: "Balancing toner + sunscreen."
+    san_pham: ["8809254249782", "8809254381345"]
     deal_id: "MIND-CB1"
     thuong_hieu: "JEEARA"
     nhan_thuong_hieu: "JEEARA"
@@ -227,7 +228,7 @@ luoi_doi:
         den: "/danh-muc?thuong-hieu=Tiela"
         kieu: "chinh"
 
-  # Hàng 4: 3 ô nhỏ. Cặp gội xả RUEM chưa có ảnh (12/12) nên ô chỉ có chữ.
+  # Hàng 4: 3 ô nhỏ. Gội + xả RUEM: chờ ảnh dầu gội 8809722452683 (Media làm lại W086) rồi thêm san_pham cả 2 chai (xả 8809722452690 đã có).
   - id: "combo-ruem-toc"
     mau_nen: "cat"
     co: "nho"
@@ -326,7 +327,7 @@ truot_combo:
       nhan: "JEEARA"
       ten: "Nước cân bằng + Kem chống nắng"
       ten_en: "Toner + Sunscreen"
-      so_lon: "+4"
+      san_pham: ["8809254249782", "8809254381345"]
     - deal_id: "MIND-CB3"
       thuong_hieu: "RUEM"
       mau_nen: "be"

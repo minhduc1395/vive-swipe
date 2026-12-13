@@ -105,6 +105,8 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Bảng thông báo (`BangThongBao.tsx`, `actions-thong-bao.ts`, `kho-thong-bao-so-tay.ts`): đọc `ca_thong_bao` + `ca_thong_bao_da_doc`; lọc theo `dang_dung` và `hien_tu`–`hien_den` (`thongBaoDangHien`); ghim lên đầu; mở bài ghi đã đọc ngay; thẻ nổi bật 1–2 bài đầu màn Hôm nay; quản trị đăng/sửa/ẩn và xem `"Đã đọc X/Y"` (bỏ tài khoản thử).
 - Sổ tay (`SoTay.tsx`): nhóm theo `nhom`, tìm không dấu (`nhomSoTay`), đọc và soạn thảo markdown an toàn bằng React JSX (`phanTichMarkdown` + `MarkdownAnToan.tsx`, không HTML thô/script). Quản trị thêm/sửa có xem trước, đổi thứ tự lên/xuống, ẩn/hiện.
 - Lịch sử ngắn: 2026-12-10 W081 hoàn thành tab chính, Bảng thông báo, Sổ tay.
+- BOD 13/12 (`20261213050000_ca_thong_bao_dang_luc.sql`): thêm `dang_luc` (thời gian đăng, hẹn giờ được), `tao_boi` mặc định là người đăng nhập hoặc quản trị chính, để agent đăng thẳng bằng SQL. Web: chỉ hiện bài có `dang_luc <= now()`, sắp ghim rồi giờ đăng mới nhất, hiện "Đăng HH:mm · dd/mm/yyyy · tên người đăng", quản trị thấy bài "Hẹn đăng". Tự tải lại thông báo mỗi phút. Markdown mở rộng (đánh số, trích dẫn, bảng, kẻ ngang, mã, gạch, url trần, giữ xuống dòng), vẫn không render HTML. Hướng dẫn đăng cho agent: `docs/huong-dan-dang-thong-bao.md`.
+- BOD 13/12 (2): quản trị sửa thông báo ngay trên bảng: thanh công cụ (đậm, nghiêng, gạch chân ++…++, gạch ngang, màu chữ [chữ]{do} trong bảng 7 màu cố định, tiêu đề, danh sách, lưu ý, lùi vào bằng 2 dấu cách/mức, liên kết) + xem trước; lưu vẫn là Markdown ở `noi_dung` (`lib/ca/soan-markdown.ts`, `SoanMarkdown.tsx`). Cột mới `ca_thong_bao.nhan` (`moi` hiện 3 ngày, `quan_trong` viền đỏ). Nút nhanh cho quản trị: Ghim lên đầu/Bỏ ghim, Ẩn với nhân viên/Hiện lại, đổi nhãn (`actionDoiNhanhThongBao`).
 ## W082 · Quản lý: Đối chiếu tồn POS (KiotViet) (10/12)
 - Tab `?tab=doi-chieu-pos` trong `/nhan-vien/ca/quan-ly` (`DoiChieuPos.tsx`, chỉ `quan_tri`; staff bị chuyển về `/nhan-vien/ca` và bị chặn ở `chayQuanLy`).
 - Đọc file CSV (`parseKiotVietCsv` từ `lib/admin/kiotviet.ts`) hoặc XLSX (`exceljs` chuyển sang cùng cấu trúc CSV ở `lib/ca/quan-ly/pos.ts`), lưu thành 1 lô mới vào `ca_ton_pos` (`KhoQuanLy.luuLoTonPos`, đọc lô mới nhất qua `layLoTonPosMoiNhat`). Mã khớp sản phẩm theo `san_pham.id` / `barcode`; mã chưa khớp lưu với `san_pham_id = null` và liệt kê riêng.
@@ -147,10 +149,19 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
 - Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
 
+## Giao giữa ca không đếm sản phẩm (BOD 13/12)
+
+- Nhân viên chỉ đếm sản phẩm lúc mở ca (bước 02) và kết ca. Phiếu Giao ca không còn khối "Đếm quầy", không còn dòng cảnh báo "Đếm quầy mới xác nhận X/Y" (`PhieuCa.tsx`, `PhieuCoDem` trong `CaClient.tsx`). Người nhận ca cũng không thấy khối đếm.
+- Server (`docNoiDung` trong `actions.ts`): không nhận dòng đếm mới gắn `phieu_id` của phiếu giao ca (kể cả "nhập lần mới"), báo "Giao ca không cần đếm sản phẩm. Chỉ đếm lúc mở ca và kết ca."
+- Phiếu giao ca đã có dòng đếm từ trước (lúc đổi, database không có dòng nào): hôm đó vẫn mở "Xem số đã đếm" để xem, không đếm thêm; ngày cũ xem ở Lịch sử như cũ. Không đổi bảng, không xoá dữ liệu.
+- Đếm quầy mở riêng ở tab Tồn hàng giữ nguyên.
+- Test: `tests/ca-kho-actions.test.ts` ("BOD 13/12…"), e2e `ca-phieu.spec.ts` (phiếu giao ca không có khối Đếm quầy).
+
 ## Tab khu nhân viên: Thông báo → Khuyến mãi → Ca làm việc (BOD 12/12)
 
 - `app/nhan-vien/TabNhanVien.tsx`: thứ tự Thông báo (`/nhan-vien/ca?tab=thong-bao`), Khuyến mãi, Ca làm việc. Giữ hàng chỉ quản trị thấy, nằm cuối (`/nhan-vien?xem=giu-hang`).
 - Vào `/nhan-vien` không kèm gì (sau đăng nhập) → mở Thông báo. Quét QR đơn giữ hàng (`/nhan-vien?ma=`) vẫn mở như cũ.
+- BOD 13/12: chuyển ở máy chủ (`app/nhan-vien/page.tsx`, `redirect`): `/nhan-vien` không có `?ma=` hay `?xem=giu-hang` → `/nhan-vien/ca?tab=thong-bao`, kể cả khi chưa đăng nhập (đăng nhập ngay ở trang Thông báo). Đường dẫn chung: `lib/nhan-vien/trang-dau.ts`.
 - Thanh tab có đường gạch 2px phía dưới, ngăn với phần bên dưới (thanh tab Ca, nội dung).
 - e2e: `tab-nhan-vien.spec.ts`; spec cũ vào Giữ hàng dùng `/nhan-vien?xem=giu-hang`.
 

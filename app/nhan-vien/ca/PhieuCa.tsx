@@ -302,7 +302,10 @@ interface Props {
   khoiDem?: React.ReactNode;
   /** Màn đếm đang mở (nút đổi thành "Thu gọn"). */
   dangDem?: boolean;
-  /** BOD 12/12: số đã đếm trong phiếu, chỉ xem — hiện khi phiếu đã khoá (kể cả quản trị). */
+  /**
+   * BOD 12/12: số đã đếm trong phiếu, chỉ xem — hiện khi phiếu đã khoá (kể cả quản trị).
+   * Phiếu Giao ca (BOD 13/12, không đếm nữa): chỉ truyền khi phiếu đã có số đếm từ trước.
+   */
   xemDem?: React.ReactNode;
 }
 
@@ -730,7 +733,26 @@ export function PhieuCa({
   const demDu = tienDoDem !== undefined && tienDoDem.xong > 0 && tienDoDem.xong >= tienDoDem.tong;
   const demThieu = tienDoDem !== undefined && tienDoDem.xong < tienDoDem.tong;
 
-  /** Bước 02 (mở ca) / khối Đếm hàng (giao ca, kết ca): nút mở màn đếm + tóm tắt. */
+  // BOD 13/12: giao giữa ca không đếm sản phẩm (chỉ đếm lúc mở ca và kết ca).
+  // Phiếu giao ca đã có số đếm từ trước thì vẫn xem được, không đếm thêm.
+  const khongDem = phieu.loai === "giao_ca";
+
+  /** Số đã đếm trong phiếu, chỉ xem. <summary> không bị fieldset disabled khoá nên vẫn mở được. */
+  const khoiXemDem = (
+    <details className="rounded-[14px] bg-trang p-3" data-xem-dem-phieu-khoi>
+      <summary className="min-h-[44px] flex items-center cursor-pointer text-[15px] font-semibold">
+        Xem số đã đếm
+      </summary>
+      <div className="flex flex-col gap-2 pt-2">
+        {duocMoQT && !khongDem && (
+          <p className="m-0 text-[13px] text-xam">Muốn sửa số: bấm “Sửa (quản trị)” ở trên.</p>
+        )}
+        {xemDem}
+      </div>
+    </details>
+  );
+
+  /** Bước 02 (mở ca) / khối Đếm quầy (kết ca): nút mở màn đếm + tóm tắt. */
   const noiDungDem = (
     <>
       <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-trang p-3">
@@ -755,22 +777,7 @@ export function PhieuCa({
         )}
         {!onBatDauDem && <span className="text-[13px] text-xam">Sắp có</span>}
       </div>
-      {xemDem && !duocSua ? (
-        // Phiếu khoá: <summary> không bị fieldset disabled khoá nên vẫn mở xem được
-        <details className="rounded-[14px] bg-trang p-3" data-xem-dem-phieu-khoi>
-          <summary className="min-h-[44px] flex items-center cursor-pointer text-[15px] font-semibold">
-            Xem số đã đếm
-          </summary>
-          <div className="flex flex-col gap-2 pt-2">
-            {duocMoQT && (
-              <p className="m-0 text-[13px] text-xam">Muốn sửa số: bấm “Sửa (quản trị)” ở trên.</p>
-            )}
-            {xemDem}
-          </div>
-        </details>
-      ) : (
-        khoiDem
-      )}
+      {xemDem && !duocSua ? khoiXemDem : khoiDem}
     </>
   );
 
@@ -1105,7 +1112,9 @@ export function PhieuCa({
           <>
             <Khoi tieuDe="Checklist">{dsChecklist}</Khoi>
             {coVatTu && <Khoi tieuDe="Vật tư">{dsVatTu}</Khoi>}
-            {onBatDauDem && <Khoi tieuDe="Đếm quầy">{noiDungDem}</Khoi>}
+            {khongDem
+              ? xemDem && <Khoi tieuDe="Đếm quầy">{khoiXemDem}</Khoi>
+              : onBatDauDem && <Khoi tieuDe="Đếm quầy">{noiDungDem}</Khoi>}
           </>
         )}
 
@@ -1214,7 +1223,7 @@ export function PhieuCa({
               Còn {thieu.length} mục bắt buộc chưa làm.
             </p>
           )}
-          {laNhap && demThieu && tienDoDem && (
+          {laNhap && !khongDem && demThieu && tienDoDem && (
             <p
               className="m-0 rounded-[12px] bg-vang-nhat border border-soi px-3 py-2 text-[14px] font-medium"
               data-canh-bao-dem

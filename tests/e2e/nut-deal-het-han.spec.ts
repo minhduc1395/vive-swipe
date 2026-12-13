@@ -12,6 +12,9 @@ const NGAY_GON = NGAY.slice(0, 10);
 const TRUOC_DOT = NGAY_GON < "2026-12-11";
 const TRONG_DOT = NGAY_GON >= "2026-12-11" && NGAY_GON <= "2027-01-03";
 
+// 13/12: dòng combo tự chạy lặp vô hạn nên mỗi thẻ có thêm bản sao (data-ban-sao); chỉ đếm thẻ gốc
+const THE_COMBO = "#dong-combo a.the-combo:not([data-ban-sao])";
+
 /** Ô combo đợt 11/12 trên lưới: id ô -> [deal, nhãn] */
 const O_COMBO: Record<string, [string, string]> = {
   "combo-ruem": ["MIND-CB2", "RUEM"],
@@ -36,7 +39,7 @@ test.describe("#202 · nút deal trang chủ theo ngày", () => {
       await expect(nut).toHaveAttribute("href", `/danh-muc?thuong-hieu=${nhan}`);
     }
     await expect(page.locator("#deal-mat-na a.tc-btn")).toHaveText("Xem deal");
-    const the = page.locator("#hang-combo a.the-combo");
+    const the = page.locator(THE_COMBO);
     await expect(the).toHaveCount(7);
     for (const href of await the.evaluateAll((els) => els.map((e) => e.getAttribute("href")))) {
       expect(href).toMatch(/^\/danh-muc\?thuong-hieu=|^\/deal\?id=DC-05$/);
@@ -72,7 +75,7 @@ test.describe("#202 · nút deal trang chủ theo ngày", () => {
       await expect(nut).toHaveText("Xem deal");
       await expect(nut).toHaveAttribute("href", `/deal?id=${deal}`);
     }
-    await expect(page.locator("#hang-combo a.the-combo[href^='/deal?id=']")).toHaveCount(7);
-    await expect(page.locator("#hang-combo a.the-combo[href^='/danh-muc']")).toHaveCount(0);
+    await expect(page.locator(`${THE_COMBO}[href^='/deal?id=']`)).toHaveCount(7);
+    await expect(page.locator(`${THE_COMBO}[href^='/danh-muc']`)).toHaveCount(0);
   });
 });

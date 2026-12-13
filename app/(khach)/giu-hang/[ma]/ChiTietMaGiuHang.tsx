@@ -13,10 +13,10 @@ import { chuanHoaNgay } from "@/lib/deals/hien-thi";
 import { tenDeal } from "@/lib/deals/ngon-ngu";
 import { tenSanPham, thieuBanEn } from "@/components/deck/ngon-ngu-quet";
 import { layThuongGiuHang } from "@/lib/giu-hang/thuong";
-import type { DonGiuHangChiTiet } from "@/lib/giu-hang/types";
+import type { DonGiuHangCongKhai } from "@/lib/giu-hang/types";
 
 interface Props {
-  don: DonGiuHangChiTiet;
+  don: DonGiuHangCongKhai;
 }
 
 export function ChiTietMaGiuHang({ don }: Props) {
@@ -247,13 +247,13 @@ END:VCALENDAR`;
           </svg>
           <span>
             <strong className="text-den font-semibold">
-              VIVE | K-Beauty Experience
+              VIVE | K | Beauty Experience
             </strong>
             , {t("ma.diaChi")}
           </span>
         </div>
 
-        {don.email && (
+        {don.coEmail && (
           <div className="flex gap-2 items-center">
             <svg
               width="16"
@@ -271,7 +271,7 @@ END:VCALENDAR`;
               <path d="M22 6l-10 7L2 6" />
             </svg>
             <span>
-              {t("ma.daGuiEmail")} <strong>{don.email}</strong>
+              {t("ma.daGuiEmail")}
             </span>
           </div>
         )}

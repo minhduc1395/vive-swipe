@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
+import { laLinkAnhAnToan } from "@/lib/ca/anh";
 import { TEN_PHIEU, gioPhutVN } from "@/lib/ca/hien-thi";
 import { ngayNgan } from "@/lib/ca/lich-truc";
 import { ngayVN } from "@/lib/ca/tinh";
@@ -182,7 +183,8 @@ export function XemPhieu({
                   key={c.id}
                   nhan={c.noiDung}
                   gia={
-                    c.link ? (
+                    // Server chỉ trả link cho mục kiểu ảnh; ở đây chặn thêm link không phải http(s)
+                    laLinkAnhAnToan(c.link) ? (
                       <a href={c.link} target="_blank" rel="noreferrer" className="underline">
                         Xem ảnh
                       </a>
@@ -278,10 +280,10 @@ export function XemPhieu({
             </Muc>
           ))}
 
-          {ct.anh.length > 0 && (
+          {ct.anh.some(laLinkAnhAnToan) && (
             <Muc tieuDe="Ảnh">
               <div className="flex flex-wrap gap-2">
-                {ct.anh.map((l, i) => (
+                {ct.anh.filter(laLinkAnhAnToan).map((l, i) => (
                   <a key={l} href={l} target="_blank" rel="noreferrer" className={`${LOP_NUT_PHU} inline-flex items-center`}>
                     Ảnh {i + 1}
                   </a>

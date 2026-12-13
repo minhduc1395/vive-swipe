@@ -6,6 +6,7 @@ import {
   type CaThongBao,
   type CaThongBaoDaDoc,
   type LoaiThongBao,
+  type NhanThongBao,
 } from "@/lib/ca/thong-bao-so-tay";
 
 interface KhoTamTbSt {
@@ -23,10 +24,20 @@ const g = globalThis as unknown as {
 async function tenKhoangTam(): Promise<string> {
   try {
     const c = await cookies();
-    return c.get("vive_ca_dev_khoang")?.value || "mac_dinh";
+    // Cùng luật `docDev` (actions.ts): tên khoang chỉ gồm chữ, số, _ , - (tối đa 80 ký tự)
+    const ten = c.get("vive_ca_dev_khoang")?.value;
+    return ten && /^[A-Za-z0-9_,-]{1,80}$/.test(ten) ? ten : "mac_dinh";
   } catch {
     return "mac_dinh";
   }
+}
+
+/**
+ * Bảo mật 13/12: ghi vào kho tạm chỉ khi được phép (máy dev/e2e). Production thiếu khoá
+ * service role thì báo lỗi như `layKhoCa`, không lặng lẽ ghi vào bộ nhớ.
+ */
+function khoTamDuocGhi(): void {
+  if (!choPhepKhoTam()) throw new Error("Chưa cấu hình SUPABASE_SERVICE_ROLE_KEY trên server");
 }
 
 async function khoTam(): Promise<KhoTamTbSt> {
@@ -77,16 +88,18 @@ export async function docThongBaoKho(): Promise<DuLieuThongBao> {
       .from("ca_thong_bao")
       .select("*")
       .order("ghim", { ascending: false })
-      .order("tao_luc", { ascending: false }),
+      .order("dang_luc", { ascending: false }),
     sb.from("ca_thong_bao_da_doc").select("thong_bao_id,nhan_vien_id,luc"),
-    sb.from("nhan_vien").select("id,la_tai_khoan_thu"),
+    sb.from("nhan_vien").select("id,ten,la_tai_khoan_thu"),
   ]);
   if (loiNv) console.error("docThongBaoKho: đọc nhan_vien lỗi", loiNv.message);
 
   const idThu = new Set<string>();
+  const tenTheoId = new Map<string, string>();
   let tongNhanVien = 0;
   for (const nv of nvs ?? []) {
-    const r = nv as { id: string; la_tai_khoan_thu?: boolean };
+    const r = nv as { id: string; ten?: string | null; la_tai_khoan_thu?: boolean };
+    if (r.ten) tenTheoId.set(r.id, r.ten);
     if (r.la_tai_khoan_thu) {
       idThu.add(r.id);
     } else {
@@ -102,7 +115,11 @@ export async function docThongBaoKho(): Promise<DuLieuThongBao> {
   }
 
   return {
-    danhSach: (tb ?? []) as CaThongBao[],
+    danhSach: ((tb ?? []) as CaThongBao[]).map((x) => ({
+      ...x,
+      dang_luc: x.dang_luc ?? x.tao_luc,
+      nguoi_dang_ten: tenTheoId.get(x.tao_boi) ?? null,
+    })),
     daDocIds: [],
     daDocTheoBai,
     tongNhanVien,
@@ -165,11 +182,16 @@ export async function luuThongBaoKho(input: {
   hien_tu: string | null;
   hien_den: string | null;
   dang_dung: boolean;
+  /** ISO; trống thì giữ nguyên (sửa) hoặc đăng ngay (mới). */
+  dang_luc?: string | null;
+  /** undefined: giữ nguyên (sửa) / không nhãn (mới). */
+  nhan?: NhanThongBao | null;
   nguoi_id: string;
 }): Promise<CaThongBao> {
   const sb = layAdmin();
   const now = new Date().toISOString();
   if (!sb) {
+    khoTamDuocGhi();
     const t = await khoTam();
     if (input.id) {
       const idx = t.thongBao.findIndex((x) => x.id === input.id);
@@ -183,6 +205,8 @@ export async function luuThongBaoKho(input: {
         hien_tu: input.hien_tu,
         hien_den: input.hien_den,
         dang_dung: input.dang_dung,
+        dang_luc: input.dang_luc ?? t.thongBao[idx].dang_luc,
+        nhan: input.nhan === undefined ? (t.thongBao[idx].nhan ?? null) : input.nhan,
         cap_nhat_luc: now,
       };
       t.thongBao[idx] = moi;
@@ -200,6 +224,8 @@ export async function luuThongBaoKho(input: {
       tao_boi: input.nguoi_id,
       tao_luc: now,
       cap_nhat_luc: now,
+      dang_luc: input.dang_luc ?? now,
+      nhan: input.nhan ?? null,
     };
     t.thongBao.unshift(moi);
     return { ...moi };
@@ -216,6 +242,8 @@ export async function luuThongBaoKho(input: {
         hien_tu: input.hien_tu,
         hien_den: input.hien_den,
         dang_dung: input.dang_dung,
+        ...(input.dang_luc ? { dang_luc: input.dang_luc } : {}),
+        ...(input.nhan !== undefined ? { nhan: input.nhan } : {}),
         cap_nhat_luc: now,
       })
       .eq("id", input.id)
@@ -235,11 +263,41 @@ export async function luuThongBaoKho(input: {
       hien_tu: input.hien_tu,
       hien_den: input.hien_den,
       dang_dung: input.dang_dung,
+      dang_luc: input.dang_luc ?? now,
+      nhan: input.nhan ?? null,
       tao_boi: input.nguoi_id,
     })
     .select("*")
     .single();
   if (error || !data) throw new Error(error?.message ?? "Lỗi tạo thông báo.");
+  return data as CaThongBao;
+}
+
+/** Đổi nhanh ghim / ẩn-hiện / nhãn của một thông báo (chỉ các trường được gửi). */
+export async function capNhatNhanhThongBaoKho(
+  id: number,
+  patch: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null },
+): Promise<CaThongBao> {
+  const sb = layAdmin();
+  const now = new Date().toISOString();
+  const doi: Partial<CaThongBao> = {};
+  if (patch.ghim !== undefined) doi.ghim = patch.ghim;
+  if (patch.dang_dung !== undefined) doi.dang_dung = patch.dang_dung;
+  if (patch.nhan !== undefined) doi.nhan = patch.nhan;
+  if (!sb) {
+    const t = await khoTam();
+    const idx = t.thongBao.findIndex((x) => x.id === id);
+    if (idx < 0) throw new Error("Không tìm thấy thông báo.");
+    t.thongBao[idx] = { ...t.thongBao[idx], ...doi, cap_nhat_luc: now };
+    return { ...t.thongBao[idx] };
+  }
+  const { data, error } = await sb
+    .from("ca_thong_bao")
+    .update({ ...doi, cap_nhat_luc: now })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Lỗi cập nhật thông báo.");
   return data as CaThongBao;
 }
 
@@ -270,6 +328,7 @@ export async function luuSoTayKho(input: {
   const sb = layAdmin();
   const now = new Date().toISOString();
   if (!sb) {
+    khoTamDuocGhi();
     const t = await khoTam();
     if (input.id) {
       const idx = t.soTay.findIndex((x) => x.id === input.id);

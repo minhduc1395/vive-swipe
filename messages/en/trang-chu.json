@@ -4,20 +4,16 @@
     "xemDeal": "View deal ›",
     "xemSanPham": "View products ›",
     "combo": {
-      "truoc": "Previous combos",
-      "tiepTheo": "Next combos",
-      "danhSach": "Combo list, scroll sideways"
+      "danhSach": "Combo list, scrolling sideways"
     },
     "hangMoi": {
-      "truoc": "Previous products",
-      "tiepTheo": "Next products",
-      "danhSach": "New arrivals, scroll sideways",
+      "danhSach": "New arrivals, scrolling sideways",
       "xem": "View product ›"
     },
     "quaTang": "Free gift: {qua}. While supplies last."
   },
   "trangChu": {
-    "tieuDe": "VIVE · K-Beauty Experience",
+    "tieuDe": "VIVE · K | Beauty Experience",
     "moTa": "Korean beauty at VIVE, Level LL2, Union Square, 171 Dong Khoi, Saigon Ward.",
     "moTaMangXaHoi": "Korean beauty at VIVE, Level LL2, Union Square, Ho Chi Minh City."
   },

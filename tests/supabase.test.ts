@@ -17,7 +17,8 @@ import {
   xoaCacheDuLieu,
 } from "@/lib/supabase/du-lieu";
 import { datSupabaseMock } from "@/lib/supabase/client";
-import { SAN_PHAM, DEALS } from "@/lib/data";
+// Bảo mật 13/12: dữ liệu dự phòng trên trình duyệt là bản công khai (không số tồn, ghi chú nội bộ).
+import { SAN_PHAM, DEALS } from "@/lib/data/cong-khai";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 // Mock localStorage cho môi trường node/vitest

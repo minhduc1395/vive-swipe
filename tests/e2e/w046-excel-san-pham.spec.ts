@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import ExcelJS from "exceljs";
 import { test, expect } from "./fixtures";
 
@@ -28,10 +30,11 @@ test.describe("W046 · Nhập & xuất Excel tại /quan-tri/san-pham/nhap", () 
   }, testInfo) => {
     const isIphone = testInfo.project.name === "iphone-13";
     const targetId = isIphone ? "8809557517892" : "8809557517908";
-    const newId = isIphone ? "E2E-XLSX-IP13" : "E2E-XLSX-PX7";
-    const tenEnCapNhat = isIphone
-      ? "Magic Snow Cushion #21 Excel Updated"
-      : "Magic Snow Cushion #22 Excel Updated";
+    // Hậu tố riêng mỗi lần chạy: máy chủ e2e giữ kho tạm giữa các lần chạy, chạy lại thì mã mới
+    // thành "sửa" và dòng sửa trùng giá trị cũ thành "không đổi".
+    const hauTo = Date.now().toString(36).toUpperCase();
+    const newId = `${isIphone ? "E2E-XLSX-IP13" : "E2E-XLSX-PX7"}-${hauTo}`;
+    const tenEnCapNhat = `${isIphone ? "Magic Snow Cushion #21" : "Magic Snow Cushion #22"} Excel Updated ${hauTo}`;
     const tenEnMoi = isIphone
       ? "E2E Excel Added Serum iPhone"
       : "E2E Excel Added Serum Pixel";
@@ -88,7 +91,12 @@ test.describe("W046 · Nhập & xuất Excel tại /quan-tri/san-pham/nhap", () 
       hien_thi: "FALSE",
     });
 
-    const outPath = testInfo.outputPath(`nhap-${testInfo.project.name}.xlsx`);
+    // Đường dẫn chỉ ký tự ASCII: thư mục kết quả mang tên test có dấu tiếng Việt, Chromium bỏ qua file
+    // ở đường dẫn đó khi setInputFiles (không bắn sự kiện change).
+    const outPath = path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), "w046-")),
+      `nhap-${testInfo.project.name}.xlsx`,
+    );
     await wb.xlsx.writeFile(outPath);
 
     // 3) Tải file lên và kiểm tra màn xem trước

@@ -4,20 +4,16 @@
     "xemDeal": "Xem deal ›",
     "xemSanPham": "Xem sản phẩm ›",
     "combo": {
-      "truoc": "Combo trước",
-      "tiepTheo": "Combo tiếp theo",
-      "danhSach": "Danh sách combo, trượt ngang"
+      "danhSach": "Danh sách combo, tự chạy ngang"
     },
     "hangMoi": {
-      "truoc": "Sản phẩm trước",
-      "tiepTheo": "Sản phẩm tiếp theo",
-      "danhSach": "Hàng mới về, trượt ngang",
+      "danhSach": "Hàng mới về, tự chạy ngang",
       "xem": "Xem sản phẩm ›"
     },
     "quaTang": "Tặng {qua}. Số lượng có hạn."
   },
   "trangChu": {
-    "tieuDe": "VIVE · K-Beauty Experience",
+    "tieuDe": "VIVE · K | Beauty Experience",
     "moTa": "Mỹ phẩm Hàn Quốc tại VIVE Tầng LL2 Union Square, 171 Đồng Khởi, Phường Sài Gòn.",
     "moTaMangXaHoi": "Mỹ phẩm Hàn Quốc tại VIVE Tầng LL2 Union Square, TP Hồ Chí Minh."
   },

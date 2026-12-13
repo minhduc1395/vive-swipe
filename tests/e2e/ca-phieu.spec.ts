@@ -161,6 +161,10 @@ test.describe("Ca làm việc · J2", () => {
     await page.getByRole("button", { name: "Bắt đầu giao ca" }).click();
     await expect(page.getByRole("heading", { name: "Giao ca" })).toBeVisible();
     await tichHetChecklist(page);
+    // BOD 13/12: giao giữa ca không đếm sản phẩm (chỉ đếm lúc mở ca và kết ca)
+    await expect(page.getByRole("heading", { name: "Đếm quầy" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Đếm quầy" })).toHaveCount(0);
+    await expect(page.locator("[data-tien-do-phieu]")).toHaveCount(0);
     // #205: bỏ quỹ đầu ca, mệnh giá, chênh lệch, bill, tiền nộp
     for (const nhan of ["Quỹ đầu ca", "Số tờ 500.000", "Tiền nộp", "Số hóa đơn", "Bill từ", "Số bill hủy"]) {
       await expect(page.getByLabel(nhan)).toHaveCount(0);
@@ -196,10 +200,12 @@ test.describe("Ca làm việc · J2", () => {
     await expect(page.getByLabel("Tổng tiền mặt hiện có")).toHaveValue("700.000");
     await expect(page.getByLabel("Số hoá đơn đỏ cần xuất trong ca")).toHaveValue("2 hoá đơn");
     await expect(page.getByRole("button", { name: "Xác nhận nhận ca" })).toBeVisible();
-    // Chờ phiếu tải xong (checklist + tiến độ đếm): phần tải sau đẩy nút Nhận ca xuống,
+    // Chờ phiếu tải xong (checklist): phần tải sau đẩy nút Nhận ca xuống,
     // trên iphone-13 (WebKit) cú bấm rơi trượt sang nút bên cạnh nên form sai sót đóng lại.
     await expect(page.getByText("Đang tải…")).toHaveCount(0);
-    await expect(page.locator("[data-tien-do-phieu]")).toBeVisible();
+    // BOD 13/12: người nhận cũng không thấy khối đếm trong phiếu giao ca
+    await expect(page.locator("[data-tien-do-phieu]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Đếm quầy" })).toHaveCount(0);
 
     // Có sai sót mà không ghi chú: bị chặn
     await page.getByRole("button", { name: "Có sai sót" }).click();

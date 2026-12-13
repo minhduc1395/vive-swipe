@@ -83,7 +83,9 @@ test.describe("W044 · trang-chu song ngữ VI | EN", () => {
     await expect(page.getByRole("heading", { name: "Picked by Koreans." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "More combos." })).toBeAttached();
     await expect(page.getByRole("link", { name: "View all deals" })).toBeAttached();
-    await expect(page.getByRole("button", { name: "Previous combos" })).toBeAttached();
+    // 13/12: hàng combo tự chạy, không còn mũi tên "Previous combos"; nhãn của dòng vẫn dịch
+    await expect(page.getByRole("group", { name: "Combo list, scrolling sideways" })).toBeAttached();
+    await expect(page.getByRole("button", { name: "Previous combos" })).toHaveCount(0);
   });
 
   test("personal-color ở en: giá dạng 378,000 VND", async ({ page }) => {

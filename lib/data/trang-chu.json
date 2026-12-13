@@ -6,7 +6,7 @@
     "chu_ngan_en": "See you at VIVE · Christmas Square, 11 Dec – 3 Jan"
   },
   "cua_hang": {
-    "phu_de": "K-Beauty Experience",
+    "phu_de": "K | Beauty Experience",
     "mo_ta_anh": "Mặt tiền VIVE với nhiều phương án trang trí",
     "mo_ta_anh_en": "VIVE storefront with several decoration options",
     "cot": 6,
@@ -247,6 +247,10 @@
       "deal_id": "MIND-CB1",
       "thuong_hieu": "JEEARA",
       "nhan_thuong_hieu": "JEEARA",
+      "san_pham": [
+        "8809254249782",
+        "8809254381345"
+      ],
       "nut": [
         {
           "chu": "Xem deal",
@@ -419,7 +423,10 @@
         "nhan": "JEEARA",
         "ten": "Nước cân bằng + Kem chống nắng",
         "ten_en": "Toner + Sunscreen",
-        "so_lon": "+4"
+        "san_pham": [
+          "8809254249782",
+          "8809254381345"
+        ]
       },
       {
         "deal_id": "MIND-CB3",
