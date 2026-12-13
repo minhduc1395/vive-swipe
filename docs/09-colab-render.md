@@ -108,7 +108,17 @@ for viec in hang_doi(ctx, "video"):  # chỉ dòng Chờ render (và Đang rende
 - Mỗi dòng xuất `so_ban` biến thể, ghi `seed` để làm lại đúng bản BOD chọn. Đạt các điểm 1–9 trong mục "Tiêu chí xong" của W087.
 
 ## 7. Tiền và giới hạn
-- Gói AI Pro có kèm đơn vị tính Colab hằng tháng (báo chí đưa tin khoảng 200 đơn vị). GPU T4 tốn chừng 1,5–2 đơn vị mỗi giờ. Notebook in số phút GPU đã dùng ở cuối lô.
+- Bước 0 xong (BOD, 14/12 02:25): tài khoản Colab Pro, còn 600 đơn vị tính, chọn được T4 và L4. Mức tốn ước chừng: CPU dưới 0,1 đơn vị/giờ, T4 khoảng 2 đơn vị/giờ, L4 khoảng 5 đơn vị/giờ (Colab có thể đổi giá, xem trang gói). Notebook in số phút và số đơn vị đã dùng ở cuối lô.
+- Chọn máy theo notebook (mặc định T4, chỉ dùng L4 khi cần):
+
+  | Notebook | Máy | Lý do |
+  |---|---|---|
+  | 00 kiểm tra | CPU | Không dựng gì |
+  | 01 video | CPU (bật RAM cao nếu có) | ffmpeg và Edge-TTS chạy trên CPU; ảnh đã tách nền sẵn |
+  | 02 cắt clip | T4 | Whisper large-v3 float16 chạy tốt trên T4 |
+  | 03 ảnh | T4 | rembg birefnet; upscale nền |
+  | 04 bối cảnh ComfyUI | L4 | SDXL + ControlNet cần nhiều VRAM (L4 24 GB, T4 16 GB dễ hết bộ nhớ) và nhanh hơn khoảng 2 lần |
+- Notebook 00 cảnh báo nếu máy đang mở không khớp bảng trên. Chạy xong lô thì ngắt máy (Runtime > Disconnect and delete runtime) để không tốn đơn vị khi để không.
 - Mỗi phiên cài lại thư viện mất khoảng 3–8 phút. Mô hình chép từ Drive `03` sang ổ của máy Colab, không tải lại từ mạng.
 - Bước 0, BOD làm một lần: mở colab.research.google.com bằng tài khoản có gói AI Pro, Runtime > Change runtime type, xác nhận chọn được GPU T4 hoặc L4, và xem trang gói còn đơn vị tính. Chưa có thì WEB không bật lô thật.
 - Không thêm dịch vụ trả phí khi chưa hỏi BOD.
@@ -120,7 +130,7 @@ for viec in hang_doi(ctx, "video"):  # chỉ dòng Chờ render (và Đang rende
 | J1 · Khung `vive_colab` + notebook 00 + notebook 02 (cắt clip) | Đội coder (module `colab`) | không |
 | W089 · Notebook 01 (video) + 03 (ảnh), sau đó 04 (ComfyUI) | Antigravity Media | J1 gộp xong (khung). Làm sau W087, W086 (khẩn) |
 | MKT đồng ý trạng thái `Chờ render` trong Lịch đăng; DIR xác nhận dashboard hiện dòng video `Chờ BOD` | MKT, DIR | Trước lô thật đầu tiên |
-| Bước 0 (xác nhận GPU và đơn vị tính) | BOD | Trước lô thật đầu tiên |
+| Bước 0 (xác nhận GPU và đơn vị tính) | BOD | Xong 14/12 (Pro, 600 đơn vị, có T4 và L4) |
 | QA kỹ thuật lô thử 5 dòng mỗi notebook | WEB | J1, W089 |
 
 ## 9. QA kỹ thuật (WEB chấm trước khi BOD duyệt nội dung)
