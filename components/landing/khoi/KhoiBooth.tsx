@@ -12,7 +12,7 @@ interface KhoiBoothProps {
 export function KhoiBooth({ khoi }: KhoiBoothProps) {
   const t = useTranslations("trang-chu.landing.booth");
   const {
-    tieu_de = "VIVE | K-Beauty Experience",
+    tieu_de = "VIVE | K | Beauty Experience",
     dia_chi = CAU_HINH_BOOTH.diaChiDayDu,
     gio = CAU_HINH_BOOTH.gioMoCua,
     ngay_cuoi = t("ngayCuoi"),
