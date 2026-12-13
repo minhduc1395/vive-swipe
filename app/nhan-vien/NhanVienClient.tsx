@@ -8,7 +8,8 @@ import {
 } from "@/lib/nhan-vien/auth";
 import { DangNhapNhanVien } from "./DangNhapNhanVien";
 import { BangNhanVien } from "./BangNhanVien";
-import { TRANG_DAU_NHAN_VIEN, TabNhanVien } from "./TabNhanVien";
+import { TabNhanVien } from "./TabNhanVien";
+import { TRANG_DAU_NHAN_VIEN } from "@/lib/nhan-vien/trang-dau";
 
 export function NhanVienClient() {
   const [phien, setPhien] = useState<PhienNhanVien | null>(null);

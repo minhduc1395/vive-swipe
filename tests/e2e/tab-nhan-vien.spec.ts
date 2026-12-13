@@ -17,6 +17,18 @@ test.describe("Tab khu nhân viên (BOD 12/12)", () => {
     await datDaKhaoSat(page);
   });
 
+  test("chưa đăng nhập: vào /nhan-vien chuyển thẳng sang Thông báo (máy chủ)", async ({ page }) => {
+    const res = await page.request.get("/nhan-vien", { maxRedirects: 0 });
+    expect(res.status()).toBeGreaterThanOrEqual(300);
+    expect(res.headers()["location"]).toContain("/nhan-vien/ca?tab=thong-bao");
+    await page.goto("/nhan-vien");
+    await expect(page).toHaveURL(/\/nhan-vien\/ca\?tab=thong-bao$/);
+    await expect(page.locator("input#staff-email")).toBeVisible();
+    // QR đơn giữ hàng vẫn mở trang Giữ hàng
+    await page.goto("/nhan-vien?ma=VIVE-TEST");
+    await expect(page).toHaveURL(/\/nhan-vien\?ma=VIVE-TEST$/);
+  });
+
   test("nhân viên: mặc định Thông báo, không có Giữ hàng, có đường gạch", async ({ page }) => {
     await dangNhap(page, "booth@vive.vn");
     await expect(page).toHaveURL(/\/nhan-vien\/ca\?tab=thong-bao$/);

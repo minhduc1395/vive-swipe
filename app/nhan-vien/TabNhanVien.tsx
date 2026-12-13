@@ -23,8 +23,6 @@ const TAB = [
 
 export type TabNhanVienKhoa = (typeof TAB)[number]["khoa"];
 
-/** Trang đầu của khu nhân viên khi không chọn gì (BOD 12/12). */
-export const TRANG_DAU_NHAN_VIEN = "/nhan-vien/ca?tab=thong-bao";
 
 export function TabNhanVien({
   dangChon,

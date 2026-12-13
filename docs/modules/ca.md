@@ -161,6 +161,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 
 - `app/nhan-vien/TabNhanVien.tsx`: thứ tự Thông báo (`/nhan-vien/ca?tab=thong-bao`), Khuyến mãi, Ca làm việc. Giữ hàng chỉ quản trị thấy, nằm cuối (`/nhan-vien?xem=giu-hang`).
 - Vào `/nhan-vien` không kèm gì (sau đăng nhập) → mở Thông báo. Quét QR đơn giữ hàng (`/nhan-vien?ma=`) vẫn mở như cũ.
+- BOD 13/12: chuyển ở máy chủ (`app/nhan-vien/page.tsx`, `redirect`): `/nhan-vien` không có `?ma=` hay `?xem=giu-hang` → `/nhan-vien/ca?tab=thong-bao`, kể cả khi chưa đăng nhập (đăng nhập ngay ở trang Thông báo). Đường dẫn chung: `lib/nhan-vien/trang-dau.ts`.
 - Thanh tab có đường gạch 2px phía dưới, ngăn với phần bên dưới (thanh tab Ca, nội dung).
 - e2e: `tab-nhan-vien.spec.ts`; spec cũ vào Giữ hàng dùng `/nhan-vien?xem=giu-hang`.
 
