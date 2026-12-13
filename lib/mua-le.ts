@@ -15,7 +15,7 @@ export type TenMua = "giang-sinh";
  */
 export const MUA_LE: { ten: TenMua; bat: boolean; tu: string; den: string } = {
   ten: "giang-sinh",
-  bat: false,
+  bat: true,
   // Trùng đợt Christmas Square 11/12 – 03/01
   tu: "2026-12-11T00:00:00+07:00",
   den: "2027-01-04T00:00:00+07:00",
