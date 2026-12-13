@@ -180,7 +180,7 @@ luoi_doi:
         den: "/deal?id=LP-SRM-2T1"
         kieu: "chinh"
 
-  # Hàng 3: 3 ô nhỏ. Combo JEEARA chưa có ảnh sản phẩm (12/12) nên ô chỉ có chữ; có ảnh thì thêm san_pham.
+  # Hàng 3: 3 ô nhỏ. Combo JEEARA: ảnh nền trong từ W086 (PR #282, 13/12).
   - id: "combo-jeeara"
     mau_nen: "be"
     co: "nho"
@@ -188,6 +188,7 @@ luoi_doi:
     tieu_de_en: "JEEARA Combo"
     phu_de_truoc: "Nước cân bằng + kem chống nắng."
     phu_de_truoc_en: "Balancing toner + sunscreen."
+    san_pham: ["8809254249782", "8809254381345"]
     deal_id: "MIND-CB1"
     thuong_hieu: "JEEARA"
     nhan_thuong_hieu: "JEEARA"
@@ -227,7 +228,7 @@ luoi_doi:
         den: "/danh-muc?thuong-hieu=Tiela"
         kieu: "chinh"
 
-  # Hàng 4: 3 ô nhỏ. Cặp gội xả RUEM chưa có ảnh (12/12) nên ô chỉ có chữ.
+  # Hàng 4: 3 ô nhỏ. Gội + xả RUEM: mới có ảnh dầu xả (W086). Dầu gội 8809722452683 thêm vào san_pham khi Media làm lại xong.
   - id: "combo-ruem-toc"
     mau_nen: "cat"
     co: "nho"
@@ -235,6 +236,7 @@ luoi_doi:
     tieu_de_en: "RUEM Hair Duo"
     phu_de_truoc: "Cặp dầu gội và dầu xả 400ml."
     phu_de_truoc_en: "Shampoo and conditioner pair, 400ml."
+    san_pham: ["8809722452690"]
     deal_id: "MIND-CB3"
     thuong_hieu: "RUEM"
     nhan_thuong_hieu: "RUEM"

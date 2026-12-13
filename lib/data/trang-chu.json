@@ -247,6 +247,10 @@
       "deal_id": "MIND-CB1",
       "thuong_hieu": "JEEARA",
       "nhan_thuong_hieu": "JEEARA",
+      "san_pham": [
+        "8809254249782",
+        "8809254381345"
+      ],
       "nut": [
         {
           "chu": "Xem deal",
@@ -311,6 +315,9 @@
       "deal_id": "MIND-CB3",
       "thuong_hieu": "RUEM",
       "nhan_thuong_hieu": "RUEM",
+      "san_pham": [
+        "8809722452690"
+      ],
       "nut": [
         {
           "chu": "Xem deal",
