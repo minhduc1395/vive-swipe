@@ -30,7 +30,8 @@ export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
   "8809638307466": 1,
   "8809638307473": 1,
   "8809675771909": 1,
-  // W086 (BOD 13/12): tách nền trong suốt (RGBA) cho 8 mã cũ (tăng v2), thêm Medicube Zero Pore Pad Mild + 7 mã RUEM/JEEARA mới từ Drive JEEARA DESIGN.
+  // W086 (BOD 13/12): tách nền trong suốt (RGBA) cho 8 mã cũ (tăng v2), thêm Medicube Zero Pore Pad Mild + 6 mã RUEM/JEEARA mới từ Drive JEEARA DESIGN.
+  // Dầu gội 8809722452683 CHƯA đưa lên: bản tách nền bị khuyết góc dưới phải thân chai (WEB QA 13/12), chờ Antigravity Media làm lại.
   "RUEM-TONER-110": 2,
   "RUEM-LOTION-300": 2,
   "RUEM-TXA-50": 2,
@@ -44,7 +45,6 @@ export const ANH_TRONG_REPO: Readonly<Record<string, number>> = {
   "8809254381345": 1,
   "8809975194378": 1,
   "8809872442336": 1,
-  "8809722452683": 1,
   "8809722452690": 1,
   "8809381698538": 1,
 };

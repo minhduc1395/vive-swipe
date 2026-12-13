@@ -80,12 +80,12 @@ describe("ảnh thẻ trong repo (ANH_TRONG_REPO)", () => {
     expect(anhKhoMediaTheoMa(`${ma}?v=2`)).toBe(the);
   });
 
-  it("đủ 14 mã Rep!el (gồm 2 túi refill) + 3 LOPOE + 3 Lalarecipe + 8 SP bổ sung tag QR (W086 tách nền v2) + Medicube Mild + 7 mã RUEM/JEEARA mới", () => {
-    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(36);
+  it("đủ 14 mã Rep!el (gồm 2 túi refill) + 3 LOPOE + 3 Lalarecipe + 8 SP bổ sung tag QR (W086 tách nền v2) + Medicube Mild + 6 mã RUEM/JEEARA mới (dầu gội chờ làm lại)", () => {
+    expect(Object.keys(ANH_TRONG_REPO)).toHaveLength(35);
     for (const ma of ["RUEM-TONER-110", "RUEM-LOTION-300", "RUEM-TXA-50", "RUEM-SUN-50", "JEEARA-SERUM-50", "JEEARA-FOAM-120", "8809971484510", "8809743546323"]) {
       expect(ANH_TRONG_REPO[ma]).toBeGreaterThanOrEqual(2);
     }
-    for (const ma of ["8809517414315", "8809254249782", "8809254381345", "8809975194378", "8809872442336", "8809722452683", "8809722452690", "8809381698538"]) {
+    for (const ma of ["8809517414315", "8809254249782", "8809254381345", "8809975194378", "8809872442336", "8809722452690", "8809381698538"]) {
       expect(ANH_TRONG_REPO[ma]).toBeGreaterThan(0);
     }
     for (const ma of ["LOPOE-CF", "LOPOE-AMP", "LOPOE-CR", "8809638307466", "8809638307473", "8809675771909"]) {
