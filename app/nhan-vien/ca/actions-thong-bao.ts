@@ -10,6 +10,7 @@ import {
   docDaDocCuaNguoi,
   docSoTayKho,
   docThongBaoKho,
+  capNhatNhanhThongBaoKho,
   doiThuTuSoTayKho,
   luuSoTayKho,
   luuThongBaoKho,
@@ -20,10 +21,13 @@ import {
   kiemSoTayNhap,
   kiemThongBaoNhap,
   laIdTbSt,
+  laNhanThongBao,
+  sapXepThongBao,
   thongBaoDangHien,
   type CaSoTay,
   type CaThongBao,
   type LoaiThongBao,
+  type NhanThongBao,
 } from "@/lib/ca/thong-bao-so-tay";
 
 export type KetQuaTbSt<T> =
@@ -70,6 +74,8 @@ export interface DuLieuBangThongBao {
   daDocTheoBai: Record<number, number>;
   tongNhanVien: number;
   ngayHomNay: string;
+  /** Mốc giờ máy chủ lúc đọc (ISO), để lọc bài hẹn giờ đồng nhất ở máy khách. */
+  bayGio: string;
 }
 
 export async function actionDanhSachThongBao(
@@ -81,10 +87,12 @@ export async function actionDanhSachThongBao(
       docThongBaoKho(),
       docDaDocCuaNguoi(nv.id),
     ]);
-    const dangHien = thongBaoDangHien(duLieu.danhSach, ngayHomNay);
+    const bayGio = Date.now();
+    const dangHien = thongBaoDangHien(duLieu.danhSach, ngayHomNay, bayGio);
     const chuaDoc = demChuaDoc(dangHien, new Set(daDocIds));
+    // Quản trị thấy cả bài hẹn giờ, đã ẩn, hết hạn; nhân viên chỉ thấy bài đang hiện
     const danhSach =
-      nv.vaiTro === "quan_tri" ? duLieu.danhSach : dangHien;
+      nv.vaiTro === "quan_tri" ? sapXepThongBao(duLieu.danhSach) : dangHien;
     return {
       ok: true,
       data: {
@@ -94,6 +102,7 @@ export async function actionDanhSachThongBao(
         daDocTheoBai: nv.vaiTro === "quan_tri" ? duLieu.daDocTheoBai : {},
         tongNhanVien: nv.vaiTro === "quan_tri" ? duLieu.tongNhanVien : 0,
         ngayHomNay,
+        bayGio: new Date(bayGio).toISOString(),
       },
     };
   });
@@ -120,15 +129,42 @@ export async function actionLuuThongBao(
     ghim: boolean;
     hien_tu?: string | null;
     hien_den?: string | null;
+    /** Thời gian đăng ISO (có múi giờ). Trống: bài mới đăng ngay, bài cũ giữ nguyên. */
+    dang_luc?: string | null;
+    /** Nhãn Mới / Quan trọng; null = không nhãn; bỏ qua = giữ nguyên. */
+    nhan?: NhanThongBao | null;
     dang_dung: boolean;
   },
 ): Promise<KetQuaTbSt<CaThongBao>> {
   return chayTb(token, "quan_tri", async (nv) => {
-    // Kiểm kiểu, độ dài, loại, ngày ở server (không tin dữ liệu từ máy khách)
+    // Kiểm kiểu, độ dài, loại, ngày, giờ đăng, nhãn ở server (không tin dữ liệu từ máy khách)
     const kiem = kiemThongBaoNhap(input);
     if (!kiem.ok) return loiDuLieu(kiem.loi);
-    const kq = await luuThongBaoKho({ ...kiem.giaTri, nguoi_id: nv.id });
+    const kq = await luuThongBaoKho({ dang_luc: null, ...kiem.giaTri, nguoi_id: nv.id });
     return { ok: true, data: kq };
+  });
+}
+
+/** Quản trị đổi nhanh ngay trên bảng: ghim / bỏ ghim, ẩn / hiện lại, nhãn. */
+export async function actionDoiNhanhThongBao(
+  token: string | null,
+  id: number,
+  patch: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null },
+): Promise<KetQuaTbSt<CaThongBao>> {
+  return chayTb(token, "quan_tri", async () => {
+    if (!laIdTbSt(id)) return loiDuLieu("Mã thông báo không hợp lệ.");
+    if (typeof patch !== "object" || patch === null) return loiDuLieu("Dữ liệu không hợp lệ.");
+    const sach: { ghim?: boolean; dang_dung?: boolean; nhan?: NhanThongBao | null } = {};
+    if (typeof patch.ghim === "boolean") sach.ghim = patch.ghim;
+    if (typeof patch.dang_dung === "boolean") sach.dang_dung = patch.dang_dung;
+    if (patch.nhan === null || laNhanThongBao(patch.nhan)) sach.nhan = patch.nhan;
+    else if (patch.nhan !== undefined) {
+      return { ok: false, ma: "loi_du_lieu", loi: "Nhãn thông báo không hợp lệ." };
+    }
+    if (Object.keys(sach).length === 0) {
+      return { ok: false, ma: "loi_du_lieu", loi: "Không có gì để đổi." };
+    }
+    return { ok: true, data: await capNhatNhanhThongBaoKho(id, sach) };
   });
 }
 
