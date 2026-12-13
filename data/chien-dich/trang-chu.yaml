@@ -228,7 +228,7 @@ luoi_doi:
         den: "/danh-muc?thuong-hieu=Tiela"
         kieu: "chinh"
 
-  # Hàng 4: 3 ô nhỏ. Gội + xả RUEM: mới có ảnh dầu xả (W086). Dầu gội 8809722452683 thêm vào san_pham khi Media làm lại xong.
+  # Hàng 4: 3 ô nhỏ. Gội + xả RUEM: chờ ảnh dầu gội 8809722452683 (Media làm lại W086) rồi thêm san_pham cả 2 chai (xả 8809722452690 đã có).
   - id: "combo-ruem-toc"
     mau_nen: "cat"
     co: "nho"
@@ -236,7 +236,6 @@ luoi_doi:
     tieu_de_en: "RUEM Hair Duo"
     phu_de_truoc: "Cặp dầu gội và dầu xả 400ml."
     phu_de_truoc_en: "Shampoo and conditioner pair, 400ml."
-    san_pham: ["8809722452690"]
     deal_id: "MIND-CB3"
     thuong_hieu: "RUEM"
     nhan_thuong_hieu: "RUEM"
@@ -328,7 +327,7 @@ truot_combo:
       nhan: "JEEARA"
       ten: "Nước cân bằng + Kem chống nắng"
       ten_en: "Toner + Sunscreen"
-      so_lon: "+4"
+      san_pham: ["8809254249782", "8809254381345"]
     - deal_id: "MIND-CB3"
       thuong_hieu: "RUEM"
       mau_nen: "be"
