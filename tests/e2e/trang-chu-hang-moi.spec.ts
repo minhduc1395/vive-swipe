@@ -29,7 +29,8 @@ const CO_ANH = [
   dong("JEEARA-SERUM-50", "JEEARA", "Tinh chất JEEARA"),
   dong("JEEARA-FOAM-120", "JEEARA", "Sữa rửa mặt JEEARA"),
 ];
-const CHUA_CO_ANH = dong("8809722452683", "RUEM", "Dầu gội RUEM");
+// 14/12: mã giả, không có ảnh trong repo (dầu gội 8809722452683 đã có ảnh từ W086, làm test lấy ngẫu nhiên 6 trong 7).
+const CHUA_CO_ANH = dong("RUEM-CHUA-ANH-E2E", "RUEM", "Sản phẩm RUEM chưa có ảnh");
 
 /** Bảng san_pham có thêm hàng mới nhập. Đăng ký sau mock chung (fixtures) nên được ưu tiên. */
 async function coHangMoi(page: Page) {
