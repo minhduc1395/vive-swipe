@@ -1,0 +1,2 @@
+# Colab GPU (CUDA 12, cuDNN 9). ffmpeg có sẵn trên Colab.
+faster-whisper>=1.1,<2

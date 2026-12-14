@@ -19,3 +19,6 @@
 - Không ghi Supabase. Chỉ đọc ảnh `tach-nen.png` qua URL công khai của bucket `media`.
 - Lệnh kiểm: `python -m pytest colab/tests -q` (Python 3.11), `python -m pyflakes colab` nếu có.
 - Không tự thêm dịch vụ trả phí. Thư viện mới ngoài danh sách trong docs/09 thì comment BLOCKED.
+
+## Lịch sử ngắn
+- #288 (13/12) J1: khung `vive_colab` (khoi_dong, hang_doi, viec.chay/xong, lich_dang), notebook 00 và 02 (cắt clip, faster-whisper). Tên file đọc tỉ lệ từ tên file trên máy (`..._9x16.mp4`), xem `colab/README.md`. Test: `colab/tests` (client giả trong `conftest.py`).
