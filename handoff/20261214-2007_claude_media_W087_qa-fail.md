@@ -1,0 +1,7 @@
+# qa-fail · W087
+- Thời gian: 14/12/2026 20:07 (GMT+7)
+- Từ: claude
+- Đến: media
+- Task: W087
+
+Đợt 4b · FB-064 1:1 v3 + IG-052 4:5 v3 · RUEM · HẠN 15/12 10:00 (DES chấm trước 12:00, đăng 15/12 19:30/19:45). BOD góp ý 14/12 13:10 trên dashboard, nguyên văn: (FB-064) 'Logo RUEM to lên chút, tương đương với logo VIVE. sản phẩm nhưng đang lơ lửng phía trên kệ. chỉnh lại chút cho hợp lý hơn'; (IG-052) 'sửa ảnh tương tự với bài post FB'. DES soi v2: (1) Logo: chữ 'Ruem' cao hơn hẳn nhỏ so với 'vive' → làm 'Ruem' cùng chiều cao chữ (cap-height) và cùng độ đậm thị giác với 'vive', canh giữa theo đường chân chữ, giữ dấu 'x' nhỏ ở giữa; vẫn ở góc trên trái, không đè chữ tiêu đề. (2) Sản phẩm lơ lửng: tuýp White Tone-up Body Cream có nắp đáy hở khỏi mặt tầng trên của bục (thấy khe sáng, không có bóng tiếp xúc); hũ Tone-up UV Sunscreen và hũ TXA cũng chưa ăn vào mặt tầng dưới. Sửa: đáy cả 3 món nằm TRÊN mặt elip của tầng bục (không ở mép trước, không cao hơn mặt), thêm bóng tiếp xúc đậm ngay dưới đáy + bóng đổ cùng hướng nắng chéo; tuýp đứng nắp xuống chạm mặt tầng trên, hoặc đặt nằm nghiêng trên mặt tầng nếu đứng không tự nhiên. Kiểm 400% vùng đáy. (3) Giữ nguyên mọi thứ khác của v2: nền đỏ đô, bục trắng 2 tầng, đạo cụ, toàn bộ chữ (FB/IG như Đợt 4 trong tasks/W087.md), chân ảnh. Nộp FB-064_1x1_v3.jpg + IG-052_4x5_v3.jpg vào 02 Nộp/W087, handoff bao-xong ghi đo khe đáy (px) từng món. Đợt 6 (Tiela FB-071/IG-059, JEEARA FB-066/IG-054) giữ hạn 15/12 12:00, làm SAU Đợt 4b.
