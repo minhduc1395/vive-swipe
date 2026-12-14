@@ -250,6 +250,24 @@ export interface CaBinhLuan {
   luc: string;
 }
 
+/**
+ * ca_nhap_may (BOD 13/12): nháp còn trên máy nhân viên, gửi lên SAU KHI phiếu đã khoá.
+ * Không đổi phiếu; quản trị xem và tự quyết có dùng số đó không.
+ */
+export interface CaNhapMay {
+  id: number;
+  phieu_id: string;
+  nguoi: string;
+  du_lieu: {
+    tien?: Record<string, unknown> | null;
+    checklist?: Record<string, GiaTriChecklist> | null;
+    vat_tu?: Record<string, unknown> | null;
+    ghi_chu?: string | null;
+  };
+  luu_tren_may_luc: string | null;
+  gui_luc: string;
+}
+
 /** ca_nhat_ky: nhật ký thay đổi do trigger DB ghi. */
 export interface CaNhatKy {
   id: number;

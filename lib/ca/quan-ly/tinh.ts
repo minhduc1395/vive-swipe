@@ -372,6 +372,8 @@ export interface MucLichSu {
   laThu: boolean;
   /** Có ảnh (hàng lỗi: đường dẫn ảnh; phiếu: số ảnh > 0). */
   anh: string[];
+  /** BOD 13/12, chỉ phiếu: phần còn thiếu (chưa nhập tiền cuối ca, tự đóng...), điền ở action. */
+  thieu?: string[];
 }
 
 export interface DuLieuLichSu {

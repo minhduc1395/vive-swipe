@@ -15,6 +15,7 @@ import { laQuanTriSua } from "./quan-tri-sua";
 import type {
   BangDong,
   CaBinhLuan,
+  CaNhapMay,
   CaNhatKy,
   CaLichTruc,
   CaMucChecklist,
@@ -129,6 +130,10 @@ export interface KhoCa {
   themBinhLuan(b: Pick<CaBinhLuan, "phieu_id" | "nguoi" | "noi_dung">): Promise<CaBinhLuan>;
   /** Nhật ký thay đổi phiếu + tiền của 1 phiếu (`ca_nhat_ky`), theo giờ. */
   layNhatKyPhieu(phieuId: string): Promise<CaNhatKy[]>;
+  /** Ghi (đè) nháp còn trên máy của 1 người cho 1 phiếu đã khoá (`ca_nhap_may`, BOD 13/12). */
+  luuNhapMay(x: Pick<CaNhapMay, "phieu_id" | "nguoi" | "du_lieu" | "luu_tren_may_luc">): Promise<CaNhapMay>;
+  /** Nháp còn trên máy của các phiếu. */
+  layNhapMay(phieuIds: string[]): Promise<CaNhapMay[]>;
 }
 
 export const BUCKET_ANH = "ca-anh";
@@ -403,6 +408,28 @@ export class KhoCaSupabase implements KhoCa {
     return data as CaBinhLuan;
   }
 
+  async luuNhapMay(x: Pick<CaNhapMay, "phieu_id" | "nguoi" | "du_lieu" | "luu_tren_may_luc">) {
+    const { data, error } = await this.db
+      .from("ca_nhap_may")
+      .upsert({ ...x, gui_luc: new Date().toISOString() }, { onConflict: "phieu_id,nguoi" })
+      .select("*")
+      .single();
+    nem(error);
+    return data as CaNhapMay;
+  }
+
+  async layNhapMay(phieuIds: string[]) {
+    if (phieuIds.length === 0) return [];
+    const { data, error } = await this.db
+      .from("ca_nhap_may")
+      .select("*")
+      .in("phieu_id", phieuIds)
+      .order("gui_luc", { ascending: true })
+      .limit(2000);
+    nem(error);
+    return (data ?? []) as CaNhapMay[];
+  }
+
   async layNhatKyPhieu(phieuId: string) {
     const { data, error } = await this.db
       .from("ca_nhat_ky")
@@ -495,6 +522,8 @@ interface KhoTamDuLieu {
   binhLuan: CaBinhLuan[];
   /** Nhật ký (chỉ phiếu, tiền, bình luận) như trigger private.ca_ghi_nhat_ky. */
   nhatKy: CaNhatKy[];
+  /** `ca_nhap_may` (BOD 13/12). */
+  nhapMay?: CaNhapMay[];
 }
 
 declare global {
@@ -526,6 +555,7 @@ function taoDuLieuTam(): KhoTamDuLieu {
     taiKhoanThu: new Set(),
     binhLuan: [],
     nhatKy: [],
+    nhapMay: [],
   };
 }
 
@@ -898,6 +928,20 @@ export class KhoCaTam implements KhoCa {
     kho.binhLuan.push(moi);
     ghiNhatKy(kho, "ca_binh_luan", String(moi.id), null, moi, moi.nguoi);
     return banSao(moi);
+  }
+
+  async luuNhapMay(x: Pick<CaNhapMay, "phieu_id" | "nguoi" | "du_lieu" | "luu_tren_may_luc">) {
+    const kho = duLieuTam(this.khoang);
+    if (!kho.phieu.some((p) => p.id === x.phieu_id)) throw new LoiKhoCa("Phiếu không tồn tại", "23503");
+    kho.nhapMay ??= [];
+    const cu = kho.nhapMay.find((n) => n.phieu_id === x.phieu_id && n.nguoi === x.nguoi);
+    const moi: CaNhapMay = { ...x, id: cu?.id ?? kho.soTiep++, gui_luc: new Date().toISOString() };
+    kho.nhapMay = [...kho.nhapMay.filter((n) => n !== cu), moi];
+    return banSao(moi);
+  }
+
+  async layNhapMay(phieuIds: string[]) {
+    return banSao((duLieuTam(this.khoang).nhapMay ?? []).filter((n) => phieuIds.includes(n.phieu_id)));
   }
 
   async layNhatKyPhieu(phieuId: string) {

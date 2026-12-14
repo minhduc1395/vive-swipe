@@ -48,7 +48,15 @@ import { demCuaNguoiKhacTrongCa, raKeVuotKho, tonCua, tonHang, type TonHangSp } 
 import { demTheoPhieu, type DemPhieu } from "@/lib/ca/dem-nhap";
 import { docChecklistTheoMuc } from "@/lib/ca/checklist";
 import { trongHanXemStaff } from "@/lib/ca/quan-ly/tinh";
-import { quaGioTuDong, GIO_TU_DONG } from "@/lib/ca/tu-dong-dong";
+import { laTuDong, quaGioTuDong, GIO_TU_DONG } from "@/lib/ca/tu-dong-dong";
+import {
+  locTienNhap,
+  tienCoSo,
+  tienKhacServer,
+  type CachLuuNhap,
+  type GoiNhap,
+  type TienNhapMay,
+} from "@/lib/ca/nhap-may";
 import { dongPhieuQuaHan } from "@/lib/ca/chay-tu-dong";
 import {
   laPhieuThu,
@@ -808,6 +816,81 @@ export async function actionLuuTien(
     if (!laDoiTuong(vao)) throw new LoiNhap("Dữ liệu tiền không hợp lệ");
     if (!phieuConSuaNoiDung(p)) throw new LoiNhap("Phiếu đã nhận, không sửa được");
     return xong(await kho.luuTien(ganTien(p.id, await kho.layTien(p.id), vao)));
+  });
+}
+
+/** Ô tiền đúng loại phiếu: mở ca chỉ quỹ đầu, giao / kết ca không có quỹ đầu. */
+function tienTheoLoai(loai: LoaiPhieu, t: TienNhapMay): TienNhap {
+  const { quy_dau, ...con } = t;
+  return (loai === "mo_ca" ? (quy_dau === undefined ? {} : { quy_dau }) : con) as TienNhap;
+}
+
+function docLucMay(x: unknown): string | null {
+  if (typeof x !== "string" || x.length > 40) return null;
+  const t = Date.parse(x);
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
+/**
+ * BOD 13/12: nháp trên máy tự gửi lên (ngừng tay 10 giây, ẩn / đóng trang, mở lại app).
+ * - Phiếu còn nháp của tôi, chưa quá giờ tự đóng: ghi vào phiếu như tự lưu, vẫn là nháp → "phieu".
+ * - Phiếu đã tự đóng (hoặc quá giờ mà chưa đóng): KHÔNG đổi phiếu. Số trên máy khác server thì cất
+ *   vào `ca_nhap_may` cho quản trị xem → "cho_duyet"; giống server → "trung".
+ * - Phiếu tôi đã tự bấm hoàn tất, phiếu của người khác, đã huỷ, không còn: "bo" (máy xoá nháp).
+ */
+export async function actionLuuNhap(
+  token: string | null,
+  phieuId: string,
+  goi: GoiNhap,
+): Promise<KetQuaCa<{ cach: CachLuuNhap }>> {
+  return chay<{ cach: CachLuuNhap }>(token, "nhan_vien", async (nv, kho) => {
+    if (typeof phieuId !== "string" || !phieuId || phieuId.length > 64)
+      throw new LoiNhap("Mã phiếu không hợp lệ");
+    if (!laDoiTuong(goi)) throw new LoiNhap("Dữ liệu nháp không hợp lệ");
+    if (JSON.stringify(goi).length > 50_000) throw new LoiNhap("Nháp quá lớn");
+    const p = await kho.layPhieu(phieuId);
+    if (!p || p.nguoi_lap !== nv.id || p.trang_thai === "huy") return xong({ cach: "bo" as const });
+    const tien = goi.tien === undefined || goi.tien === null ? undefined : locTienNhap(goi.tien);
+
+    if (p.trang_thai === "nhap" && !quaGioTuDong(p.ngay)) {
+      const sua: Parameters<KhoCa["capNhatPhieu"]>[1] = {};
+      if (goi.checklist !== undefined && goi.checklist !== null)
+        sua.checklist = docChecklist(goi.checklist, await kho.layMucChecklist(p.loai), p.checklist);
+      if (goi.vat_tu !== undefined && goi.vat_tu !== null) sua.vat_tu = docVatTu(goi.vat_tu);
+      if (goi.ghi_chu !== undefined) sua.ghi_chu = chuoi(goi.ghi_chu, "Ghi chú");
+      if (Object.keys(sua).length > 0) await kho.capNhatPhieu(p.id, sua, "nhap");
+      if (tien) await kho.luuTien(ganTien(p.id, await kho.layTien(p.id), tienTheoLoai(p.loai, tien)));
+      return xong({ cach: "phieu" as const });
+    }
+
+    // Phiếu đã khoá. Chỉ cất khi hệ thống đóng thay (người lập chưa tự bấm hoàn tất).
+    const heThongDong = laTuDong(p) || (p.trang_thai === "nhap" && quaGioTuDong(p.ngay));
+    if (!heThongDong) return xong({ cach: "bo" as const });
+    const tienMay = tien ? (tienTheoLoai(p.loai, tien) as TienNhapMay) : undefined;
+    const tienKhac = tienMay && tienCoSo(tienMay) && tienKhacServer(tienMay, await kho.layTien(p.id));
+    const checklist = goi.checklist
+      ? docChecklist(goi.checklist, await kho.layMucChecklist(p.loai), p.checklist)
+      : null;
+    const checklistKhac =
+      checklist !== null &&
+      Object.entries(checklist).some(
+        ([k, v]) => v !== null && v !== false && v !== "" && p.checklist[k] !== v,
+      );
+    const ghiChu = chuoi(goi.ghi_chu, "Ghi chú");
+    const ghiChuKhac = ghiChu !== null && ghiChu !== (p.ghi_chu ?? null);
+    if (!tienKhac && !checklistKhac && !ghiChuKhac) return xong({ cach: "trung" as const });
+    await kho.luuNhapMay({
+      phieu_id: p.id,
+      nguoi: nv.id,
+      du_lieu: {
+        tien: tienKhac ? (tienMay as Record<string, unknown>) : null,
+        checklist: checklistKhac ? checklist : null,
+        vat_tu: null,
+        ghi_chu: ghiChuKhac ? ghiChu : null,
+      },
+      luu_tren_may_luc: docLucMay(goi.luc),
+    });
+    return xong({ cach: "cho_duyet" as const });
   });
 }
 

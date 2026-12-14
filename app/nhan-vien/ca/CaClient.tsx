@@ -27,6 +27,27 @@ import { SoTay } from "./SoTay";
 import { ThanhTabCa, type TabCaChinh } from "./ThanhTabCa";
 import { TonHang, useTonHang, type ViecTon } from "./TonHang";
 import { danhSachDangDem, thuTuGoiYDem, tienDoDangDem } from "@/lib/ca/dem-nhap";
+import { docNhapMayCua, dsNhapMay, ghiNhapMay, guiNhapMay, xoaNhapMay } from "@/lib/ca/nhap-may";
+
+/**
+ * BOD 13/12: mở app thì gửi mọi nháp phiếu còn sót trên máy (kể cả nháp tiền kiểu cũ), để số
+ * đã nhập mà quên bấm hoàn tất không chỉ nằm trong trình duyệt. Server quyết ghi vào phiếu
+ * (phiếu còn nháp) hay cất chờ quản trị xem (phiếu đã tự đóng).
+ */
+async function guiNhapConSot(): Promise<void> {
+  const ds = dsNhapMay();
+  if (ds.length === 0) return;
+  const token = await layTokenNhanVien();
+  if (!token) return;
+  for (const n of ds) {
+    const cach = await guiNhapMay(token, n);
+    if (cach === null) continue; // lỗi mạng / hết phiên: để lần mở sau
+    const hienTai = docNhapMayCua(n.phieuId);
+    if (!hienTai || hienTai.luc !== n.luc) continue; // máy vừa ghi bản mới hơn
+    if (cach === "phieu") ghiNhapMay({ ...hienTai, daGui: true });
+    else xoaNhapMay(n.phieuId);
+  }
+}
 
 /** Màn Tồn hàng mở từ lối tắt Hôm nay (`?m=`), kèm việc mở sẵn (#207; `dem` là link cũ). */
 const MAN_TON: Record<string, ViecTon | null> = {
@@ -176,6 +197,10 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void tai();
   }, [tai, phieuId, dangChonTab]);
+
+  useEffect(() => {
+    void guiNhapConSot();
+  }, []);
 
   // Máy quầy để mở cả ngày: quay lại tab thì tải lại để thấy phiếu người khác vừa giao
   useEffect(() => {
