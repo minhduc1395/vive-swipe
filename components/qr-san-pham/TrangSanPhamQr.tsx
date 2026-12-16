@@ -18,6 +18,7 @@ import {
   type SanPhamGoiYQr,
   type SanPhamQr,
 } from "@/lib/goi-y/san-pham-qr";
+import { duongDanSanPham } from "@/lib/seo/san-pham-url";
 import { ThuVienAnhQr } from "./ThuVienAnhQr";
 
 interface Props {
@@ -363,8 +364,9 @@ export function TrangSanPhamQr({ sanPham, goiY, ngonNgu, quaTang }: Props) {
               const tenGoiY = layTenHienThiQr(sp, ngonNgu);
               const giaGoiY = layGiaHienThi(sp, ngonNgu);
               const srcAnh = duongDanAnhCoThat(sp.anh, "the-nho");
+              // SEO 16/12: gợi ý trỏ về trang sản phẩm có tên (Google đọc được); /q/ vẫn mở như cũ
               const href = sp.ma_qr
-                ? `/q/${encodeURIComponent(sp.ma_qr)}`
+                ? duongDanSanPham({ ma_qr: sp.ma_qr, thuong_hieu: sp.thuong_hieu, ten_hien_thi: sp.ten_hien_thi })
                 : `/danh-muc?loai=${encodeURIComponent(sp.danh_muc)}`;
               return (
                 <Link

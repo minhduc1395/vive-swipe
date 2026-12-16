@@ -65,3 +65,40 @@ export function diaChiBuuChinh(diaChi: string): Record<string, string> {
 export function jsonLdAnToan(du: unknown): string {
   return JSON.stringify(du).replace(/</g, "\\u003c");
 }
+
+export interface DuLieuSanPhamSeo {
+  ten: string;
+  thuongHieu: string;
+  moTa: string;
+  url: string;
+  anh: string | null;
+  sku: string;
+  gia: number | null;
+  conHang: boolean;
+}
+
+/** JSON-LD Product cho trang /san-pham/... Chỉ thêm offers khi có giá thật (> 0). */
+export function taoDuLieuSanPham(d: DuLieuSanPhamSeo, goc: string): Record<string, unknown> {
+  const sp: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: d.ten,
+    sku: d.sku,
+    url: d.url,
+  };
+  if (d.thuongHieu) sp.brand = { "@type": "Brand", name: d.thuongHieu };
+  if (d.moTa) sp.description = d.moTa;
+  if (d.anh) sp.image = [d.anh];
+  if (d.gia && d.gia > 0) {
+    sp.offers = {
+      "@type": "Offer",
+      url: d.url,
+      price: d.gia,
+      priceCurrency: "VND",
+      availability: d.conHang ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@id": `${goc}/#cua-hang` },
+    };
+  }
+  return sp;
+}
