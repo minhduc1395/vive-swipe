@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { TIEN_TO_KHONG_INDEX } from "./lib/seo";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
@@ -23,6 +24,13 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },
+      // SEO 16/12: khu nhân viên, quản trị, thử nghiệm và trang riêng của khách không cho Google/Bing lập chỉ mục
+      ...TIEN_TO_KHONG_INDEX.flatMap((tienTo) =>
+        [tienTo, `${tienTo}/:path*`].map((source) => ({
+          source,
+          headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+        })),
+      ),
     ];
   },
   allowedDevOrigins: ["127.0.0.1", "localhost"],
