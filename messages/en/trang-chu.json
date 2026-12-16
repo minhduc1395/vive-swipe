@@ -89,9 +89,9 @@
   },
   "personalColor": {
     "quayLai": "Back",
-    "tieuDeTrang": "Personal Color with Pawlette (preview) · VIVE",
+    "tieuDeTrang": "Personal Color with Pawlette · VIVE",
     "moTaTrang": "Get your Personal Color analysis with Pawlette at the VIVE booth: find the color group that suits your skin and pick products in your tone.",
-    "nhan": "PAWLETTE × VIVE · PREVIEW",
+    "nhan": "PAWLETTE × VIVE",
     "gioiThieu": "Find the tones that suit your skin, then pick lipstick, blush and foundation to match.",
     "datLich": "Book at the booth",
     "goi": "Experience package",
@@ -123,7 +123,7 @@
       },
       "2": {
         "tieuDe": "Get your palette",
-        "moTa": "You learn your color group and the shades to pick. [Package contents to be confirmed by Pawlette]"
+        "moTa": "You learn your color group and the shades to pick."
       },
       "3": {
         "tieuDe": "Try a foundation now",
