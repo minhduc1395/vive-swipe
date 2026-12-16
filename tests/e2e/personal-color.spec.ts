@@ -22,13 +22,14 @@ test.describe("W029 · Trang Personal Color cùng Pawlette (/personal-color)", (
     await page.goto("/personal-color");
 
     await expect(
-      page.getByText("PAWLETTE × VIVE · BẢN TẠM")
+      page.getByText("PAWLETTE × VIVE", { exact: true })
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, name: /Personal\s*Color/i })
     ).toBeVisible();
     await expect(page.getByText("378.000đ")).toBeVisible();
-    await expect(page.getByText("[Nội dung gói do Pawlette xác nhận]")).toBeVisible();
+    await expect(page.getByText("Bạn biết mình thuộc nhóm nào và những màu nên chọn.")).toBeVisible();
+    await expect(page.getByText(/bản tạm|\[Nội dung gói/i)).toHaveCount(0);
 
     for (const nhom of ["Xuân ấm", "Hạ mát", "Thu ấm", "Đông lạnh"]) {
       await expect(page.getByRole("heading", { name: nhom })).toBeVisible();
