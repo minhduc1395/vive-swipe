@@ -317,6 +317,9 @@
   },
   "seo": {
     "tieuDeDanhMuc": "Sản phẩm mỹ phẩm Hàn Quốc · VIVE Union Square",
-    "moTaDanhMuc": "Mỹ phẩm Hàn Quốc đang bán tại VIVE, Tầng LL2 Union Square: sữa rửa mặt, ampoule, toner, kem dưỡng, kem chống nắng. Xem giá, thành phần và giữ hàng miễn phí."
+    "moTaDanhMuc": "Mỹ phẩm Hàn Quốc đang bán tại VIVE, Tầng LL2 Union Square: sữa rửa mặt, ampoule, toner, kem dưỡng, kem chống nắng. Xem giá, thành phần và giữ hàng miễn phí.",
+    "moTaSanPham": "{hieu} {ten}, giá {gia}, có tại VIVE: Tầng LL2 Union Square, 171 Đồng Khởi (Quận 1), TP HCM.",
+    "moTaSanPhamKhongGia": "{hieu} {ten} có tại VIVE: Tầng LL2 Union Square, 171 Đồng Khởi (Quận 1), TP HCM.",
+    "nhomHanQuoc": "{nhom} Hàn Quốc."
   }
 }

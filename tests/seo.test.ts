@@ -52,9 +52,9 @@ describe("SEO: robots.txt và sitemap", () => {
     expect(luat.disallow).toEqual(["/api/"]);
   });
 
-  it("sitemap dùng URL tuyệt đối, không localhost", () => {
+  it("sitemap dùng URL tuyệt đối, không localhost", async () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://viveshop.com.vn";
-    const ds = sitemap();
+    const ds = await sitemap();
     expect(ds.map((d) => d.url)).toContain("https://viveshop.com.vn/");
     expect(ds.map((d) => d.url)).toContain("https://viveshop.com.vn/deal");
     for (const d of ds) expect(d.url).not.toContain("localhost");
@@ -88,5 +88,57 @@ describe("SEO: dữ liệu cửa hàng (JSON-LD)", () => {
 
   it("JSON-LD không đóng thẻ script sớm", () => {
     expect(jsonLdAnToan({ a: "</script><b>" })).not.toContain("</script>");
+  });
+});
+
+import { chuyenThanhSlug, duongDanSanPham, layMaQrTuSlug, taoSlugSanPham } from "@/lib/seo/san-pham-url";
+import { taoDuLieuSanPham } from "@/lib/seo/du-lieu-cau-truc";
+
+describe("SEO: địa chỉ trang sản phẩm /san-pham/<ten>-<ma_qr>", () => {
+  it("bỏ dấu, chữ thường, ký tự lạ thành gạch nối", () => {
+    expect(chuyenThanhSlug("Rep!el Kem dưỡng Đậu đỏ 50ml")).toBe("rep-el-kem-duong-dau-do-50ml");
+    expect(chuyenThanhSlug("  ")).toBe("");
+  });
+
+  it("ghép thương hiệu + tên + mã QR, không lặp thương hiệu", () => {
+    expect(taoSlugSanPham({ ma_qr: "sp0073", thuong_hieu: "Medicube", ten_hien_thi: "Toner pad Zero Pore Pad Mild" })).toBe(
+      "medicube-toner-pad-zero-pore-pad-mild-sp0073",
+    );
+    expect(taoSlugSanPham({ ma_qr: "sp0001", thuong_hieu: "LOPOE", ten_hien_thi: "LOPOE Better Balance Cleansing Foam" })).toBe(
+      "lopoe-better-balance-cleansing-foam-sp0001",
+    );
+    expect(duongDanSanPham({ ma_qr: "sp0002", thuong_hieu: "", ten_hien_thi: "" })).toBe("/san-pham/sp0002");
+  });
+
+  it("tên dài bị cắt gọn ở ranh giới từ, vẫn giữ mã QR ở cuối", () => {
+    const slug = taoSlugSanPham({ ma_qr: "sp0100", thuong_hieu: "SKINFOOD", ten_hien_thi: "Mặt nạ ".repeat(30) });
+    expect(slug.endsWith("-sp0100")).toBe(true);
+    expect(slug.length).toBeLessThanOrEqual(70 + "-sp0100".length);
+  });
+
+  it("đọc mã QR từ địa chỉ, sai mẫu thì null", () => {
+    expect(layMaQrTuSlug("medicube-toner-pad-zero-pore-pad-mild-sp0073")).toBe("sp0073");
+    expect(layMaQrTuSlug("sp0073")).toBe("sp0073");
+    expect(layMaQrTuSlug("medicube-zero-pore")).toBeNull();
+    expect(layMaQrTuSlug("abcsp0073")).toBeNull();
+    expect(layMaQrTuSlug("x-sp12")).toBeNull();
+  });
+
+  it("/san-pham không nằm trong khu noindex", () => {
+    expect(khongChoIndex("/san-pham/medicube-sp0073")).toBe(false);
+  });
+
+  it("JSON-LD Product: có giá thì có offers VND, không giá thì bỏ offers", () => {
+    const co = taoDuLieuSanPham(
+      { ten: "Medicube Zero Pore Pad", thuongHieu: "Medicube", moTa: "", url: "https://viveshop.com.vn/san-pham/x-sp0073", anh: null, sku: "MC-1", gia: 505000, conHang: true },
+      "https://viveshop.com.vn",
+    );
+    expect(co.offers).toMatchObject({ price: 505000, priceCurrency: "VND", availability: "https://schema.org/InStock" });
+    const khong = taoDuLieuSanPham(
+      { ten: "A", thuongHieu: "", moTa: "", url: "u", anh: null, sku: "s", gia: 0, conHang: true },
+      "https://viveshop.com.vn",
+    );
+    expect(khong.offers).toBeUndefined();
+    expect(khong.brand).toBeUndefined();
   });
 });

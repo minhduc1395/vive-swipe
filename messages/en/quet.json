@@ -317,6 +317,9 @@
   },
   "seo": {
     "tieuDeDanhMuc": "Korean beauty products · VIVE Union Square",
-    "moTaDanhMuc": "Korean beauty products at VIVE, Level LL2 Union Square: cleansers, ampoules, toners, moisturizers, sunscreens. See prices, ingredients and reserve for free."
+    "moTaDanhMuc": "Korean beauty products at VIVE, Level LL2 Union Square: cleansers, ampoules, toners, moisturizers, sunscreens. See prices, ingredients and reserve for free.",
+    "moTaSanPham": "{hieu} {ten}, {gia}, at VIVE: Level LL2, Union Square, 171 Dong Khoi (District 1), Ho Chi Minh City.",
+    "moTaSanPhamKhongGia": "{hieu} {ten} at VIVE: Level LL2, Union Square, 171 Dong Khoi (District 1), Ho Chi Minh City.",
+    "nhomHanQuoc": "Korean {nhom}."
   }
 }
