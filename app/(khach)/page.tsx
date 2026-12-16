@@ -5,13 +5,21 @@ import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
 import { TRANG_CHU_CONFIG } from "@/lib/trang-chu";
 import { TrangChuClient } from "@/components/trang-chu/TrangChuClient";
 import { docCauHinhLopoe3D } from "@/lib/thu-nghiem/lopoe-3d";
+import { diaChiWeb } from "@/lib/seo";
+import { jsonLdAnToan, taoDuLieuCuaHang } from "@/lib/seo/du-lieu-cau-truc";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("trang-chu.trangChu");
+  const seo = await getTranslations("chung.seo");
   return {
-    title: t("tieuDe"),
-    description: t("moTa"),
+    // SEO 16/12: tiêu đề tab/Google có chữ "mỹ phẩm Hàn Quốc" + địa điểm; ảnh chia sẻ giữ tên thương hiệu
+    title: seo("tieuDeTrangChu"),
+    description: seo("moTaTrangChu"),
+    alternates: { canonical: "/" },
     openGraph: {
+      type: "website",
+      siteName: "VIVE | K | Beauty Experience",
+      url: "/",
       title: t("tieuDe"),
       description: t("moTaMangXaHoi"),
       images: [
@@ -39,6 +47,13 @@ export default function TrangChu() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        // Dữ liệu cửa hàng cho Google (lib/seo/du-lieu-cau-truc.ts), chỉ lấy từ data/doanh-nghiep.yaml
+        dangerouslySetInnerHTML={{
+          __html: jsonLdAnToan(taoDuLieuCuaHang(DOANH_NGHIEP, diaChiWeb(), CAU_HINH_BOOTH.gioMoCua)),
+        }}
+      />
       <link
         rel="preload"
         as="image"

@@ -9,7 +9,7 @@ import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("quet.chao");
-  return { title: t("tieuDeTrang"), description: t("moTaTrang") };
+  return { title: t("tieuDeTrang"), description: t("moTaTrang"), alternates: { canonical: "/chao" } };
 }
 
 export default async function TrangChao() {

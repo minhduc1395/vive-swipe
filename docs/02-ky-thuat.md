@@ -271,3 +271,11 @@ Gợi ý "người thích A cũng thích B" từ ma trận cùng thích khi có 
 **Tên miền (sau, chủ dự án):** Cloud Run → Manage custom domains (hoặc Firebase Hosting/Load Balancer nếu vùng chưa hỗ trợ), thêm bản ghi DNS theo hướng dẫn; đổi `NEXT_PUBLIC_SITE_URL` và Site URL của Supabase; xác thực tên miền trên Resend để gửi email thật.
 
 **Tên miền hiện tại (12/12/2026):** `https://viveshop.com.vn` (chưa có bản www). `_NEXT_PUBLIC_SITE_URL` trong `cloudbuild.yaml` trỏ về đây (dùng cho `metadataBase`, ảnh xem trước khi chia sẻ). Link Cloud Run `https://vive-swipe-5byasgvzsa-an.a.run.app` vẫn chạy song song, QR đã in không đổi. Code dùng link tương đối và `window.location.origin`, không cố định domain. Việc tay của chủ dự án: Supabase Site URL = tên miền mới, Redirect URLs thêm `https://viveshop.com.vn/**` (giữ link Cloud Run, localhost); trigger Cloud Build nếu có ghi đè `_NEXT_PUBLIC_SITE_URL` thì đổi theo; Resend khi bật email.
+
+## 11. SEO (BOD 16/12)
+
+- Nguồn chung: `lib/seo/index.ts`. `TRANG_CONG_KHAI` là danh sách trang vào `sitemap.xml`; `TIEN_TO_KHONG_INDEX` là các khu không cho lập chỉ mục (nhân viên, quản trị, dev, thử nghiệm, API, giỏ, đã thích, tài khoản, đăng nhập, giữ hàng, QR quầy, bắt đầu, new-arrival).
+- Khu không lập chỉ mục nhận header `X-Robots-Tag: noindex, nofollow, noarchive` (`next.config.ts`). Không Disallow các khu này trong robots.txt, để bot đọc được lệnh noindex. robots.txt (`app/robots.ts`) chỉ cấm `/api/` và trỏ sitemap. Cloudflare tự chèn thêm phần "content signals" vào đầu robots.txt.
+- Trang công khai có tiêu đề, mô tả (`messages/*/chung.json` khóa `seo`, danh mục ở `quet.json` khóa `seo`) và canonical. Trang chủ có JSON-LD `Store` + `WebSite` (`lib/seo/du-lieu-cau-truc.ts`), lấy từ `data/doanh-nghiep.yaml` và `GIO_MO_CUA`.
+- Thêm trang khách mới: thêm vào `TRANG_CONG_KHAI` nếu muốn lên Google; trang riêng tư thì thêm tiền tố vào `TIEN_TO_KHONG_INDEX`. `tests/seo.test.ts` kiểm hai danh sách không chồng nhau.
+- Việc ngoài code (chủ tài khoản làm): xác minh `viveshop.com.vn` trong Google Search Console (bản ghi TXT ở Cloudflare DNS), gửi `https://viveshop.com.vn/sitemap.xml`; làm tương tự ở Bing Webmaster Tools; tạo/nhận Google Business Profile cho booth Union Square.

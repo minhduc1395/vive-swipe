@@ -7,7 +7,7 @@ import { dinhDangGia } from "@/lib/dinh-dang";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("trang-chu.personalColor");
-  return { title: t("tieuDeTrang"), description: t("moTaTrang") };
+  return { title: t("tieuDeTrang"), description: t("moTaTrang"), alternates: { canonical: "/personal-color" } };
 }
 
 const BON_NHOM_MAU: { ma: "xuan" | "ha" | "thu" | "dong"; mau: string[] }[] = [
