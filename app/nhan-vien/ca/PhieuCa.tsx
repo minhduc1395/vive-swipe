@@ -25,6 +25,7 @@ import {
   gioPhutVN,
   mocDongHo,
   phieuConSua,
+  phieuConSuaTrongCa,
   phutGiay,
 } from "@/lib/ca/hien-thi";
 import {
@@ -364,7 +365,9 @@ export function PhieuCa({
   const [moNhatKy, setMoNhatKy] = useState(false);
   const [ttQT, setTtQT] = useState<"xong" | "bao_lech">(phieu.trang_thai === "bao_lech" ? "bao_lech" : "xong");
   const [lyDoQT, setLyDoQT] = useState(phieu.ly_do_lech ?? "");
-  const conSua = phieuConSua(phieu, hn.toi.id);
+  // BOD 17/12: còn trong ca thì vẫn sửa cả phiếu của mình sau 15 phút; đồng hồ 15 phút chỉ khi còn trong mốc
+  const conSua15 = phieuConSua(phieu, hn.toi.id);
+  const conSua = phieuConSuaTrongCa(phieu, hn.toi.id, hn.dangTrongCa);
   const duocSua = conSua || cheDoQT;
   const moc = cuaToi ? mocDongHo(phieu) : null;
 
@@ -1071,7 +1074,12 @@ export function PhieuCa({
             Đang sửa phiếu của {ten(phieu.nguoi_lap)} (quản trị). Các ô đã mở khoá.
           </p>
         )}
-        {moc && conSua && <DongHoSua moc={moc} onHet={() => setNhip((n) => n + 1)} />}
+        {moc && conSua15 && <DongHoSua moc={moc} onHet={() => setNhip((n) => n + 1)} />}
+        {!laNhap && cuaToi && conSua && !conSua15 && !cheDoQT && (
+          <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam" data-sua-trong-ca>
+            Bạn còn trong ca nên vẫn sửa được phiếu này đến khi giao ca hoặc kết ca (trước {GIO_TU_DONG}).
+          </p>
+        )}
         {!laNhap && cuaToi && !conSua && !cheDoQT && (
           <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam">
             {phieu.loai === "giao_ca" && phieu.trang_thai !== "cho_nhan"

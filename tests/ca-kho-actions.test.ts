@@ -121,15 +121,12 @@ describe("WEB-023 J1 · kho tạm + Server Actions app Ca", () => {
     const xongP = chacChan(await A.actionHoanTatPhieu(NV_A, p.id));
     expect(xongP).toMatchObject({ trang_thai: "xong", ghi_chu: "Mở ca" });
 
-    // Trong 15 phút sau hoàn tất còn sửa; quá 15 phút thì khóa
+    // Trong 15 phút sau hoàn tất còn sửa; quá 15 phút mà người lập vẫn đang trong ca thì vẫn sửa (BOD 17/12,
+    // khoá 15 phút khi đã giao ca: tests/ca-sua-trong-ca.test.ts)
     troiQua(15 * 60_000);
     chacChan(await A.actionLuuNhapPhieu(NV_A, p.id, { ghi_chu: "Sửa kịp" }));
     troiQua(1000);
-    expect(await A.actionLuuNhapPhieu(NV_A, p.id, { ghi_chu: "Trễ" })).toEqual({
-      ok: false,
-      ma: "qua_15_phut",
-      loi: "Đã quá 15 phút, hãy nhập lần mới",
-    });
+    expect(chacChan(await A.actionLuuNhapPhieu(NV_A, p.id, { ghi_chu: "Trễ" })).ghi_chu).toBe("Trễ");
 
     // Lập phiếu mới thay phiếu đã khóa
     const moi = chacChan(await A.actionTaoPhieu(NV_A, { loai: "mo_ca", thay_cho: p.id }));

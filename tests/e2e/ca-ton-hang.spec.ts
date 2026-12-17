@@ -287,4 +287,40 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     const b2A = page.getByRole("region", { name: /^02 · / });
     await expect(b2A.locator("[data-tien-do-phieu]")).toHaveText("Đã xác nhận 2/2");
   });
+  test("BOD 17/12: Mở ca đã quá 15 phút, người lập còn trong ca vẫn sửa cả phiếu (số đếm, quỹ, checklist)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await datKhoang(context, baseURL);
+    await dangNhap(page, "booth@vive.vn");
+    await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
+    await tichHetChecklist(page);
+    await page
+      .getByLabel("Chụp ảnh", { exact: true })
+      .setInputFiles({ name: "quay.png", mimeType: "image/png", buffer: ANH_PNG });
+    await expect(page.getByRole("link", { name: "Xem ảnh" })).toBeVisible();
+    const buoc2 = page.getByRole("region", { name: /^02 · / });
+    await buoc2.getByRole("button", { name: "Đếm quầy" }).click();
+    await demMa(page, buoc2.locator('[data-dem-ton="quay"]'), "lopoe", /Cleansing Foam/, "4");
+    await page.getByLabel("Quỹ tiền mặt đầu ca").fill("500000");
+    await page.getByRole("button", { name: "Hoàn tất mở ca" }).click();
+    await expect(page.getByRole("status")).toContainText("Đã hoàn tất mở ca");
+
+    // 20 phút sau (đồng hồ máy): phiếu đã khoá 15 phút, A vẫn đang trong ca
+    await page.clock.setFixedTime(new Date(Date.now() + 20 * 60 * 1000));
+    await page.reload(); // vẫn ở phiếu Mở ca (địa chỉ giữ phiếu đang mở)
+    await expect(page.getByRole("heading", { name: "Mở ca", level: 1 })).toBeVisible();
+    await expect(page.locator("[data-sua-trong-ca]")).toContainText("vẫn sửa được phiếu này");
+    await expect(page.getByLabel("Quỹ tiền mặt đầu ca")).toBeEnabled();
+    await expect(page.getByRole("region", { name: /^01 · / }).getByRole("checkbox").first()).toBeEnabled();
+    const b2 = page.getByRole("region", { name: /^02 · / });
+    await b2.getByRole("button", { name: "Đếm quầy" }).click();
+    const dem = b2.locator('[data-dem-ton="quay"]');
+    const cf = dem.locator("[data-dem-sp]").filter({ hasText: /Cleansing Foam/ });
+    await expect(cf.getByRole("textbox")).toHaveValue("4");
+    await demMa(page, dem, "", /Cleansing Foam/, "6", false);
+    await expect(cf.getByRole("textbox")).toHaveValue("6");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+  });
 });

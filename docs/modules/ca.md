@@ -149,6 +149,19 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
 - Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
 
+## Còn trong ca vẫn sửa cả phiếu (BOD 17/12)
+
+- Sự cố: phiếu Mở ca hoàn tất quá 15 phút thì khoá hết, nhân viên còn trong ca thấy đếm sai / thiếu nhưng không sửa được.
+- Luật mới: người lập phiếu Mở ca / Kết ca đã hoàn tất, hôm nay, trước 22:00, mà vẫn là người đang trong ca (chưa giao ca cho người khác, chưa kết ca) → sửa được cả phiếu: checklist, vật tư, ghi chú, tiền, số đếm. Không đổi trạng thái / người lập. Giao ca giữ luật cũ. Đã giao ca hoặc kết ca → khoá 15 phút như cũ, chỉ quản trị sửa.
+- Một luật, 3 nơi (đổi một nơi thì sửa cả 3):
+  - DB: migration `20261217090000_ca_nguoi_lap_trong_ca.sql`, hàm `private.ca_nguoi_lap_trong_ca(phieu)`, `ca_khoa_phieu` và `ca_khoa_tien` bỏ khoá 15 phút khi hàm trả true. Đã áp lên VIVE_APPS 17/12 (BOD đồng ý).
+  - App: `nguoiLapConTrongCa` (server + kho tạm, lib/ca/hien-thi.ts), `phieuConSuaTrongCa` (máy, dùng `hn.dangTrongCa`).
+  - Kho tạm `KhoCaTam.capNhatPhieu` / `luuTien` chép luật trigger.
+- `PhieuCa.tsx`: `conSua = phieuConSuaTrongCa(...)`; đồng hồ 15 phút chỉ hiện trong mốc; quá mốc mà còn trong ca hiện "Bạn còn trong ca nên vẫn sửa được phiếu này đến khi giao ca hoặc kết ca (trước 22:00)" (`data-sua-trong-ca`).
+- Số đếm sửa = dòng đếm mới gắn phiếu (bản cũ giữ làm lịch sử).
+- Server `kiemQuyenTon`: dòng đếm gắn phiếu chỉ nhận từ người lập (không phiếu người khác / phiếu huỷ / khác thế giới): "Chỉ người lập phiếu được đếm vào phiếu này."; phiếu nháp hoặc trong 15 phút, hoặc người lập còn trong ca; ngoài ra "Phiếu đã khoá (đã giao ca / kết ca)…".
+- Test: `tests/ca-sua-trong-ca.test.ts`, `tests/ca-kho-actions.test.ts` (sửa trễ khi còn trong ca), e2e `ca-ton-hang.spec.ts` ("BOD 17/12: Mở ca đã quá 15 phút…").
+
 ## Giao giữa ca không đếm sản phẩm (BOD 13/12)
 
 - Nhân viên chỉ đếm sản phẩm lúc mở ca (bước 02) và kết ca. Phiếu Giao ca không còn khối "Đếm quầy", không còn dòng cảnh báo "Đếm quầy mới xác nhận X/Y" (`PhieuCa.tsx`, `PhieuCoDem` trong `CaClient.tsx`). Người nhận ca cũng không thấy khối đếm.
