@@ -258,6 +258,23 @@ export function phieuConSua(
   return moc !== null && conSuaDuoc(moc, bayGio);
 }
 
+/**
+ * BOD 17/12: phiếu Mở ca / Kết ca của chính mình đã khoá (quá 15 phút) nhưng mình còn đang trong ca
+ * (chưa giao ca, chưa kết ca, trước 22:00) → vẫn đếm / sửa số đếm trong phiếu. Mỗi lần sửa là một
+ * dòng đếm mới (bản cũ giữ làm lịch sử), checklist và tiền vẫn khoá. Server kiểm lại (`kiemQuyenTon`).
+ */
+export function conDemTrongCa(
+  p: CaPhieu,
+  toiId: string,
+  dangTrongCa: { id: string | null; daKetCa: boolean },
+  bayGio: Date | string | number = Date.now(),
+): boolean {
+  if (p.nguoi_lap !== toiId || p.loai === "giao_ca" || p.trang_thai === "huy") return false;
+  if (quaGioTuDong(p.ngay, bayGio)) return false;
+  if (phieuConSua(p, toiId, bayGio)) return true;
+  return !dangTrongCa.daKetCa && dangTrongCa.id === toiId;
+}
+
 /** "mm:ss" từ số giây. */
 export function phutGiay(giay: number): string {
   const g = Math.max(0, Math.floor(giay));

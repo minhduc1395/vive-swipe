@@ -1066,12 +1066,17 @@ async function kiemQuyenTon(
   if (phieuId) {
     const p = await kho.layPhieu(phieuId);
     if (p && p.nguoi_lap === nv.id && phieuConSuaNoiDung(p) && cungTheGioi(bc, p)) return null;
+    // BOD 17/12: phiếu đã khoá chỉ nhận dòng đếm mới của chính người lập (còn trong ca, kiểm dưới);
+    // không ghi vào phiếu người khác hay phiếu đã huỷ.
+    if (p && (p.nguoi_lap !== nv.id || p.trang_thai === "huy" || !cungTheGioi(bc, p)))
+      return loi("khong_quyen", CAU_PHIEU_NGUOI_KHAC);
   }
   const { theGioi } = await quyenHomNay(kho, bc, ngayVN());
   const q = quyenSuaTonHang(bc.nguoi, theGioi);
   return q.duoc ? null : loi("khong_quyen", q.lyDo ?? CAU_CHI_NGUOI_TRONG_CA);
 }
 
+const CAU_PHIEU_NGUOI_KHAC = "Chỉ người lập phiếu được đếm vào phiếu này.";
 const CAU_DEM_NGUOI_KHAC = "Mã này người khác đã đếm trong ca. Bạn chỉ xem được.";
 
 /**

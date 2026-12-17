@@ -149,6 +149,15 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Phiếu đã khoá (người khác, quá 15 phút, quản trị chưa bấm "Sửa (quản trị)"): nút Đếm quầy đổi thành "Xem số đã đếm" (`<details>`), liệt kê mã · số · giờ · người. Quản trị muốn sửa thì bấm "Sửa (quản trị)".
 - Test: `tests/ca-dem-nhap.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 12/12: Mở ca đã đếm đủ…").
 
+## Còn trong ca vẫn sửa số đếm trong phiếu đã khoá (BOD 17/12)
+
+- Sự cố: phiếu Mở ca hoàn tất quá 15 phút thì cả phiếu nằm trong `fieldset disabled`, phần Đếm quầy chỉ còn "Xem số đã đếm". Nhân viên còn trong ca thấy đếm sai / thiếu nhưng không sửa được (máy chủ và DB vẫn cho thêm dòng đếm mới).
+- `conDemTrongCa` (lib/ca/hien-thi.ts): người lập phiếu Mở ca / Kết ca (không phải giao ca, không huỷ), trước 22:00, còn trong 15 phút hoặc vẫn là người đang trong ca (`hn.dangTrongCa`, chưa giao ca cho người khác, chưa kết ca).
+- `PhieuCa.tsx`: tách khung khoá thành từng vùng (`vung(mo, …)`): Đếm quầy theo `duocDem`, checklist / vật tư / tiền / ghi chú vẫn theo `duocSua`. Dòng đầu phiếu báo "Đã quá 15 phút: checklist và tiền chỉ xem. Bạn còn trong ca nên vẫn sửa được số đếm (lưu thành lần đếm mới)."
+- Sửa số = dòng đếm mới gắn phiếu (bản cũ giữ làm lịch sử, luật 15 phút của từng dòng không đổi). Không cần migration.
+- Server `kiemQuyenTon`: phiếu đã khoá chỉ nhận dòng đếm của chính người lập, cùng thế giới, phiếu không huỷ; người lập vẫn phải đang trong ca (`quyenSuaTonHang`). Người khác: "Chỉ người lập phiếu được đếm vào phiếu này."
+- Test: `tests/ca-dem-trong-ca.test.ts`, e2e `ca-ton-hang.spec.ts` ("BOD 17/12: Mở ca đã quá 15 phút…").
+
 ## Giao giữa ca không đếm sản phẩm (BOD 13/12)
 
 - Nhân viên chỉ đếm sản phẩm lúc mở ca (bước 02) và kết ca. Phiếu Giao ca không còn khối "Đếm quầy", không còn dòng cảnh báo "Đếm quầy mới xác nhận X/Y" (`PhieuCa.tsx`, `PhieuCoDem` trong `CaClient.tsx`). Người nhận ca cũng không thấy khối đếm.
