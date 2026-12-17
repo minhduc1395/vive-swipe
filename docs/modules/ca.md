@@ -154,7 +154,7 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Sự cố: phiếu Mở ca hoàn tất quá 15 phút thì khoá hết, nhân viên còn trong ca thấy đếm sai / thiếu nhưng không sửa được.
 - Luật mới: người lập phiếu Mở ca / Kết ca đã hoàn tất, hôm nay, trước 22:00, mà vẫn là người đang trong ca (chưa giao ca cho người khác, chưa kết ca) → sửa được cả phiếu: checklist, vật tư, ghi chú, tiền, số đếm. Không đổi trạng thái / người lập. Giao ca giữ luật cũ. Đã giao ca hoặc kết ca → khoá 15 phút như cũ, chỉ quản trị sửa.
 - Một luật, 3 nơi (đổi một nơi thì sửa cả 3):
-  - DB: migration `20261217090000_ca_nguoi_lap_trong_ca.sql`, hàm `private.ca_nguoi_lap_trong_ca(phieu)`, `ca_khoa_phieu` và `ca_khoa_tien` bỏ khoá 15 phút khi hàm trả true. **Chưa áp lên VIVE_APPS, chờ BOD đồng ý.**
+  - DB: migration `20261217090000_ca_nguoi_lap_trong_ca.sql`, hàm `private.ca_nguoi_lap_trong_ca(phieu)`, `ca_khoa_phieu` và `ca_khoa_tien` bỏ khoá 15 phút khi hàm trả true. Đã áp lên VIVE_APPS 17/12 (BOD đồng ý).
   - App: `nguoiLapConTrongCa` (server + kho tạm, lib/ca/hien-thi.ts), `phieuConSuaTrongCa` (máy, dùng `hn.dangTrongCa`).
   - Kho tạm `KhoCaTam.capNhatPhieu` / `luuTien` chép luật trigger.
 - `PhieuCa.tsx`: `conSua = phieuConSuaTrongCa(...)`; đồng hồ 15 phút chỉ hiện trong mốc; quá mốc mà còn trong ca hiện "Bạn còn trong ca nên vẫn sửa được phiếu này đến khi giao ca hoặc kết ca (trước 22:00)" (`data-sua-trong-ca`).

@@ -3,7 +3,7 @@
 -- Chỉ sửa nội dung: không đổi trạng thái, không đổi người lập. Giao ca giữ luật cũ.
 -- Luật "người đang trong ca" chép từ lib/ca/hien-thi.ts (nguoiDangTrongCa, nguoiLapConTrongCa):
 -- đổi một bên thì sửa bên kia; kho tạm (lib/ca/kho-ca.ts) cũng chép luật này.
--- CHƯA ÁP lên VIVE_APPS: chờ BOD đồng ý.
+-- Đã áp lên Supabase (VIVE_APPS) qua MCP ngày 17/12/2026, BOD đồng ý.
 
 create or replace function private.ca_nguoi_lap_trong_ca(p public.ca_phieu)
 returns boolean language sql stable set search_path = '' as $$
