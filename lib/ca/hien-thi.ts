@@ -2,7 +2,7 @@
  * Hàm thuần cho giao diện app "Ca làm việc" (WEB-023 J2): chip trạng thái, nhắc giờ,
  * quỹ đầu ca gợi ý, người đang trực, quyền sửa trong 15 phút. Không đọc DB.
  */
-import { conSuaDuoc, dongMoiNhat } from "./tinh";
+import { conSuaDuoc, dongMoiNhat, ngayVN } from "./tinh";
 import { quaGioTuDong } from "./tu-dong-dong";
 import type {
   CaPhieu,
@@ -259,19 +259,39 @@ export function phieuConSua(
 }
 
 /**
- * BOD 17/12: phiếu Mở ca / Kết ca của chính mình đã khoá (quá 15 phút) nhưng mình còn đang trong ca
- * (chưa giao ca, chưa kết ca, trước 22:00) → vẫn đếm / sửa số đếm trong phiếu. Mỗi lần sửa là một
- * dòng đếm mới (bản cũ giữ làm lịch sử), checklist và tiền vẫn khoá. Server kiểm lại (`kiemQuyenTon`).
+ * BOD 17/12: người lập phiếu Mở ca / Kết ca đã hoàn tất (quá 15 phút) mà vẫn là người đang trong ca
+ * (chưa giao ca cho người khác, chưa kết ca), hôm nay, trước 22:00 → vẫn sửa cả phiếu (checklist,
+ * vật tư, tiền, ghi chú, số đếm). Giống `private.ca_nguoi_lap_trong_ca` (migration 20261217090000):
+ * đổi một bên thì sửa bên kia. `phieuNgay`: mọi phiếu của ngày (cả 2 thế giới thật / thử).
  */
-export function conDemTrongCa(
+export function nguoiLapConTrongCa(
+  p: CaPhieu,
+  phieuNgay: readonly CaPhieu[],
+  idThu: ReadonlySet<string>,
+  bayGio: Date | string | number = Date.now(),
+): boolean {
+  if (p.loai === "giao_ca" || (p.trang_thai !== "xong" && p.trang_thai !== "bao_lech")) return false;
+  if (p.ngay !== ngayVN(bayGio) || quaGioTuDong(p.ngay, bayGio)) return false;
+  const thu = (q: CaPhieu) => idThu.has(q.nguoi_lap) || (q.nguoi_nhan !== null && idThu.has(q.nguoi_nhan));
+  const laThu = thu(p);
+  const trongCa = nguoiDangTrongCa(phieuNgay.filter((q) => q.ngay === p.ngay && thu(q) === laThu));
+  return !trongCa.daKetCa && trongCa.id === p.nguoi_lap;
+}
+
+/**
+ * Phía máy (người xem đã có `dangTrongCa` của thế giới mình): còn sửa phiếu của mình không —
+ * trong 15 phút như cũ, hoặc quá 15 phút mà vẫn đang trong ca (BOD 17/12). Server và DB kiểm lại.
+ */
+export function phieuConSuaTrongCa(
   p: CaPhieu,
   toiId: string,
   dangTrongCa: { id: string | null; daKetCa: boolean },
   bayGio: Date | string | number = Date.now(),
 ): boolean {
-  if (p.nguoi_lap !== toiId || p.loai === "giao_ca" || p.trang_thai === "huy") return false;
-  if (quaGioTuDong(p.ngay, bayGio)) return false;
   if (phieuConSua(p, toiId, bayGio)) return true;
+  if (p.nguoi_lap !== toiId || p.loai === "giao_ca") return false;
+  if (p.trang_thai !== "xong" && p.trang_thai !== "bao_lech") return false;
+  if (p.ngay !== ngayVN(bayGio) || quaGioTuDong(p.ngay, bayGio)) return false;
   return !dangTrongCa.daKetCa && dangTrongCa.id === toiId;
 }
 

@@ -26,12 +26,14 @@ import {
   type LoaiAnhCa,
 } from "@/lib/ca/anh";
 import { LoiAnhDrive, taiAnhLenDrive } from "@/lib/ca/anh-drive";
-import { khoaMenhGiaLa, ngayVN, tienMatTuMenhGia } from "@/lib/ca/tinh";
+import { conSuaDuoc, khoaMenhGiaLa, ngayVN, tienMatTuMenhGia } from "@/lib/ca/tinh";
 import { ANH_TOI_DA_BYTE, donViDem, timSanPhamNhap, type DonViDem } from "@/lib/ca/nhap-hang";
 import {
   GHI_CHU_VAT_TU_TOI_DA,
   chuanHoaVatTu,
   batDauCaHienTai,
+  mocDongHo,
+  nguoiLapConTrongCa,
   loiVatTu,
   nguoiDangTrongCa,
 } from "@/lib/ca/hien-thi";
@@ -1065,11 +1067,16 @@ async function kiemQuyenTon(
   if (bc.nguoi.laQuanTri) return null;
   if (phieuId) {
     const p = await kho.layPhieu(phieuId);
-    if (p && p.nguoi_lap === nv.id && phieuConSuaNoiDung(p) && cungTheGioi(bc, p)) return null;
-    // BOD 17/12: phiếu đã khoá chỉ nhận dòng đếm mới của chính người lập (còn trong ca, kiểm dưới);
-    // không ghi vào phiếu người khác hay phiếu đã huỷ.
-    if (p && (p.nguoi_lap !== nv.id || p.trang_thai === "huy" || !cungTheGioi(bc, p)))
-      return loi("khong_quyen", CAU_PHIEU_NGUOI_KHAC);
+    if (p) {
+      // BOD 17/12: chỉ người lập đếm vào phiếu của mình (không phiếu người khác, phiếu huỷ)
+      if (p.nguoi_lap !== nv.id || p.trang_thai === "huy" || !cungTheGioi(bc, p))
+        return loi("khong_quyen", CAU_PHIEU_NGUOI_KHAC);
+      const moc = mocDongHo(p);
+      if (p.trang_thai === "nhap" || (phieuConSuaNoiDung(p) && moc !== null && conSuaDuoc(moc))) return null;
+      // Quá 15 phút: người lập còn trong ca vẫn đếm / sửa số (giống DB `ca_nguoi_lap_trong_ca`)
+      if (nguoiLapConTrongCa(p, await kho.layPhieuTheoNgay(p.ngay), bc.idThu)) return null;
+      return loi("khong_quyen", CAU_PHIEU_DA_KHOA);
+    }
   }
   const { theGioi } = await quyenHomNay(kho, bc, ngayVN());
   const q = quyenSuaTonHang(bc.nguoi, theGioi);
@@ -1077,6 +1084,7 @@ async function kiemQuyenTon(
 }
 
 const CAU_PHIEU_NGUOI_KHAC = "Chỉ người lập phiếu được đếm vào phiếu này.";
+const CAU_PHIEU_DA_KHOA = "Phiếu đã khoá (đã giao ca / kết ca), không đếm thêm vào phiếu này.";
 const CAU_DEM_NGUOI_KHAC = "Mã này người khác đã đếm trong ca. Bạn chỉ xem được.";
 
 /**

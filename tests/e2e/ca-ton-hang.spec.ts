@@ -287,7 +287,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     const b2A = page.getByRole("region", { name: /^02 · / });
     await expect(b2A.locator("[data-tien-do-phieu]")).toHaveText("Đã xác nhận 2/2");
   });
-  test("BOD 17/12: Mở ca đã quá 15 phút, người lập còn trong ca vẫn sửa số đếm (checklist, tiền vẫn khoá)", async ({
+  test("BOD 17/12: Mở ca đã quá 15 phút, người lập còn trong ca vẫn sửa cả phiếu (số đếm, quỹ, checklist)", async ({
     page,
     context,
     baseURL,
@@ -311,8 +311,9 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await page.clock.setFixedTime(new Date(Date.now() + 20 * 60 * 1000));
     await page.reload(); // vẫn ở phiếu Mở ca (địa chỉ giữ phiếu đang mở)
     await expect(page.getByRole("heading", { name: "Mở ca", level: 1 })).toBeVisible();
-    await expect(page.getByText(/vẫn sửa được số đếm/)).toBeVisible();
-    await expect(page.getByLabel("Quỹ tiền mặt đầu ca")).toBeDisabled();
+    await expect(page.locator("[data-sua-trong-ca]")).toContainText("vẫn sửa được phiếu này");
+    await expect(page.getByLabel("Quỹ tiền mặt đầu ca")).toBeEnabled();
+    await expect(page.getByRole("region", { name: /^01 · / }).getByRole("checkbox").first()).toBeEnabled();
     const b2 = page.getByRole("region", { name: /^02 · / });
     await b2.getByRole("button", { name: "Đếm quầy" }).click();
     const dem = b2.locator('[data-dem-ton="quay"]');

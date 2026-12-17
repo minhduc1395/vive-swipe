@@ -12,6 +12,7 @@ import { layDanhSachDonGiuHangHomNay } from "@/lib/giu-hang/kho-giu-hang";
 import { SAN_PHAM } from "@/lib/data";
 import { MS_DUOC_SUA, chenhLechKet } from "./tinh";
 import { laQuanTriSua } from "./quan-tri-sua";
+import { nguoiLapConTrongCa } from "./hien-thi";
 import type {
   BangDong,
   CaBinhLuan,
@@ -741,7 +742,12 @@ export class KhoCaTam implements KhoCa {
       cu.trang_thai === "cho_nhan" &&
       (moi.trang_thai === "xong" || moi.trang_thai === "bao_lech") &&
       boCot(moi, COT_NHAN_CA) === boCot(cu, COT_NHAN_CA);
-    if (!laNhanCa && quaMoc(mocKhoaPhieu(cu)))
+    // BOD 17/12 (private.ca_nguoi_lap_trong_ca): người lập còn trong ca sửa nội dung, không đổi trạng thái
+    const trongCa =
+      moi.trang_thai === cu.trang_thai &&
+      moi.nguoi_lap === cu.nguoi_lap &&
+      nguoiLapConTrongCa(cu, kho.phieu, this.idThuTam());
+    if (!laNhanCa && !trongCa && quaMoc(mocKhoaPhieu(cu)))
       throw new LoiKhoCa(`CA_QUA_15_PHUT: phiếu ${id} đã khóa, hãy lập phiếu mới (thay_cho)`, "P0001");
     return luu();
   }
@@ -758,7 +764,7 @@ export class KhoCaTam implements KhoCa {
     // private.ca_khoa_tien (bản 20261209130000: quản trị sửa thì bỏ khoá)
     const cu = kho.tien.get(tien.phieu_id) ?? null;
     const quanTri = laQuanTriSua(tien.quan_tri_sua_boi, tien.quan_tri_sua_luc, cu?.quan_tri_sua_luc, laQuanTriTam);
-    if (!quanTri && quaMoc(mocKhoaPhieu(p)))
+    if (!quanTri && !nguoiLapConTrongCa(p, kho.phieu, this.idThuTam()) && quaMoc(mocKhoaPhieu(p)))
       throw new LoiKhoCa(`CA_QUA_15_PHUT: tiền của phiếu ${p.id} đã khóa`, "P0001");
     if (tien.bill_huy > 0 && !(tien.ly_do_bill_huy ?? "").trim())
       throw new LoiKhoCa("ca_tien_check: hủy bill cần lý do", "23514");
@@ -884,8 +890,12 @@ export class KhoCaTam implements KhoCa {
     );
   }
 
+  private idThuTam(): Set<string> {
+    return new Set([...duLieuTam(this.khoang).taiKhoanThu, ...this.thuThem]);
+  }
+
   async layNhanVien() {
-    const thu = new Set([...duLieuTam(this.khoang).taiKhoanThu, ...this.thuThem]);
+    const thu = this.idThuTam();
     return NHAN_VIEN_DEV.map((nv) => ({ ...nv, la_tai_khoan_thu: thu.has(nv.id) }));
   }
 

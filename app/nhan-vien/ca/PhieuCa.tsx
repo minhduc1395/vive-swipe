@@ -25,7 +25,7 @@ import {
   gioPhutVN,
   mocDongHo,
   phieuConSua,
-  conDemTrongCa,
+  phieuConSuaTrongCa,
   phutGiay,
 } from "@/lib/ca/hien-thi";
 import {
@@ -365,16 +365,10 @@ export function PhieuCa({
   const [moNhatKy, setMoNhatKy] = useState(false);
   const [ttQT, setTtQT] = useState<"xong" | "bao_lech">(phieu.trang_thai === "bao_lech" ? "bao_lech" : "xong");
   const [lyDoQT, setLyDoQT] = useState(phieu.ly_do_lech ?? "");
-  const conSua = phieuConSua(phieu, hn.toi.id);
+  // BOD 17/12: còn trong ca thì vẫn sửa cả phiếu của mình sau 15 phút; đồng hồ 15 phút chỉ khi còn trong mốc
+  const conSua15 = phieuConSua(phieu, hn.toi.id);
+  const conSua = phieuConSuaTrongCa(phieu, hn.toi.id, hn.dangTrongCa);
   const duocSua = conSua || cheDoQT;
-  // BOD 17/12: còn trong ca thì vẫn sửa số đếm trong phiếu của mình dù phiếu đã khoá 15 phút
-  const duocDem = duocSua || conDemTrongCa(phieu, hn.toi.id, hn.dangTrongCa);
-  /** Vùng nhập: khoá theo quyền riêng (đếm mở được khi phần còn lại đã khoá). */
-  const vung = (mo: boolean, noiDung: React.ReactNode) => (
-    <fieldset disabled={!mo || dangGui} className="m-0 p-0 border-none min-w-0 flex flex-col gap-4">
-      {noiDung}
-    </fieldset>
-  );
   const moc = cuaToi ? mocDongHo(phieu) : null;
 
   const [muc, setMuc] = useState<CaMucChecklist[] | null>(null);
@@ -773,7 +767,7 @@ export function PhieuCa({
             </div>
           )}
         </div>
-        {!(xemDem && !duocDem) && (
+        {!(xemDem && !duocSua) && (
           <button
             type="button"
             disabled={!onBatDauDem}
@@ -786,7 +780,7 @@ export function PhieuCa({
         )}
         {!onBatDauDem && <span className="text-[13px] text-xam">Sắp có</span>}
       </div>
-      {xemDem && !duocDem ? khoiXemDem : khoiDem}
+      {xemDem && !duocSua ? khoiXemDem : khoiDem}
     </>
   );
 
@@ -1080,69 +1074,57 @@ export function PhieuCa({
             Đang sửa phiếu của {ten(phieu.nguoi_lap)} (quản trị). Các ô đã mở khoá.
           </p>
         )}
-        {moc && conSua && <DongHoSua moc={moc} onHet={() => setNhip((n) => n + 1)} />}
+        {moc && conSua15 && <DongHoSua moc={moc} onHet={() => setNhip((n) => n + 1)} />}
+        {!laNhap && cuaToi && conSua && !conSua15 && !cheDoQT && (
+          <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam" data-sua-trong-ca>
+            Bạn còn trong ca nên vẫn sửa được phiếu này đến khi giao ca hoặc kết ca (trước {GIO_TU_DONG}).
+          </p>
+        )}
         {!laNhap && cuaToi && !conSua && !cheDoQT && (
           <p className="m-0 rounded-[12px] bg-kem px-3 py-2 text-[14px] text-xam">
             {phieu.loai === "giao_ca" && phieu.trang_thai !== "cho_nhan"
               ? "Phiếu đã có người nhận, chỉ xem."
               : quaGioTuDong(phieu.ngay)
                 ? `Đã quá ${GIO_TU_DONG}, chỉ quản trị sửa được.`
-                : duocDem
-                  ? "Đã quá 15 phút: checklist và tiền chỉ xem. Bạn còn trong ca nên vẫn sửa được số đếm (lưu thành lần đếm mới)."
-                  : "Đã quá 15 phút, phiếu chỉ xem."}
+                : "Đã quá 15 phút, phiếu chỉ xem."}
           </p>
         )}
       </header>
 
-      <div className="flex flex-col gap-4">
+      <fieldset disabled={!duocSua || dangGui} className="m-0 p-0 border-none min-w-0 flex flex-col gap-4">
         {phieu.loai === "mo_ca" ? (
           <>
-            {vung(
-              duocSua,
-              <KhoiBuoc so="01" tieuDe="Checklist" xong={duMuc && !loiVT}>
-                {dsChecklist}
-                {coVatTu && (
-                  <div className="flex flex-col gap-2 pt-1">
-                    <h3 className="m-0 text-[15px] font-semibold text-den">Vật tư</h3>
-                    {dsVatTu}
-                  </div>
-                )}
-              </KhoiBuoc>,
-            )}
-            {vung(
-              duocDem,
-              <KhoiBuoc so="02" tieuDe="Kiểm tra số lượng sản phẩm" xong={demDu}>
-                {noiDungDem}
-              </KhoiBuoc>,
-            )}
-            {vung(
-              duocSua,
-              <KhoiBuoc so="03" tieuDe="Nhập quỹ đầu ca" xong={!laNhap || tien.quy_dau > 0}>
-                <OSo
-                  id={`quy-dau-${p}`}
-                  nhan="Quỹ tiền mặt đầu ca"
-                  giaTri={tien.quy_dau}
-                  onDoi={(so) => datTien("quy_dau", so)}
-                  goiY="Đếm tiền lẻ trong két lúc mở quầy."
-                />
-              </KhoiBuoc>,
-            )}
+            <KhoiBuoc so="01" tieuDe="Checklist" xong={duMuc && !loiVT}>
+              {dsChecklist}
+              {coVatTu && (
+                <div className="flex flex-col gap-2 pt-1">
+                  <h3 className="m-0 text-[15px] font-semibold text-den">Vật tư</h3>
+                  {dsVatTu}
+                </div>
+              )}
+            </KhoiBuoc>
+            <KhoiBuoc so="02" tieuDe="Kiểm tra số lượng sản phẩm" xong={demDu}>
+              {noiDungDem}
+            </KhoiBuoc>
+            <KhoiBuoc so="03" tieuDe="Nhập quỹ đầu ca" xong={!laNhap || tien.quy_dau > 0}>
+              <OSo
+                id={`quy-dau-${p}`}
+                nhan="Quỹ tiền mặt đầu ca"
+                giaTri={tien.quy_dau}
+                onDoi={(so) => datTien("quy_dau", so)}
+                goiY="Đếm tiền lẻ trong két lúc mở quầy."
+              />
+            </KhoiBuoc>
           </>
         ) : (
           <>
-            {vung(
-              duocSua,
-              <>
-                <Khoi tieuDe="Checklist">{dsChecklist}</Khoi>
-                {coVatTu && <Khoi tieuDe="Vật tư">{dsVatTu}</Khoi>}
-              </>,
-            )}
+            <Khoi tieuDe="Checklist">{dsChecklist}</Khoi>
+            {coVatTu && <Khoi tieuDe="Vật tư">{dsVatTu}</Khoi>}
             {khongDem
-              ? xemDem && vung(duocSua, <Khoi tieuDe="Đếm quầy">{khoiXemDem}</Khoi>)
-              : onBatDauDem && vung(duocDem, <Khoi tieuDe="Đếm quầy">{noiDungDem}</Khoi>)}
+              ? xemDem && <Khoi tieuDe="Đếm quầy">{khoiXemDem}</Khoi>
+              : onBatDauDem && <Khoi tieuDe="Đếm quầy">{noiDungDem}</Khoi>}
           </>
         )}
-        <fieldset disabled={!duocSua || dangGui} className="m-0 p-0 border-none min-w-0 flex flex-col gap-4">
 
         {coTien && (
           <div className="grid gap-4 md:grid-cols-2 md:items-start">
@@ -1229,8 +1211,7 @@ export function PhieuCa({
             }}
           />
         </Khoi>
-        </fieldset>
-      </div>
+      </fieldset>
 
       {loi && (
         <p role="alert" className="m-0 rounded-[14px] bg-loi-nen border border-loi-vien p-3 text-[15px] text-loi">
