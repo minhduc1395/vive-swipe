@@ -17,6 +17,7 @@ import { laPhieuThu, phieuCungTheGioi } from "@/lib/ca/tai-khoan-thu";
 import type { CaPhieu, LoaiPhieu } from "@/lib/ca/types";
 import { NHAN_LOAI_THONG_BAO, type CaThongBao } from "@/lib/ca/thong-bao-so-tay";
 import type { HomNayCa } from "./actions";
+import { ThanhKpi } from "./ThanhKpi";
 
 const MAU_CHIP: Record<ChipThe, string> = {
   chua_lam: "bg-trang text-xam border border-vien",
@@ -264,6 +265,8 @@ export function HomNay({
           )}
         </p>
       </section>
+
+      <ThanhKpi moc={hn.phieu.map((p) => `${p.id}:${p.trang_thai}`).join(",")} />
 
       {nhac.map((c) => (
         <p

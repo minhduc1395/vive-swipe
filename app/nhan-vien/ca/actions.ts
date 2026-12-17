@@ -47,7 +47,8 @@ import {
 import { demCuaNguoiKhacTrongCa, raKeVuotKho, tonCua, tonHang, type TonHangSp } from "@/lib/ca/ton-hang";
 import { demTheoPhieu, type DemPhieu } from "@/lib/ca/dem-nhap";
 import { docChecklistTheoMuc } from "@/lib/ca/checklist";
-import { trongHanXemStaff } from "@/lib/ca/quan-ly/tinh";
+import { cacNgay, phieuDoanhThu, trongHanXemStaff } from "@/lib/ca/quan-ly/tinh";
+import { NEN_KPI, ngayBatDauPhieuKpi, phanBoDoanhThu, tinhKpi, type KpiNguoi } from "@/lib/ca/kpi";
 import { laTuDong, quaGioTuDong, GIO_TU_DONG } from "@/lib/ca/tu-dong-dong";
 import {
   locTienNhap,
@@ -438,6 +439,52 @@ export async function actionHomNayCa(token: string | null): Promise<KetQuaCa<Hom
       quyenNhan: quyenNhanCa({ nguoi_lap: "" }, bc.nguoi),
       binhLuanQuanTri,
     });
+  });
+}
+
+/** 1 dòng thanh KPI doanh thu (BOD 17/12). */
+export interface DongKpi extends KpiNguoi {
+  id: string;
+  ten: string;
+  laToi: boolean;
+}
+
+/**
+ * Thanh KPI doanh thu cộng dồn từng nhân viên. Nhân viên thấy của mình; quản trị thấy mọi
+ * nhân viên (không tính quản trị, không tính tài khoản thử). Số chỉ đổi khi có phiếu
+ * Giao ca / Kết ca hoàn tất.
+ */
+export async function actionKpiCa(token: string | null): Promise<KetQuaCa<DongKpi[]>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const homNay = ngayVN();
+    const tuNgay = ngayBatDauPhieuKpi();
+    const bc = await boiCanhNguoi(kho, nv);
+    if (bc.nguoi.laThu) return xong([]);
+    const ngay = homNay >= tuNgay ? cacNgay(tuNgay, homNay) : [];
+    const [dsPhieu, lich] = await Promise.all([
+      Promise.all(ngay.map((d) => kho.layPhieuTheoNgay(d))),
+      ngay.length > 0 ? kho.layLichTruc(tuNgay, homNay) : Promise.resolve([]),
+    ]);
+    const phieu = phieuDoanhThu(dsPhieu.flat(), bc.idThu);
+    const dsTien = await kho.layTienNhieuPhieu(phieu.map((p) => p.id));
+    const tien: Record<string, CaTien> = {};
+    for (const t of dsTien) tien[t.phieu_id] = t;
+    const theoNguoi = phanBoDoanhThu(phieu, tien, lich, tuNgay);
+    const nhanVien = bc.nhanVien.filter(
+      (x) =>
+        !x.la_tai_khoan_thu &&
+        x.vai_tro !== "quan_tri" &&
+        (bc.nguoi.laQuanTri || x.id === nv.id) &&
+        (x.id === nv.id || NEN_KPI[x.id] !== undefined || theoNguoi.has(x.id)),
+    );
+    const dong = nhanVien.map((x) => ({
+      id: x.id,
+      ten: x.ten,
+      laToi: x.id === nv.id,
+      ...tinhKpi(NEN_KPI[x.id] ?? 0, theoNguoi.get(x.id) ?? [], homNay),
+    }));
+    dong.sort((a, b) => Number(b.laToi) - Number(a.laToi) || b.tong - a.tong);
+    return xong(dong);
   });
 }
 
