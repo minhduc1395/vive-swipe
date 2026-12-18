@@ -111,7 +111,7 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 | Việc | Ai | Trạng thái |
 |---|---|---|
 | Migration `20261218150000_npp_hub_nen` (schema `npp`: `nha_phan_phoi`, `diem_ban`, `thanh_vien`, `su_kien_ra`, view `npp.san_pham`, RLS, hàm `private.npp_*`) | WEB | **Đã áp** 18/12; test RLS 2 NPP (không thấy chéo, nhân viên không thêm điểm bán, không tự nâng quyền) đạt |
-| Tạo repo `minhduc1395/vive-distribution-hub` (private) | Chủ dự án | Chờ |
+| Tạo repo `minhduc1395/vive-distribution-hub` (private) | Chủ dự án | **Xong** 18/12 |
 | Supabase → Data API → Exposed schemas: thêm `npp` | Chủ dự án | Chờ |
 | Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**`, URL `*.workers.dev` của Worker, `http://localhost:3000/**` | Chủ dự án | Chờ |
 | Cloudflare: tạo R2 bucket `vive-hub-files`; API token cho GitHub Actions deploy (quyền Workers Scripts Edit, Account Settings Read); gắn route `hub.viveshop.com.vn` | Chủ dự án (WEB làm được qua MCP nếu chủ dự án đồng ý) | Chờ |
