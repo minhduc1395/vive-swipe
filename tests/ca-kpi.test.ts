@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOC_KPI, ngayBatDauPhieuKpi, phanBoDoanhThu, phanTram, tinhKpi } from "@/lib/ca/kpi";
+import { MOC_KPI, NEN_KPI, NGAY_BAT_DAU_KPI, ngayBatDauPhieuKpi, phanBoDoanhThu, phanTram, tinhKpi } from "@/lib/ca/kpi";
 import type { CaLichTruc, CaPhieu, CaTien } from "@/lib/ca/types";
 
 const phieu = (id: string, ngay: string, loai: CaPhieu["loai"], nguoi: string): CaPhieu =>
@@ -89,5 +89,15 @@ describe("tinhKpi", () => {
     expect(phanTram(3_000_000, 4_500_000)).toBeCloseTo(66.67, 1);
     expect(phanTram(9_000_000, 4_500_000)).toBe(100);
     expect(phanTram(-1, 4_500_000)).toBe(0);
+  });
+
+  it("số nền tính từ 11/12 (BOD 18/12): Như Ý qua mốc 4,5tr từ nền, không có sao", () => {
+    expect(NGAY_BAT_DAU_KPI).toBe("2026-12-11");
+    const k = tinhKpi(NEN_KPI["0c015140-38c9-40e5-81b0-ad31d57498d8"], [], "2026-12-18");
+    expect(k.tong).toBe(5_105_000);
+    expect(k.mocDaDat).toHaveLength(1);
+    expect(k.mocDaDat[0].homNay).toBe(false);
+    expect(k.gioCongMoc).toBe(1);
+    expect(k.mocTiep).toBe(9_000_000);
   });
 });

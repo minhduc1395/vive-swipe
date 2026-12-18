@@ -105,7 +105,7 @@ export function ThanhKpi({ moc }: { moc: unknown }) {
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-[17px] font-bold">KPI doanh thu</h2>
         <p className="m-0 text-[13px] text-xam">
-          Cộng dồn từ 13/12 · mỗi {dinhDangTien(MOC_KPI)}đ = {GIO_CONG_MOI_MOC} giờ công · ca ≥{" "}
+          Cộng dồn từ 11/12 · mỗi {dinhDangTien(MOC_KPI)}đ = {GIO_CONG_MOI_MOC} giờ công · ca ≥{" "}
           {trieu(MOC_KPI)} = {GIO_CONG_CA_DAT} giờ công · cập nhật khi giao ca, kết ca
         </p>
       </div>
