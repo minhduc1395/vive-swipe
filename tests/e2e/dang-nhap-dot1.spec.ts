@@ -2,8 +2,8 @@ import { test, expect, datDaKhaoSat, MOCK_SESSION } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { KHOA_GIO_HANG } from "@/lib/kho-luu-tru";
 
-const ARTIFACT_DIR =
-  "/Users/mrdnguyen/.gemini/antigravity/brain/e25244bf-2dfa-46fb-b2f0-882afbf47640";
+// Ảnh chụp 390px để đính PR (trước đây trỏ vào máy riêng của Antigravity, CI không ghi được).
+const ARTIFACT_DIR = "test-results/w091-anh";
 const MA_DUNG = "123456";
 const CO_BAT = (process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1") === "1";
 
