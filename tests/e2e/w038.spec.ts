@@ -232,20 +232,26 @@ test.describe("W038 · Khung trang cố định & điều hướng dùng chung",
     await expect(page).toHaveURL(/\/danh-muc$/);
   });
 
-  test("5. Bấm Đăng nhập hiện toast 'Tính năng sắp ra mắt', URL không đổi (W051 sap_co)", async ({
+  test("5. Bấm Đăng nhập: URL không đổi; tắt cờ hiện toast sắp ra mắt, bật cờ mở hộp đăng nhập", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await datDaKhaoSat(page);
 
     await page.goto("/deal");
-    const nutDangNhap = page.locator('div[role="banner"] a[data-sap-co="true"]');
+    const coBat = (process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1") === "1";
+    const nutDangNhap = page.locator('div[role="banner"]').getByRole("link", { name: "Đăng nhập" });
     await expect(nutDangNhap).toBeVisible();
     await nutDangNhap.click();
 
     // URL không đổi
     await expect(page).toHaveURL(/\/deal/);
 
+    if (coBat) {
+      // BOD 18/12: mở hộp đăng nhập / đăng ký
+      await expect(page.getByRole("dialog", { name: "Đăng nhập hoặc tạo tài khoản" })).toBeVisible();
+      return;
+    }
     // Toast xuất hiện với text "Tính năng sắp ra mắt"
     const toast = page.locator('[role="status"]');
     await expect(toast).toBeVisible();
