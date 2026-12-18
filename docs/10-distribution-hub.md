@@ -97,13 +97,13 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 - **Số liệu sai do nhập tay**: mỗi số tồn/bán ra ghi `nguon` và người nhập; agent chỉ ghi qua RPC có kiểm dữ liệu.
 - **Giá sỉ lộ ra web khách**: giá sỉ chỉ ở `npp.danh_muc_npp`, không bao giờ trong `public.*`.
 
-## 9. BOD cần chốt (câu 1 đã chốt 18/12; câu 2–8 cần trước GĐ1–3)
+## 9. BOD cần chốt (câu 1–6 đã chốt 18/12; còn 7–8)
 1. ~~Kiến trúc~~: đã chốt repo riêng + Cloudflare Workers/R2 + cùng Supabase, schema `npp`.
-2. NPP là ai, khoảng bao nhiêu NPP và điểm bán giai đoạn đầu? Có NPP thử nghiệm nào chưa?
-3. Nguồn giá sỉ, chiết khấu theo NPP: file/bảng nào, ai duyệt?
-4. Sell-in (VIVE xuất cho NPP) lấy từ đâu: KiotViet (có API hay chỉ xuất Excel), hay file kế toán?
-5. Sell-out: NPP tự báo (tay/Excel/Drive) hay có POS riêng để nối?
-6. Kênh gửi báo cáo cho NPP: email trước, Zalo sau? Tần suất tuần hay tháng?
+2. ~~NPP là ai~~ (BOD 18/12): đơn vị phân phối hàng vào cửa hàng VIVE (nguồn hàng của VIVE).
+3. ~~Nguồn thông tin, giá~~ (BOD 18/12): NPP tự tải lên Hub theo mẫu. Gộp mẫu F02 (thông tin sản phẩm) và F03 (số lượng hàng) thành **một mẫu**, khóa chung là **barcode**, để NPP không nhập trùng. Thông tin sản phẩm nhập trước; số lượng và giá được để trống, cập nhật sau bằng cách tải lại file (ô trống không ghi đè).
+4. ~~Số liệu bán~~ (BOD 18/12): lấy từ KiotViet. Nhân viên VIVE tải file xuất từ KiotViet **mỗi tối**, gửi lên Hub ở màn quản trị theo mẫu cố định; Hub tự trích, khớp theo barcode, tạo số liệu cho tab **Hiệu quả (Performance)** của từng NPP.
+5. ~~Sell-out~~: gộp vào câu 4 (số bán tại cửa hàng VIVE, nguồn KiotViet).
+6. Kênh gửi báo cáo cho NPP: trước mắt NPP xem trên Hub; email/Zalo tự động để sau.
 7. Tên miền con và tên hiển thị (ví dụ "VIVE Partner Hub", `hub.viveshop.com.vn`)?
 8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách?
 
