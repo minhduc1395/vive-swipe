@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -191,7 +191,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
       homNay.getByRole("group", { name: /^Mở ca/ }).getByRole("button", { name: "Kho VIVE (thử)" }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Hôm nay").click();
     await expect(page.locator("[data-lich-truc]")).toContainText(
       "Mở ca: Kho VIVE (thử) (Đến 8h30) · Kết ca: Kho VIVE (thử)",
     );
@@ -203,11 +203,11 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await page.goto("/nhan-vien/ca?tab=lich-truc");
     await expect(page.getByRole("heading", { name: "Lịch trực", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lưu cả tuần" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Hôm nay").click();
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     await hoanTatMoCa(page);
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Hôm nay").click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Quầy VIVE (thử)");
   });
 });

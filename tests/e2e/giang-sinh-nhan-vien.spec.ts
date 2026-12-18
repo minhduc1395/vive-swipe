@@ -54,18 +54,18 @@ test.describe("Giáng sinh khu nhân viên và quản trị", () => {
     await page.locator("#staff-password").fill("1234");
     await page.getByRole("button", { name: "Đăng nhập quầy" }).click();
     await expect(page).toHaveURL(/tab=thong-bao$/);
-    const hang = page.locator("[data-tab-nhan-vien]");
-    await expect(hang).toBeVisible();
+    // BOD 18/12: điện thoại dùng thanh dưới; dải lễ ở trên không che thanh dưới
+    const tab = page.getByRole("navigation", { name: "Khu nhân viên" });
+    await expect(tab).toBeVisible();
     await expect(page.locator(dai)).toBeVisible();
-    const oHang = (await hang.boundingBox())!;
+    const oHang = (await tab.boundingBox())!;
     const oDai2 = (await page.locator(dai).boundingBox())!;
     expect(oDai2.y + oDai2.height).toBeLessThanOrEqual(oHang.y);
     // Tuyết nền chỉ có ở màn đăng nhập, không chạy trên màn làm việc
     await expect(page.locator(".gs-nen")).toBeHidden();
     await page.screenshot({ path: test.info().outputPath("thong-bao.png") });
-    const tab = page.getByRole("navigation", { name: "Khu nhân viên" });
-    await tab.getByRole("link", { name: "Ca làm việc" }).click();
-    await expect(tab.getByRole("link", { name: "Ca làm việc" })).toHaveAttribute("aria-current", "page");
+    await tab.getByRole("link", { name: "Hôm nay" }).click();
+    await expect(tab.getByRole("link", { name: "Hôm nay" })).toHaveAttribute("aria-current", "page");
     await expect(page.locator(dai)).toBeVisible();
     await tab.getByRole("link", { name: "Khuyến mãi" }).click();
     await expect(page).toHaveURL(/\/nhan-vien\/khuyen-mai$/);

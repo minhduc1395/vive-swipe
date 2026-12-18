@@ -48,9 +48,12 @@ export function Quay() {
  */
 export function KhungCa({
   tieuDe,
+  mucDuoi,
   children,
 }: {
   tieuDe: string;
+  /** Ô đang chọn ở thanh dưới điện thoại. */
+  mucDuoi: "lich-su" | "quan-ly";
   children: (phien: PhienNhanVien) => ReactNode;
 }) {
   const [phien, setPhien] = useState<PhienNhanVien | null>(null);
@@ -74,8 +77,8 @@ export function KhungCa({
       key={`${phien.email}-${phien.dangNhapLuc}`}
       className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den"
     >
-      <TabNhanVien dangChon="ca" />
-      <div className="w-full max-w-[1200px] flex flex-col gap-4 pb-10 min-w-0">
+      <TabNhanVien dangChon="ca" mucDuoi={mucDuoi} />
+      <div className="w-full max-w-[1200px] flex flex-col gap-4 pb-24 md:pb-10 min-w-0">
         <Link
           href="/nhan-vien/ca"
           className="self-start min-h-[44px] px-1 pr-3 flex items-center text-[15px] text-xam hover:text-den"

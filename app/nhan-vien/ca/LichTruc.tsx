@@ -229,18 +229,18 @@ export function LichTruc({ homNay, chiXem = false }: { homNay: string; chiXem?: 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-center gap-2 md:flex md:flex-wrap">
         <button type="button" onClick={() => doiTuan(-7)} disabled={dangGui} className={LOP_NUT_PHU}>
           ← Tuần trước
         </button>
-        <p className="m-0 px-2 text-[15px] font-semibold" data-tuan={tuan.thuHai}>
+        <p className="m-0 col-span-2 order-first px-1 text-[15px] font-semibold md:order-none md:px-2" data-tuan={tuan.thuHai}>
           Tuần {ngayNgan(ngay[0])} – {ngayNgan(ngay[6])}
         </p>
         <button type="button" onClick={() => doiTuan(7)} disabled={dangGui} className={LOP_NUT_PHU}>
           Tuần sau →
         </button>
         {!chiXem && (
-          <button type="button" onClick={chepTuanTruoc} disabled={dangGui} className={LOP_NUT_PHU}>
+          <button type="button" onClick={chepTuanTruoc} disabled={dangGui} className={`${LOP_NUT_PHU} col-span-2`}>
             Chép tuần trước
           </button>
         )}
@@ -272,11 +272,11 @@ export function LichTruc({ homNay, chiXem = false }: { homNay: string; chiXem?: 
             <li
               key={n}
               data-ngay={n}
-              className={`rounded-[20px] border p-4 grid gap-3 grid-cols-1 md:grid-cols-[88px_1fr_1fr] ${
+              className={`rounded-[20px] border p-4 grid gap-3 ${chiXem ? "grid-cols-2" : "grid-cols-1"} md:grid-cols-[88px_1fr_1fr] ${
                 n === homNay ? "border-den border-[1.5px] bg-kem" : "border-vien"
               }`}
             >
-              <div className="text-[15px] font-semibold">
+              <div className={`${chiXem ? "col-span-2" : ""} text-[15px] font-semibold md:col-span-1`}>
                 {TEN_THU[i]} <span className="font-normal text-xam">{ngayNgan(n)}</span>
               </div>
               {oNgay(n, i)}

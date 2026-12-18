@@ -67,7 +67,9 @@ export function NhanVienClient() {
         </div>
       }
     >
-      <BangNhanVien phien={phien} />
+      <div className="w-full pb-24 md:pb-0">
+        <BangNhanVien phien={phien} />
+      </div>
     </Suspense>
     </>
   );

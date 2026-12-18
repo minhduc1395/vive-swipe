@@ -105,27 +105,27 @@ export function DoanhThuMan({ onKhongQuyen }: { onKhongQuyen: () => void }) {
           e.preventDefault();
           void tai(loc);
         }}
-        className="flex flex-wrap items-end gap-2 px-1"
+        className="grid grid-cols-2 items-end gap-2 px-1 md:flex md:flex-wrap"
       >
-        <label className="flex flex-col gap-1 text-[13px] text-xam">
+        <label className="min-w-0 flex flex-col gap-1 text-[13px] text-xam">
           Từ ngày
           <input
             type="date"
             value={loc.tu ?? ""}
             onChange={(e) => setLoc((l) => ({ ...l, tu: e.target.value }))}
-            className={LOP_O_NHAP}
+            className={`${LOP_O_NHAP} w-full min-w-0 md:w-auto`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-[13px] text-xam">
+        <label className="min-w-0 flex flex-col gap-1 text-[13px] text-xam">
           Đến ngày
           <input
             type="date"
             value={loc.den ?? ""}
             onChange={(e) => setLoc((l) => ({ ...l, den: e.target.value }))}
-            className={LOP_O_NHAP}
+            className={`${LOP_O_NHAP} w-full min-w-0 md:w-auto`}
           />
         </label>
-        <label className="min-h-[44px] flex items-center gap-2 text-[14px] cursor-pointer">
+        <label className="col-span-2 min-h-[44px] flex items-center gap-2 text-[14px] cursor-pointer">
           <input
             type="checkbox"
             checked={loc.kemThu === true}

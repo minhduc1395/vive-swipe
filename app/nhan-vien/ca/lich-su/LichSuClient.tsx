@@ -228,32 +228,32 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
             e.preventDefault();
             void tai(loc);
           }}
-          className="flex flex-wrap items-end gap-2"
+          className="grid grid-cols-2 items-end gap-2 md:flex md:flex-wrap"
         >
-          <label className="flex flex-col gap-1 text-[13px] text-xam">
+          <label className="min-w-0 flex flex-col gap-1 text-[13px] text-xam">
             Từ ngày
             <input
               type="date"
               value={loc.tu ?? ls.tu}
               onChange={(e) => setLoc((l) => ({ ...l, tu: e.target.value }))}
-              className={LOP_O_NHAP}
+              className={`${LOP_O_NHAP} w-full min-w-0 md:w-auto`}
             />
           </label>
-          <label className="flex flex-col gap-1 text-[13px] text-xam">
+          <label className="min-w-0 flex flex-col gap-1 text-[13px] text-xam">
             Đến ngày
             <input
               type="date"
               value={loc.den ?? ls.den}
               onChange={(e) => setLoc((l) => ({ ...l, den: e.target.value }))}
-              className={LOP_O_NHAP}
+              className={`${LOP_O_NHAP} w-full min-w-0 md:w-auto`}
             />
           </label>
-          <label className="flex flex-col gap-1 text-[13px] text-xam">
+          <label className="min-w-0 flex flex-col gap-1 text-[13px] text-xam">
             Người
             <select
               value={loc.nguoi ?? ""}
               onChange={(e) => setLoc((l) => ({ ...l, nguoi: e.target.value }))}
-              className={LOP_O_NHAP}
+              className={`${LOP_O_NHAP} w-full min-w-0 md:w-auto`}
             >
               <option value="">Tất cả</option>
               {ls.nhanVien.map((nv) => (
@@ -264,12 +264,12 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[13px] text-xam">
+          <label className="min-w-0 flex flex-col gap-1 text-[13px] text-xam">
             Loại
             <select
               value={loc.loai ?? ""}
               onChange={(e) => setLoc((l) => ({ ...l, loai: e.target.value as LoaiLichSu | "" }))}
-              className={LOP_O_NHAP}
+              className={`${LOP_O_NHAP} w-full min-w-0 md:w-auto`}
             >
               <option value="">Tất cả</option>
               {LOAI_LICH_SU.map((x) => (
@@ -279,7 +279,7 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
               ))}
             </select>
           </label>
-          <button type="submit" disabled={dangTai} className={LOP_NUT_PHU}>
+          <button type="submit" disabled={dangTai} className={`${LOP_NUT_PHU} col-span-2 md:col-span-1`}>
             {dangTai ? "Đang lọc…" : "Lọc"}
           </button>
         </form>
@@ -317,5 +317,5 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
 }
 
 export function LichSuClient() {
-  return <KhungCa tieuDe="Lịch sử">{(phien) => <ManLichSu phien={phien} />}</KhungCa>;
+  return <KhungCa tieuDe="Lịch sử" mucDuoi="lich-su">{(phien) => <ManLichSu phien={phien} />}</KhungCa>;
 }

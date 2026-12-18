@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -48,7 +48,7 @@ test.describe("Ca làm việc · J2", () => {
     for (const ten of ["Mở ca", "Giao ca", "Kết ca"]) {
       await expect(page.getByRole("region", { name: ten, exact: true })).toBeVisible();
     }
-    await expect(page.getByRole("link", { name: "Ca làm việc" })).toHaveAttribute("aria-current", "page");
+    await expect(oDuoiNv(page, "Hôm nay")).toHaveAttribute("aria-current", "page");
 
     // BOD 12/12: nhân viên bỏ qua Giữ hàng (chỉ quản trị thấy)
     await expect(page.getByRole("navigation", { name: "Khu nhân viên" }).getByRole("link", { name: "Giữ hàng" })).toHaveCount(0);

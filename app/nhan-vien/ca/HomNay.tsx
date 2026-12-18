@@ -244,10 +244,17 @@ export function HomNay({
         aria-label="Lịch trực hôm nay"
         className="rounded-[20px] bg-kem border border-vien p-4 flex flex-col gap-1 text-[15px]"
       >
-        <p className="m-0" data-lich-truc>
-          <span className="font-semibold">Lịch trực hôm nay</span> — Mở ca:{" "}
-          <span className="font-medium">{tenLich(hn.lichTruc.mo_ca, hn.lichGhiChu?.mo_ca)}</span> · Kết ca:{" "}
-          <span className="font-medium">{tenLich(hn.lichTruc.ket_ca, hn.lichGhiChu?.ket_ca)}</span>
+        {/* Điện thoại: mỗi vai một dòng cho khỏi gãy chữ; máy tính: một dòng như cũ. */}
+        <p className="m-0 flex flex-col md:block" data-lich-truc>
+          <span className="font-semibold">Lịch trực hôm nay</span>
+          <span className="hidden md:inline"> — </span>
+          <span>
+            Mở ca: <span className="font-medium">{tenLich(hn.lichTruc.mo_ca, hn.lichGhiChu?.mo_ca)}</span>
+          </span>
+          <span className="hidden md:inline"> · </span>
+          <span>
+            Kết ca: <span className="font-medium">{tenLich(hn.lichTruc.ket_ca, hn.lichGhiChu?.ket_ca)}</span>
+          </span>
         </p>
         <p className="m-0" data-dang-trong-ca>
           <span className="font-semibold">Đang trong ca:</span>{" "}

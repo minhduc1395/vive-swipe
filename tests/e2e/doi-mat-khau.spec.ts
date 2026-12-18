@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, bamTrongThemNv } from "./fixtures";
 import { CHO_DOI_MAT_KHAU } from "../../lib/nhan-vien/auth";
 import type { Page } from "@playwright/test";
 
@@ -30,7 +30,8 @@ test.describe("#198 · Đổi mật khẩu nhân viên", () => {
 
   test("tab Ca làm việc: chặn lỗi nhập, lưu được, thấy 'Đã đổi mật khẩu', vẫn đăng nhập", async ({ page }) => {
     await dangNhap(page, "/nhan-vien/ca");
-    await page.getByRole("button", { name: "Đổi mật khẩu" }).click();
+    // BOD 18/12: điện thoại để Đổi mật khẩu trong tấm "Thêm" của thanh dưới
+    await bamTrongThemNv(page, "Đổi mật khẩu");
     const hop = page.getByRole("dialog", { name: "Đổi mật khẩu" });
     await expect(hop).toBeVisible();
     await expect(hop.getByLabel("Mật khẩu hiện tại")).toBeFocused();

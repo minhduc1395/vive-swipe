@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -95,7 +95,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
 
     // ===== A lấy ra kệ 1 Ampoule: Quầy +1, Kho −1 ngay trên màn =====
     await page.getByRole("button", { name: "← Hôm nay" }).click();
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Quầy VIVE (thử)");
     await expect(page.locator("[data-chi-doc]")).toHaveCount(0);
     const amp = dongTon(page, /Ampoule/);
@@ -113,7 +113,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(amp.locator('[data-o="kho"]')).toHaveText("-1");
 
     // ===== A giao ca =====
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Hôm nay").click();
     await page.getByRole("button", { name: "Bắt đầu giao ca" }).click();
     await expect(page.getByRole("heading", { name: "Giao ca" })).toBeVisible();
     await tichHetChecklist(page);
@@ -126,7 +126,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await page.getByRole("button", { name: "Xác nhận nhận ca" }).click();
     await page.getByRole("button", { name: "← Hôm nay" }).click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Kho VIVE (thử)");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy" }).click();
     const demB = page.locator('[data-dem-ton="quay"]');
     await expect(demB.locator("[data-tien-do]")).toHaveText("Đã xác nhận 0/2");
@@ -182,7 +182,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
 
     // ===== A (không còn trong ca): xem được, không sửa được =====
     await doiNguoi(page, "booth@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Kho VIVE (thử)");
     await expect(page.locator("[data-chi-doc]")).toHaveText("Chỉ người đang trong ca được sửa.");
     // BOD 12/12: nút Đếm quầy thành nút Xem; các việc khác ẩn
@@ -212,7 +212,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
 
     // ===== BOD 12/12: quản trị đếm lại Ampoule → B (trong ca) chỉ xem dòng đó, dòng mình đếm vẫn sửa =====
     await doiNguoi(page, "admin@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
     const demQt = page.locator('[data-dem-ton="quay"]');
     await expect(demQt.locator("[data-chi-xem]")).toHaveCount(0);
@@ -220,7 +220,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(amp.locator('[data-o="quay"]')).toHaveText("3");
 
     await doiNguoi(page, "kho@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
     const demB2 = page.locator('[data-dem-ton="quay"]');
     const ampB2 = demB2.locator("[data-dem-sp]").filter({ hasText: /Ampoule/ });
@@ -259,14 +259,14 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
 
     // Quản trị đếm lại cả 2 mã ngoài phiếu (lần đếm mới nhất không còn thuộc phiếu Mở ca)
     await doiNguoi(page, "admin@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
     const demQt = page.locator('[data-dem-ton="quay"]');
     await demMa(page, demQt, "", /Ampoule/, "3", false);
     await demMa(page, demQt, "", /Cleansing Foam/, "5", false);
 
     // Quản trị mở phiếu Mở ca của A: tiến độ vẫn 2/2, xem được số A đã đếm (không phải số mới)
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Hôm nay").click();
     await page.getByRole("region", { name: "Mở ca", exact: true }).getByRole("button", { name: /^Xem phiếu mở ca/ }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     const b2 = page.getByRole("region", { name: /^02 · / });
