@@ -43,7 +43,7 @@ async function moTab(page: Page, ten: "Hôm nay" | "Thông báo" | "Tồn hàng"
     await bamTrongThemNv(page, ten);
     return;
   }
-  await oDuoiNv(page, ten).click();
+  await oDuoiNv(page, ten === "Hôm nay" ? "Ca trực" : ten).click();
 }
 
 test.describe("W081 · Tab chính, Bảng thông báo, Sổ tay", () => {

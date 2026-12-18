@@ -40,7 +40,7 @@ export function ThanhTabCa({
           aria-current={dangChon === "hom-nay" ? "page" : undefined}
           className={lopDesktop(dangChon === "hom-nay")}
         >
-          Hôm nay
+          Ca trực
         </button>
         <button
           type="button"

@@ -94,7 +94,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(page.getByRole("status")).toContainText("Đã hoàn tất mở ca");
 
     // ===== A lấy ra kệ 1 Ampoule: Quầy +1, Kho −1 ngay trên màn =====
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await oDuoiNv(page, "Tồn hàng").click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Quầy VIVE (thử)");
     await expect(page.locator("[data-chi-doc]")).toHaveCount(0);
@@ -113,7 +113,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await expect(amp.locator('[data-o="kho"]')).toHaveText("-1");
 
     // ===== A giao ca =====
-    await oDuoiNv(page, "Hôm nay").click();
+    await oDuoiNv(page, "Ca trực").click();
     await page.getByRole("button", { name: "Bắt đầu giao ca" }).click();
     await expect(page.getByRole("heading", { name: "Giao ca" })).toBeVisible();
     await tichHetChecklist(page);
@@ -124,7 +124,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await doiNguoi(page, "kho@vive.vn");
     await page.getByRole("region", { name: "Giao ca", exact: true }).getByRole("button", { name: /^Nhận ca/ }).click();
     await page.getByRole("button", { name: "Xác nhận nhận ca" }).click();
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Kho VIVE (thử)");
     await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy" }).click();
@@ -266,7 +266,7 @@ test.describe("Ca làm việc · #207 Tồn hàng", () => {
     await demMa(page, demQt, "", /Cleansing Foam/, "5", false);
 
     // Quản trị mở phiếu Mở ca của A: tiến độ vẫn 2/2, xem được số A đã đếm (không phải số mới)
-    await oDuoiNv(page, "Hôm nay").click();
+    await oDuoiNv(page, "Ca trực").click();
     await page.getByRole("region", { name: "Mở ca", exact: true }).getByRole("button", { name: /^Xem phiếu mở ca/ }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     const b2 = page.getByRole("region", { name: /^02 · / });

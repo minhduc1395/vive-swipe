@@ -35,14 +35,14 @@ test.describe("Tab khu nhân viên (BOD 12/12)", () => {
     // BOD 18/12: điện thoại bỏ hàng tab trên, gom Thông báo / Khuyến mãi / Ca xuống thanh dưới
     await expect(page.locator("[data-tab-nhan-vien]")).toBeHidden();
     const thanh = tab(page);
-    await expect(thanh.getByRole("link")).toHaveText(["Thông báo", "Khuyến mãi", "Hôm nay", "Tồn hàng", "Lịch sử"]);
+    await expect(thanh.getByRole("link")).toHaveText(["Thông báo", "Khuyến mãi", "Ca trực", "Tồn hàng", "Lịch sử"]);
     await expect(thanh.getByRole("button", { name: "Thêm", exact: true })).toBeVisible();
     await expect(thanh.getByRole("link", { name: "Thông báo" })).toHaveAttribute("aria-current", "page");
     // Cố định ở đáy màn hình, nhãn không xuống dòng
     const oThanh = await thanh.boundingBox();
     const cao = page.viewportSize()!.height;
     expect(oThanh && Math.abs(oThanh.y + oThanh.height - cao)).toBeLessThan(2);
-    for (const nhan of ["Thông báo", "Khuyến mãi", "Hôm nay", "Tồn hàng", "Lịch sử"]) {
+    for (const nhan of ["Thông báo", "Khuyến mãi", "Ca trực", "Tồn hàng", "Lịch sử"]) {
       const o = await thanh.getByRole("link", { name: nhan }).locator("span").last().boundingBox();
       expect(o && o.height).toBeLessThan(20);
     }
@@ -62,11 +62,11 @@ test.describe("Tab khu nhân viên (BOD 12/12)", () => {
     await expect(them.getByRole("link", { name: "Quản lý" })).toHaveCount(0);
     await them.getByRole("button", { name: "Đóng" }).click();
 
-    // Vào lại /nhan-vien vẫn bỏ qua Giữ hàng; bấm Hôm nay sang Ca
+    // Vào lại /nhan-vien vẫn bỏ qua Giữ hàng; bấm Ca trực sang Ca
     await page.goto("/nhan-vien");
     await expect(page).toHaveURL(/tab=thong-bao$/);
-    await thanh.getByRole("link", { name: "Hôm nay" }).click();
-    await expect(thanh.getByRole("link", { name: "Hôm nay" })).toHaveAttribute("aria-current", "page");
+    await thanh.getByRole("link", { name: "Ca trực" }).click();
+    await expect(thanh.getByRole("link", { name: "Ca trực" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { name: "Hôm nay", level: 1 })).toBeVisible();
     await thanh.getByRole("link", { name: "Khuyến mãi" }).click();
     await expect(page).toHaveURL(/\/nhan-vien\/khuyen-mai$/);

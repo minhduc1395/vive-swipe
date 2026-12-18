@@ -964,7 +964,7 @@ export function PhieuCa({
           onClick={onVe}
           className="self-start min-h-[44px] pr-3 text-[15px] text-xam hover:text-den cursor-pointer"
         >
-          ← Hôm nay
+          ← Ca trực
         </button>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="m-0 text-[24px] font-bold">{tenPhieu}</h1>

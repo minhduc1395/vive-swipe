@@ -191,9 +191,10 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 
 ## Điện thoại: một thanh dưới chung cho khu nhân viên (BOD 18/12)
 
-- `< 768px`: bỏ hàng tab trên (Thông báo / Khuyến mãi / Ca làm việc + tên, Đổi mật khẩu, Đăng xuất) và thanh dưới riêng của Ca. Thay bằng **một thanh dưới cố định** `app/nhan-vien/ThanhDuoiNhanVien.tsx` (`nav "Khu nhân viên"`), hiện ở mọi trang `/nhan-vien/*`: **Thông báo** (chấm đỏ) · **Khuyến mãi** · **Hôm nay** · **Tồn hàng** · **Lịch sử** · **Thêm**. 6 ô để ít mục bị giấu nhất; nhãn 1 dòng, không cắt chữ ở máy 390px.
+- `< 768px`: bỏ hàng tab trên (Thông báo / Khuyến mãi / Ca làm việc + tên, Đổi mật khẩu, Đăng xuất) và thanh dưới riêng của Ca. Thay bằng **một thanh dưới cố định** `app/nhan-vien/ThanhDuoiNhanVien.tsx` (`nav "Khu nhân viên"`), hiện ở mọi trang `/nhan-vien/*`: **Thông báo** (chấm đỏ) · **Khuyến mãi** · **Ca trực** · **Tồn hàng** · **Lịch sử** · **Thêm**. 6 ô để ít mục bị giấu nhất; nhãn 1 dòng, không cắt chữ ở máy 390px.
 - "Thêm" mở tấm trượt: tên người dùng, Lịch trực, Sổ tay, Quản lý + Giữ hàng (chỉ quản trị), Đổi mật khẩu, Đăng xuất. Ô "Thêm" sáng khi đang ở một mục trong đó.
 - `>= 768px`: giữ nguyên hàng tab trên (`TabNhanVien`) và thanh ngang của Ca (`ThanhTabCa`).
 - `TabNhanVien` nhận `mucDuoi` để thanh dưới biết ô đang chọn (Ca truyền tab con; Lịch sử / Quản lý truyền qua `KhungCa`). Trang có thanh dưới chừa `pb-24` để nội dung không bị che.
 - Chỉnh tỷ lệ điện thoại: lịch trực ở Hôm nay tách mỗi vai một dòng; nút việc Tồn hàng chia 2 cột; bộ lọc Lịch sử và Quản lý → Doanh thu chia 2 cột; Lịch trực: dòng tuần ở trên, Tuần trước / Tuần sau chia đôi, ngày chỉ xem để Mở ca / Kết ca cạnh nhau.
 - e2e: `tab-nhan-vien.spec.ts`; helper `oDuoiNv`, `bamTrongThemNv` trong `tests/e2e/fixtures.ts`.
+- BOD 18/12: tab "Hôm nay" đổi tên thành **"Ca trực"** (thanh dưới, thanh ngang máy tính, nút quay lại "← Ca trực"); tiêu đề trang vẫn "Hôm nay" + ngày. Khối KPI doanh thu bỏ dòng chú thích cách tính.

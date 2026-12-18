@@ -64,8 +64,8 @@ test.describe("Giáng sinh khu nhân viên và quản trị", () => {
     // Tuyết nền chỉ có ở màn đăng nhập, không chạy trên màn làm việc
     await expect(page.locator(".gs-nen")).toBeHidden();
     await page.screenshot({ path: test.info().outputPath("thong-bao.png") });
-    await tab.getByRole("link", { name: "Hôm nay" }).click();
-    await expect(tab.getByRole("link", { name: "Hôm nay" })).toHaveAttribute("aria-current", "page");
+    await tab.getByRole("link", { name: "Ca trực" }).click();
+    await expect(tab.getByRole("link", { name: "Ca trực" })).toHaveAttribute("aria-current", "page");
     await expect(page.locator(dai)).toBeVisible();
     await tab.getByRole("link", { name: "Khuyến mãi" }).click();
     await expect(page).toHaveURL(/\/nhan-vien\/khuyen-mai$/);

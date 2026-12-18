@@ -86,7 +86,7 @@ function Icon({ loai }: { loai: LoaiIcon }) {
 const O_CHINH: { muc: MucDuoiNhanVien; nhan: string; href: string; icon: LoaiIcon }[] = [
   { muc: "thong-bao", nhan: "Thông báo", href: "/nhan-vien/ca?tab=thong-bao", icon: "thong-bao" },
   { muc: "khuyen-mai", nhan: "Khuyến mãi", href: "/nhan-vien/khuyen-mai", icon: "khuyen-mai" },
-  { muc: "hom-nay", nhan: "Hôm nay", href: "/nhan-vien/ca", icon: "hom-nay" },
+  { muc: "hom-nay", nhan: "Ca trực", href: "/nhan-vien/ca", icon: "hom-nay" },
   { muc: "ton-hang", nhan: "Tồn hàng", href: "/nhan-vien/ca?tab=ton-hang", icon: "ton-hang" },
   { muc: "lich-su", nhan: "Lịch sử", href: "/nhan-vien/ca/lich-su", icon: "lich-su" },
 ];

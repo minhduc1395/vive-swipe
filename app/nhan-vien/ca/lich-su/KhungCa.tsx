@@ -83,7 +83,7 @@ export function KhungCa({
           href="/nhan-vien/ca"
           className="self-start min-h-[44px] px-1 pr-3 flex items-center text-[15px] text-xam hover:text-den"
         >
-          ← Hôm nay
+          ← Ca trực
         </Link>
         <h1 className="m-0 px-1 text-[24px] font-bold">{tieuDe}</h1>
         {children(phien)}

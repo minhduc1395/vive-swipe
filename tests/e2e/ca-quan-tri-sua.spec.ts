@@ -66,7 +66,7 @@ async function moCaRoiKetCa(page: Page) {
   await page.getByLabel("Quỹ tiền mặt đầu ca").fill("500000");
   await page.getByRole("button", { name: "Hoàn tất mở ca" }).click();
   await expect(page.getByRole("status")).toContainText("Đã hoàn tất mở ca");
-  await page.getByRole("button", { name: "← Hôm nay" }).click();
+  await page.getByRole("button", { name: "← Ca trực" }).click();
 
   await page.getByRole("button", { name: "Bắt đầu kết ca" }).click();
   await expect(page.getByRole("heading", { name: "Kết ca" })).toBeVisible();
@@ -75,7 +75,7 @@ async function moCaRoiKetCa(page: Page) {
   await page.getByLabel("Tổng tiền mặt hiện có").fill("1500000");
   await page.getByRole("button", { name: "Hoàn tất kết ca" }).click();
   await expect(page.getByRole("status")).toContainText("Đã hoàn tất kết ca");
-  await page.getByRole("button", { name: "← Hôm nay" }).click();
+  await page.getByRole("button", { name: "← Ca trực" }).click();
 }
 
 async function chup(page: Page, ten: string) {
@@ -159,7 +159,7 @@ test.describe("Ca làm việc · #212 quản trị sửa + bình luận", () => 
     await chup(page, "khoi-binh-luan");
 
     // Mở lại: đã xem nên không còn chấm Mới
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await the(page, "Kết ca").getByRole("button", { name: /^Xem phiếu kết ca/ }).click();
     await expect(page.getByRole("region", { name: "Bình luận" }).getByRole("listitem")).toHaveCount(2);
     await expect(page.locator("[data-binh-luan-moi]")).toHaveCount(0);
