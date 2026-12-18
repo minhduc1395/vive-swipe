@@ -107,15 +107,17 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 7. Tên miền con và tên hiển thị (ví dụ "VIVE Partner Hub", `hub.viveshop.com.vn`)?
 8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách?
 
-## 10. Giai đoạn 0: trạng thái (cập nhật 18/12)
+## 10. Giai đoạn 0: trạng thái (cập nhật 18/12 tối)
 | Việc | Ai | Trạng thái |
 |---|---|---|
 | Migration `20261218150000_npp_hub_nen` (schema `npp`: `nha_phan_phoi`, `diem_ban`, `thanh_vien`, `su_kien_ra`, view `npp.san_pham`, RLS, hàm `private.npp_*`) | WEB | **Đã áp** 18/12; test RLS 2 NPP (không thấy chéo, nhân viên không thêm điểm bán, không tự nâng quyền) đạt |
 | Tạo repo `minhduc1395/vive-distribution-hub` (private) | Chủ dự án | **Xong** 18/12 |
-| Supabase → Data API → Exposed schemas: thêm `npp` | Chủ dự án | Chờ |
-| Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**`, URL `*.workers.dev` của Worker, `http://localhost:3000/**` | Chủ dự án | Chờ |
-| Cloudflare: tạo R2 bucket `vive-hub-files`; API token cho GitHub Actions deploy (quyền Workers Scripts Edit, Account Settings Read); gắn route `hub.viveshop.com.vn` | Chủ dự án (WEB làm được qua MCP nếu chủ dự án đồng ý) | Chờ |
+| Supabase → Data API → Exposed schemas: thêm `npp` | WEB (qua Management API, token chủ dự án) | **Xong** 18/12; anon gọi `npp` bị chặn 42501 (đúng) |
+| Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**` (`localhost:3000/**` đã có sẵn) | WEB | **Xong** 18/12 |
+| Cloudflare: R2 bucket `vive-hub-files` (vùng ENAM); Worker `vive-hub`; custom domain `hub.viveshop.com.vn`; secret `SUPABASE_SERVICE_ROLE_KEY` | WEB | **Xong** 18/12; https://hub.viveshop.com.vn chạy (đăng nhập 200, `/` → `/dang-nhap`, noindex) |
+| Deploy tự động khi merge main (GitHub Actions cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; hoặc Cloudflare Workers Builds nối repo) | Chủ dự án | Chờ. Hiện deploy tay bằng `npm run deploy:nhung` (nhúng file tĩnh vào Worker, vì phiên Claude cloud bị chặn bước upload Workers Assets) |
 | Migration `20261218170000_npp_hub_rpc` (RPC `npp.quyen_cua_toi`, `npp.ds_thanh_vien`, `npp.moi_thanh_vien`) | WEB | **Đã áp** 18/12, test đạt |
-| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | Review: vive-distribution-hub PR #1 |
+| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | PR #1 đã merge và deploy; PR #2 (tắt tối ưu ảnh, script deploy dự phòng) |
+| Quyền quản trị Hub cho chủ dự án | WEB | Có sẵn: tài khoản là `quan_tri` ở `public.nhan_vien` nên `private.npp_la_vive_quan_tri()` trả true |
 
 **Ghi chú bảo mật:** khách web đăng nhập ẩn danh cũng mang vai trò `authenticated`, nhưng không có dòng `npp.thanh_vien` nên không thấy gì trong `npp`; view `npp.san_pham` chỉ lộ đúng các cột đã công khai ở `public.san_pham`. Không bao giờ đưa giá sỉ vào view này.
