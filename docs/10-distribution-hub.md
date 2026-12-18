@@ -115,6 +115,7 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 | Supabase → Data API → Exposed schemas: thêm `npp` | Chủ dự án | Chờ |
 | Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**`, URL `*.workers.dev` của Worker, `http://localhost:3000/**` | Chủ dự án | Chờ |
 | Cloudflare: tạo R2 bucket `vive-hub-files`; API token cho GitHub Actions deploy (quyền Workers Scripts Edit, Account Settings Read); gắn route `hub.viveshop.com.vn` | Chủ dự án (WEB làm được qua MCP nếu chủ dự án đồng ý) | Chờ |
-| Khung app Hub (W092) | Antigravity | Todo, phụ thuộc repo |
+| Migration `20261218170000_npp_hub_rpc` (RPC `npp.quyen_cua_toi`, `npp.ds_thanh_vien`, `npp.moi_thanh_vien`) | WEB | **Đã áp** 18/12, test đạt |
+| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | Review: vive-distribution-hub PR #1 |
 
 **Ghi chú bảo mật:** khách web đăng nhập ẩn danh cũng mang vai trò `authenticated`, nhưng không có dòng `npp.thanh_vien` nên không thấy gì trong `npp`; view `npp.san_pham` chỉ lộ đúng các cột đã công khai ở `public.san_pham`. Không bao giờ đưa giá sỉ vào view này.
