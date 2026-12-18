@@ -1,0 +1,105 @@
+# VIVE Distribution Hub: kế hoạch module mới
+
+Bản nháp 0.1 · 18/12/2026 · WEB (Claude, Lead) soạn theo yêu cầu BOD 18/12. Chờ BOD chốt mục 9 rồi mới giao việc.
+
+## 1. Mục tiêu
+Trang/dashboard nội bộ dành cho **nhà phân phối (NPP) của VIVE**: mỗi NPP đăng nhập, thấy sản phẩm mình phân phối, tồn kho tại các điểm bán của mình, số liệu bán và báo cáo; VIVE thấy toàn bộ mạng lưới.
+
+Yêu cầu BOD:
+1. **Tách biệt** với web khách VIVE (`viveshop.com.vn`): app riêng, đưa lên riêng, lỗi bên này không làm sập bên kia.
+2. **Đồng bộ dữ liệu** với web VIVE: sản phẩm, giá, ảnh, mô tả, tồn dùng chung một nguồn, không nhập hai lần.
+3. **Sau này nối với các agent có sẵn** để tự động: onboarding sản phẩm, gửi số liệu/báo cáo cho NPP, báo tồn kho, đưa thông tin sản phẩm đến ngay điểm bán của NPP.
+
+## 2. Đề xuất kiến trúc (WEB khuyên dùng)
+| Phần | Đề xuất | Lý do |
+|---|---|---|
+| Code | **Repo riêng** `minhduc1395/vive-distribution-hub`, cùng bộ công nghệ web VIVE (Next.js App Router, TypeScript, Tailwind, zod, Vitest, Playwright) | Tách hẳn quy trình merge và deploy; đội coder và Antigravity đã quen stack |
+| Hosting | Dịch vụ Cloud Run thứ hai `vive-hub`, vùng `asia-northeast1`, tên miền con (ví dụ `hub.viveshop.com.vn`) | Deploy độc lập; cùng vùng Supabase |
+| Database | **Cùng project Supabase** `dsrejhghgbvnwgxpdhee`, nhưng dữ liệu NPP nằm trong **schema riêng `npp`** | Đồng bộ tức thì, không cần job sync; web khách không đọc được schema `npp` |
+| Dữ liệu dùng chung | Hub chỉ **đọc** sản phẩm qua view `npp.san_pham` (dựng trên `public.san_pham`, chỉ cột cần thiết). Không ghi vào `public.*` | Một nguồn sự thật cho sản phẩm; web khách không bị ảnh hưởng |
+| Đăng nhập | Supabase Auth email (mã OTP qua email hoặc mật khẩu), vai trò trong `npp.thanh_vien` | Không dùng anonymous; mỗi người gắn đúng 1 NPP |
+| Phân quyền | RLS theo `nha_phan_phoi_id`: NPP chỉ thấy dữ liệu của mình; vai trò `vive_quan_tri` thấy tất cả | Nhiều NPP dùng chung 1 app an toàn |
+| Agent | Bảng hàng đợi sự kiện `npp.su_kien_ra` + webhook có chữ ký gửi sang n8n; agent ghi ngược qua RPC có kiểm quyền | Một cửa vào/ra cho mọi agent, dễ thêm agent mới |
+
+Phương án thay thế (nếu BOD muốn tách tuyệt đối): project Supabase riêng cho hub, n8n đồng bộ sản phẩm mỗi 15 phút. Đổi lại: thêm chi phí, dữ liệu trễ, thêm một job phải canh. WEB không khuyên dùng ở giai đoạn đầu.
+
+```
+ web khách (vive-swipe)           Distribution Hub (vive-hub)
+        │ đọc/ghi public.*                │ đọc npp.san_pham (view), ghi npp.*
+        └──────────── Supabase (1 project) ───────────┘
+                               │ npp.su_kien_ra (outbox)
+                               ▼
+              n8n / Colab / Antigravity agent  ──► email, Zalo, Drive, Sheet
+```
+
+## 3. Dữ liệu (bản nháp, WEB viết migration ở giai đoạn 0)
+```sql
+create schema npp;
+npp.nha_phan_phoi   (id, ten, ma, ma_so_thue, khu_vuc, lien_he, trang_thai, tao_luc)
+npp.diem_ban        (id, nha_phan_phoi_id, ten, dia_chi, loai, ma_diem /* dùng trong QR */, trang_thai)
+npp.thanh_vien      (user_id → auth.users, nha_phan_phoi_id, vai_tro: 'chu_npp'|'nhan_vien_npp'|'vive_quan_tri')
+npp.danh_muc_npp    (nha_phan_phoi_id, san_pham_id, gia_si, chiet_khau, bat_dau, ket_thuc, trang_thai)  -- SKU NPP được phân phối
+npp.onboarding      (nha_phan_phoi_id, san_pham_id, buoc, trang_thai, han, nguoi_lam, ghi_chu)          -- checklist từng SKU
+npp.tai_lieu        (san_pham_id, loai: 'anh'|'video'|'huong_dan_ban'|'cong_bo'|'dao_tao', url, ngon_ngu, duyet)
+npp.ton_kho         (diem_ban_id, san_pham_id, so_luong, nguon: 'tay'|'excel'|'agent'|'pos', cap_nhat_luc)
+npp.don_dat         (id, nha_phan_phoi_id, trang_thai, tong, tao_luc) + npp.don_dat_dong (san_pham_id, so_luong, gia_si)
+npp.ban_ra          (diem_ban_id, san_pham_id, ngay, so_luong, doanh_thu, nguon)                         -- sell-out NPP báo
+npp.bao_cao_gui     (id, nha_phan_phoi_id, loai, ky, kenh, trang_thai, url, gui_luc)
+npp.su_kien_ra      (id, loai, nha_phan_phoi_id, du_lieu jsonb, trang_thai, so_lan_thu, tao_luc)          -- outbox cho agent
+npp.quet_diem_ban   (ma_diem, san_pham_id, tao_luc)                                                      -- lượt quét QR tại điểm bán
+```
+Quy tắc: giá sỉ, chiết khấu chỉ lấy từ nguồn BOD duyệt (như `data/`), không gõ tay trên giao diện. Không đoán số liệu.
+
+## 4. Chức năng theo giai đoạn
+| GĐ | Nội dung | Kết quả nghiệm thu |
+|---|---|---|
+| 0. Nền | Repo, CI, Cloud Run `vive-hub`, schema `npp` + RLS, đăng nhập, mời thành viên NPP | 1 NPP thử đăng nhập, chỉ thấy dữ liệu của mình (có test RLS) |
+| 1. Danh mục & onboarding | Danh mục SKU theo NPP (ảnh, mô tả, thành phần lấy từ web VIVE), giá sỉ; tài liệu bán hàng; checklist onboarding từng SKU (hồ sơ công bố, tem phụ, đào tạo, trưng bày) | VIVE gán SKU cho NPP → NPP thấy ngay, checklist tự tạo |
+| 2. Tồn kho & đặt hàng | NPP báo tồn theo điểm bán: sửa tay, tải Excel, hoặc thả file lên Drive cho agent nhập; cảnh báo tồn thấp; đơn đặt hàng gửi VIVE | Tồn cập nhật được 3 cách; đơn đặt hàng tới được VIVE |
+| 3. Số liệu & báo cáo | Dashboard: nhập từ VIVE (sell-in), bán ra (sell-out), tồn, vòng quay, top SKU; xuất PDF/Excel | NPP tự xem; VIVE xem toàn mạng lưới |
+| 4. Tại điểm bán | QR theo điểm bán `/d/<ma_diem>/<ma_qr>`: thông tin sản phẩm (tái dùng nội dung trang `/q/` của web VIVE), đo lượt quét theo điểm bán; tài liệu đào tạo nhân viên NPP | Quét QR ở điểm bán ra đúng sản phẩm, lượt quét ghi theo điểm |
+| 5. Agent | Nối n8n và agent sẵn có (mục 5) | Mỗi luồng tự chạy, lỗi báo về Discord/email |
+
+## 5. Nối agent (giai đoạn 5, khung đặt sẵn từ giai đoạn 0)
+Agent đang có trong hệ VIVE: n8n (đăng bài theo Lịch đăng FB/IG/Threads, ảnh App Ca lên Drive, "việc treo lâu" gửi Discord), Colab render ảnh/video (docs/09), Antigravity Media nhập liệu qua Drive (W047), Team Hub.
+
+| Luồng tự động | Kích hoạt | Agent | Kết quả |
+|---|---|---|---|
+| Onboarding sản phẩm | sự kiện `sku.gan_npp` | n8n | Tạo checklist, gửi bộ tài liệu (ảnh, mô tả, hướng dẫn bán) cho NPP, nhắc việc trễ hạn |
+| Gửi báo cáo định kỳ | lịch tuần/tháng | n8n | Sinh báo cáo từ view số liệu, gửi email (Zalo sau), ghi `bao_cao_gui` |
+| Báo tồn kho | sự kiện `ton.thap` hoặc lịch hằng ngày | n8n | Cảnh báo NPP và sale VIVE, gợi ý số lượng đặt |
+| Nhập tồn/bán ra từ file | file mới trong thư mục Drive của NPP | agent nhập liệu (kiểu W047) | Đọc Excel/ảnh phiếu, chuẩn hóa, ghi qua RPC, báo dòng lỗi |
+| Thông tin sản phẩm mới tại điểm bán | sự kiện `san_pham.cap_nhat` từ web VIVE | n8n + Colab | Đẩy nội dung, ảnh/video mới cho NPP, cập nhật trang QR điểm bán |
+
+Hợp đồng chung: agent nhận sự kiện qua webhook có chữ ký (khóa trong Secret Manager), ghi ngược qua RPC `npp.*` với khóa riêng từng agent, không dùng thẳng service role trong n8n nếu tránh được. Mọi lượt chạy ghi log; lỗi gửi Discord như workflow "việc treo lâu".
+
+## 6. Giao việc (sau khi BOD chốt mục 9)
+| Việc | Ai | Ghi chú |
+|---|---|---|
+| Tạo repo, Cloud Run `vive-hub`, tên miền con, Secret Manager | Chủ dự án (tài khoản) + WEB hướng dẫn | Giống W024 |
+| Migration schema `npp`, RLS, view `npp.san_pham`, test RLS | WEB (Claude) | Theo vai trò Lead: migration và bảo mật do WEB giữ |
+| Khung app: đăng nhập, layout dashboard, chọn NPP, CI | Antigravity (task W) | Việc lõi, giao trước |
+| Danh mục & onboarding (GĐ1) | Đội coder (job GitHub Issue, module `hub-danh-muc`) | Song song với khung sau khi có schema |
+| Tồn kho & đặt hàng (GĐ2) | Antigravity | |
+| Báo cáo (GĐ3) | Đội coder | |
+| QR điểm bán (GĐ4) | Đội coder | Tái dùng nội dung trang `/q/` |
+| Luồng n8n (GĐ5) | WEB dựng workflow n8n, đội coder viết RPC | |
+
+## 7. Ước lượng
+GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 tuần, GĐ3–4 ~2 tuần, GĐ5 nối dần từng luồng. Bản dùng được cho NPP thử nghiệm (GĐ0–2): khoảng 3 tuần sau khi BOD chốt.
+
+## 8. Rủi ro
+- **Lộ dữ liệu giữa các NPP**: bắt buộc RLS + test tự động cho từng bảng trước khi mở cho NPP thật.
+- **Đụng web khách** do dùng chung Supabase: hub không ghi `public.*`; migration hub chỉ trong schema `npp`; WEB duyệt mọi migration.
+- **Số liệu sai do nhập tay**: mỗi số tồn/bán ra ghi `nguon` và người nhập; agent chỉ ghi qua RPC có kiểm dữ liệu.
+- **Giá sỉ lộ ra web khách**: giá sỉ chỉ ở `npp.danh_muc_npp`, không bao giờ trong `public.*`.
+
+## 9. BOD cần chốt
+1. Tách repo riêng + Cloud Run riêng + **cùng Supabase, schema riêng** (khuyên dùng), hay tách cả Supabase?
+2. NPP là ai, khoảng bao nhiêu NPP và điểm bán giai đoạn đầu? Có NPP thử nghiệm nào chưa?
+3. Nguồn giá sỉ, chiết khấu theo NPP: file/bảng nào, ai duyệt?
+4. Sell-in (VIVE xuất cho NPP) lấy từ đâu: KiotViet (có API hay chỉ xuất Excel), hay file kế toán?
+5. Sell-out: NPP tự báo (tay/Excel/Drive) hay có POS riêng để nối?
+6. Kênh gửi báo cáo cho NPP: email trước, Zalo sau? Tần suất tuần hay tháng?
+7. Tên miền con và tên hiển thị (ví dụ "VIVE Partner Hub", `hub.viveshop.com.vn`)?
+8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách?
