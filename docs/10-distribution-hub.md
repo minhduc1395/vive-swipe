@@ -107,7 +107,7 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 5. ~~Sell-out~~: gộp vào câu 4 (số bán tại cửa hàng VIVE, nguồn KiotViet).
 6. Kênh gửi báo cáo cho NPP: trước mắt NPP xem trên Hub; email/Zalo tự động để sau.
 7. Tên miền con và tên hiển thị (ví dụ "VIVE Partner Hub", `hub.viveshop.com.vn`)?
-8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách?
+8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách? → **BOD 18/12: song ngữ, làm tiếng Việt trước** (xem 12.2).
 
 ## 10. Giai đoạn 0: trạng thái (cập nhật 18/12 tối)
 | Việc | Ai | Trạng thái |
@@ -191,9 +191,36 @@ Menu phụ (chỉ quản trị VIVE): **Quản trị** (nhà phân phối, thàn
 | 4 | Trung tâm hỗ trợ (mục 7): FAQ, yêu cầu hỗ trợ có trạng thái, email báo cho VIVE và NPP; Tổng quan đầy đủ việc cần làm | Antigravity | Yêu cầu tạo, trả lời, đóng được; hai bên nhận email |
 | 5 | Agent: email báo cáo tuần cho NPP, nhắc giấy tờ hết hạn, nhắc đối soát, đọc file KiotViet từ Drive thay tải tay | WEB + n8n | Mỗi luồng tự chạy, lỗi báo về Discord |
 
-### 12.2 BOD cần chốt trước GĐ2–3
-1. Đối soát: chu kỳ tháng (chốt ngày nào), ai bên VIVE xác nhận, thanh toán theo hoa hồng trên giá chưa VAT như F02 đúng không?
-2. Khuyến mãi: NPP chỉ **xem** hay được **đề xuất** chương trình? Ai bên VIVE duyệt? Chi phí khuyến mãi chia thế nào (ảnh hưởng số đối soát)?
-3. Hồ sơ: danh sách giấy tờ bắt buộc với mỗi NPP và mỗi sản phẩm (đề xuất: hợp đồng, GPKD, phiếu công bố, CO/CQ khi hàng nhập khẩu).
-4. Hỗ trợ: đầu mối VIVE cho NPP là ai (tên, SĐT/Zalo, email)? Cam kết thời gian phản hồi?
-5. Ngôn ngữ: chỉ tiếng Việt, hay thêm tiếng Anh cho NPP nước ngoài?
+### 12.2 BOD chốt (18/12)
+**Đối soát (mục 4, GĐ2)**
+- Chốt sổ ngày cuối cùng mỗi tháng (giờ Việt Nam). Ngày 1 tháng sau Hub tự lập bảng kê doanh thu tháng trước cho từng NPP.
+- Hoa hồng VIVE tính trên **giá chưa VAT**. Thanh toán NPP = doanh thu chưa VAT − hoa hồng.
+- Bên VIVE xác nhận: **Đức và Thọ**, qua email. Luồng: Hub gửi email bảng kê (kèm PDF/Excel) → người xác nhận bấm link trong email → trạng thái `vive_da_xac_nhan` → NPP xác nhận trên Hub → `chot`. Có trạng thái `nha_phan_phoi_khieu_nai` kèm ghi chú. Email người xác nhận đặt trong cấu hình quản trị, không ghi cứng trong code.
+
+**Khuyến mãi (mục 3, GĐ3)**
+- NPP **được đề xuất** chương trình. Form có các ô chuẩn theo mẫu F09 (Phiếu phê duyệt giá khuyến mãi): sản phẩm, thời gian, cơ chế (giảm %, giá đồng giá, mua X tặng Y, combo), giá đề xuất, phần chi phí NPP chịu, ghi chú. NPP cũng có thể **viết tự do bằng lời**.
+- Nút "Chuẩn hóa" dùng AI (Claude, gọi từ phía máy chủ) đổi lời viết tự do thành các ô chuẩn; NPP xem lại rồi mới gửi. AI không tự gửi.
+- Giới hạn chống spam cho mỗi tài khoản: 5 lần chuẩn hóa đầu trong 5 phút chạy ngay; lần 6–10 phải chờ tăng dần (30 giây, 1, 2, 4, 8 phút); quá 10 lần thì khóa đến hết 5 phút. Đếm và kiểm ở máy chủ (bảng đếm trong Supabase), không tin phía trình duyệt.
+- Quản trị VIVE duyệt hoặc trả lại kèm lý do. Đã duyệt thì WEB đưa vào `data/deals.yaml` (luồng giá hiện có). Làm tay trước, AI để bước sau trong GĐ3.
+
+**Hồ sơ & Chứng từ (mục 5, GĐ2)** — theo bộ hồ sơ hướng dẫn nhãn hàng (Drive, F01 "Danh mục hồ sơ nhãn hàng"):
+| Loại | Bắt buộc | Chiều |
+|---|---|---|
+| Hợp đồng, phụ lục hợp đồng | Có | Hai chiều (VIVE gửi, NPP gửi bản ký) |
+| Giấy chứng nhận đăng ký doanh nghiệp | Có | NPP gửi |
+| Thư ủy quyền / hợp đồng phân phối (nếu không phải nhà sản xuất) | Nếu có | NPP gửi |
+| Phiếu công bố mỹ phẩm (từng sản phẩm) | Có | NPP gửi, gắn với sản phẩm |
+| Chứng từ nhập khẩu theo lô (tờ khai, C/O, vận đơn) | Hàng nhập khẩu | NPP gửi, gắn với phiếu gửi |
+| Bảng kê doanh thu (từ đối soát) | Có | Hub tự tạo |
+| Hóa đơn GTGT (hóa đơn đỏ) | Có | Hai chiều theo kỳ đối soát |
+| Thông tin tài khoản ngân hàng | Có | NPP gửi |
+| Chính sách đổi trả, bảo hành | Nếu có | NPP gửi |
+- Quản trị VIVE gửi được **bộ hồ sơ hướng dẫn** (F01–F09) cho từng NPP. Mỗi NPP có bảng kiểm "đã nộp / còn thiếu" theo danh sách trên.
+
+**Hỗ trợ (mục 7, GĐ4)**
+- NPP gửi tin nhắn trên Hub (có thể đính kèm file). Hệ thống gửi **email xác nhận đã nhận** cho NPP và email báo cho hộp thư VIVE.
+- Quản trị VIVE phân công người phụ trách → người đó trả lời trên Hub → NPP nhận email báo có trả lời. Trạng thái: mới, đã phân công, đang xử lý, đã đóng.
+
+**Ngôn ngữ**: song ngữ Việt/Anh, làm tiếng Việt trước. Từ GĐ1 để chữ giao diện trong một tệp từ điển (`vi`), GĐ4 thêm `en`.
+
+**Còn chờ BOD**: chi phí khuyến mãi chia giữa VIVE và NPP thế nào (ảnh hưởng số đối soát); cam kết thời gian phản hồi hỗ trợ (đề xuất 1 ngày làm việc); hộp thư VIVE nhận yêu cầu hỗ trợ.
