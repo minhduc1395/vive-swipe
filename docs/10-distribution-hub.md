@@ -223,4 +223,32 @@ Menu phụ (chỉ quản trị VIVE): **Quản trị** (nhà phân phối, thàn
 
 **Ngôn ngữ**: song ngữ Việt/Anh, làm tiếng Việt trước. Từ GĐ1 để chữ giao diện trong một tệp từ điển (`vi`), GĐ4 thêm `en`.
 
-**Còn chờ BOD**: chi phí khuyến mãi chia giữa VIVE và NPP thế nào (ảnh hưởng số đối soát); cam kết thời gian phản hồi hỗ trợ (đề xuất 1 ngày làm việc); hộp thư VIVE nhận yêu cầu hỗ trợ.
+**Còn chờ BOD**: cam kết thời gian phản hồi hỗ trợ (đề xuất 1 ngày làm việc); hộp thư VIVE nhận yêu cầu hỗ trợ.
+
+### 12.3 Điều khoản hợp tác theo từng NPP (BOD 18/12)
+Mỗi NPP có deal riêng theo hợp đồng (tỷ lệ hoa hồng, phí quản lý, chia chi phí khuyến mãi...). Nguyên tắc: **form chung cho mọi NPP, chỉ phần số liệu khác nhau**. Mọi phép tính (đối soát, hiệu quả, khuyến mãi) đọc số từ điều khoản, không ghi cứng.
+
+**Form "Điều khoản hợp tác"** (quản trị VIVE nhập, mỗi NPP một bộ, có hiệu lực theo thời gian):
+| Ô | Kiểu | Mặc định |
+|---|---|---|
+| Số hợp đồng / phụ lục, file hợp đồng | chữ, liên kết mục Hồ sơ | |
+| Hiệu lực từ ngày – đến ngày | ngày | |
+| Tỷ lệ hoa hồng VIVE | % trên giá chưa VAT | ghi đè được theo từng sản phẩm (`san_pham_npp.ty_le_hoa_hong`) |
+| Phí quản lý | số tiền cố định/tháng **hoặc** % doanh thu chưa VAT | 0 |
+| Chi phí khuyến mãi | cách chia: "theo tỷ lệ hợp đồng" **hoặc** tỷ lệ NPP chịu riêng (%) | theo tỷ lệ hợp đồng |
+| Phí khác (danh sách) | tên phí, cố định/%, giá trị, chu kỳ (một lần, tháng) | trống |
+| Hạn thanh toán | số ngày sau chốt sổ | |
+| Ghi chú điều khoản đặc biệt | chữ | |
+
+- Có hiệu lực theo thời gian: sửa hợp đồng thì thêm bộ điều khoản mới với ngày bắt đầu; tháng nào đối soát dùng bộ còn hiệu lực trong tháng đó. Không sửa đè bộ cũ đã dùng để chốt sổ.
+- NPP xem được điều khoản của mình (chỉ đọc). Chỉ quản trị VIVE sửa.
+- Cột `nha_phan_phoi.ty_le_hoa_hong_mac_dinh` (GĐ1) chuyển thành bộ điều khoản đầu tiên khi làm GĐ2.
+
+**Công thức đối soát tháng** (mỗi NPP):
+1. Doanh thu chưa VAT = Σ doanh thu từng sản phẩm (KiotViet, đã trừ trả hàng) ÷ (1 + thuế GTGT).
+2. Hoa hồng VIVE = Σ doanh thu chưa VAT từng sản phẩm × tỷ lệ hoa hồng (theo sản phẩm nếu có, không thì theo điều khoản).
+3. Chi phí khuyến mãi: mặc định "theo tỷ lệ hợp đồng". Hoa hồng tính trên giá bán thực tế nên phần giảm giá đã tự chia theo đúng tỷ lệ, không cộng trừ thêm. Nếu hợp đồng ghi tỷ lệ riêng: điều chỉnh = phần giảm giá × (tỷ lệ NPP chịu theo hợp đồng − (1 − tỷ lệ hoa hồng)).
+4. Phí quản lý và phí khác theo điều khoản.
+5. **Thanh toán cho NPP = doanh thu chưa VAT − hoa hồng − phí quản lý − phí khác ± điều chỉnh khuyến mãi.** Bảng kê ghi rõ từng dòng và bộ điều khoản đã dùng.
+
+**AI hỗ trợ nhân viên** (GĐ2, sau khi form tay chạy ổn): nhân viên tải file hợp đồng lên → AI đọc và điền sẵn các ô số liệu, kèm trích đoạn hợp đồng làm căn cứ cho từng ô → nhân viên kiểm tra, sửa, bấm lưu. AI không tự lưu. Dùng chung giới hạn lượt như nút "Chuẩn hóa" ở mục khuyến mãi.
