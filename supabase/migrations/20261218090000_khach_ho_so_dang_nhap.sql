@@ -1,6 +1,6 @@
 -- Đăng nhập khách đợt 1 (BOD 17/12): hồ sơ bắt buộc tên, ngày sinh, số điện thoại,
 -- đồng ý chính sách dữ liệu. 1 số điện thoại chỉ gắn 1 tài khoản.
--- CHƯA áp lên Supabase (VIVE_APPS). Chỉ áp khi BOD đồng ý.
+-- Đã áp lên Supabase (VIVE_APPS) qua MCP ngày 18/12/2026, BOD đồng ý.
 
 alter table public.khach
   add column if not exists ngay_sinh date,
