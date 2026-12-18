@@ -1,6 +1,7 @@
 {
   "chung": {
     "quayLai": "Back",
+    "dong": "Close",
     "taiKhoan": "Account",
     "dangTai": "Loading…"
   },
@@ -27,12 +28,44 @@
   },
   "thongTin": {
     "dangNhapBangEmail": "Logged in with email",
+    "chuaCoHoSo": "You have not completed your profile yet.",
+    "suaHoSo": "Edit profile",
+    "hoanThienHoSo": "Complete profile",
     "cuaBan": "Yours",
     "daThich": "Liked",
     "gioHang": "Cart",
     "donGiuHang": "Reservations",
     "dangXuat": "Log out",
     "dangDangXuat": "Logging out…"
+  },
+  "hoSo": {
+    "tieuDe": "Your profile",
+    "bieuMau": "Customer profile form",
+    "moTa": "Add your details so VIVE staff can verify your reservation at the booth.",
+    "ten": "Full name",
+    "tenGoiY": "Your name",
+    "ngaySinh": "Date of birth",
+    "sdt": "Phone number",
+    "sdtGoiY": "09xx xxx xxx",
+    "dongYTruoc": "I agree to the",
+    "chinhSach": "personal data policy",
+    "luu": "Save profile",
+    "dangLuu": "Saving…",
+    "loi": {
+      "ten": "Please enter a valid full name (up to 80 characters).",
+      "ngaySinh": "Invalid date of birth (from 1900 up to today).",
+      "sdt": "Invalid Vietnamese mobile number (10 digits).",
+      "chinhSach": "Please agree to the personal data policy.",
+      "sdtTrung": "This phone number is already linked to another account.",
+      "chuaDangNhap": "Your session has expired. Please log in again.",
+      "chung": "Could not save your profile. Please try again in a few minutes."
+    }
+  },
+  "moiDangNhap": {
+    "tieuDe": "Log in to keep your liked items",
+    "moTa": "Items liked without logging in are removed after 3 days.",
+    "dangNhap": "Log in",
+    "deSau": "Maybe later"
   },
   "loi": {
     "emailSai": "That email doesn't look right. Please check it.",

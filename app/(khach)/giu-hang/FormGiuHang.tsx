@@ -1,11 +1,16 @@
 "use client";
 import { layHomNay } from "@/lib/deals/hom-nay";
-import { lopNut } from "@/components/ui/Nut";
+import { lopNut, NutLink } from "@/components/ui/Nut";
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { laySupabase } from "@/lib/supabase/client";
+import { dangNhapEmailBat } from "@/lib/tai-khoan/co";
+import { useTaiKhoan } from "@/lib/tai-khoan/use-tai-khoan";
+import { hoSoDu, type HoSoKhachTaiKhoan } from "@/lib/tai-khoan/ho-so";
+import { actionLayHoSo } from "@/app/(khach)/tai-khoan/actions";
 import { useTamDungGiuHang } from "@/lib/giu-hang/dung-tam-dung";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import { dinhDangGia, dinhDangNgayNgan, dinhDangTien } from "@/lib/dinh-dang";
@@ -32,9 +37,13 @@ export function FormGiuHang({ gioBanDau }: Props) {
   const { sanPham, deals, daSanSang } = useDuLieu();
   // #177: booth đóng thì không hiện form tạo đơn (null = chưa biết, trước khi hydrate)
   const tamDung = useTamDungGiuHang();
+  const batBuocDangNhap = dangNhapEmailBat();
+  const { daTai, daDangNhap, email: emailTaiKhoan } = useTaiKhoan();
 
   const [mounted, setMounted] = useState(false);
   const [gio, setGio] = useState<ItemGioHang[]>(gioBanDau || []);
+  const [hoSo, setHoSo] = useState<HoSoKhachTaiKhoan | null>(null);
+  const [daTaiHoSo, setDaTaiHoSo] = useState(false);
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -51,6 +60,36 @@ export function FormGiuHang({ gioBanDau }: Props) {
   const [ngayDen, setNgayDen] = useState<"hom_nay" | "ngay_mai">("ngay_mai");
   const [dongYEmail, setDongYEmail] = useState(false);
   const [dongYChinhSach, setDongYChinhSach] = useState(false);
+
+  useEffect(() => {
+    if (!batBuocDangNhap || !daTai) return;
+    if (!daDangNhap) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setHoSo(null);
+      setDaTaiHoSo(true);
+      return;
+    }
+
+    let conGan = true;
+    void (async () => {
+      const supabase = laySupabase();
+      const { data } = (await supabase?.auth.getSession()) ?? {
+        data: { session: null },
+      };
+      const token = data.session?.access_token ?? null;
+      const kq = await actionLayHoSo(token);
+      if (!conGan) return;
+      const hs = kq.ok ? kq.hoSo : null;
+      setHoSo(hs);
+      if (hs?.ten) setTen((prev) => prev || hs.ten || "");
+      if (hs?.sdt) setSdt((prev) => prev || hs.sdt || "");
+      if (emailTaiKhoan) setEmail((prev) => prev || emailTaiKhoan);
+      setDaTaiHoSo(true);
+    })();
+    return () => {
+      conGan = false;
+    };
+  }, [batBuocDangNhap, daTai, daDangNhap, emailTaiKhoan]);
 
   const [loiValidation, setLoiValidation] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -80,7 +119,7 @@ export function FormGiuHang({ gioBanDau }: Props) {
   const hienGiaDong = (so: number) =>
     ngonNgu === "en" ? dinhDangGia(so, ngonNgu) : dinhDangTien(so);
 
-  if (!mounted) {
+  if (!mounted || (batBuocDangNhap && (!daTai || !daTaiHoSo))) {
     return (
       <div className="flex flex-col gap-4 animate-pulse">
         <div className="h-[72px] rounded-[18px] bg-kem/60" />
@@ -105,6 +144,41 @@ export function FormGiuHang({ gioBanDau }: Props) {
         <Link href="/gio" className={lopNut("phu", "vua") + " mt-5"}>
           {t("chung.quayLai")}
         </Link>
+      </div>
+    );
+  }
+
+  if (batBuocDangNhap && (!daDangNhap || !hoSoDu(hoSo))) {
+    return (
+      <div
+        data-testid="khoi-dang-nhap-giu-hang"
+        className="flex flex-col items-center justify-center py-12 px-4 text-center"
+      >
+        <div className="w-16 h-16 rounded-full bg-hong-nhat flex items-center justify-center text-den mb-4">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+        </div>
+        <h2 className="text-[20px] font-bold text-den mb-2">
+          {t("canDangNhap.tieuDe")}
+        </h2>
+        <p className="text-[14px] text-xam max-w-[300px] mb-6 leading-relaxed">
+          {t("canDangNhap.moTa")}
+        </p>
+        <NutLink href="/dang-nhap?tiep=/giu-hang" co="lon">
+          {t("canDangNhap.nut")}
+        </NutLink>
       </div>
     );
   }
@@ -171,6 +245,10 @@ export function FormGiuHang({ gioBanDau }: Props) {
 
     startTransition(async () => {
       try {
+        const supabase = laySupabase();
+        const { data } = (await supabase?.auth.getSession()) ?? {
+          data: { session: null },
+        };
         const res = await actionTaoGiuHang({
           ten: ten.trim(),
           sdt: sdtClean,
@@ -179,6 +257,7 @@ export function FormGiuHang({ gioBanDau }: Props) {
           dongYEmail,
           dongYChinhSach,
           gio,
+          accessToken: data.session?.access_token,
         });
 
         if (!res.ok || !res.ma) {

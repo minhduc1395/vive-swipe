@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Nut } from "@/components/ui/Nut";
+import { laySupabase } from "@/lib/supabase/client";
 import { guiMa, xacNhanMa, type NhanhDangNhap } from "@/lib/tai-khoan/dang-nhap";
+import { chuanHoaDuongDanTiep, hoSoDu } from "@/lib/tai-khoan/ho-so";
 import { useTaiKhoan } from "@/lib/tai-khoan/use-tai-khoan";
+import { actionLayHoSo } from "@/app/(khach)/tai-khoan/actions";
 import {
   giayConLaiGuiLai,
   laEmailHopLe,
@@ -17,7 +20,11 @@ import { LOI, type MaLoi } from "@/lib/tai-khoan/loi";
 const LOP_O_NHAP =
   "w-full h-12 px-4 rounded-2xl border border-vien bg-trang text-[16px] text-den placeholder:text-xam focus:outline-2 focus:outline-den";
 
-export function FormDangNhap() {
+interface FormDangNhapProps {
+  tiep?: string;
+}
+
+export function FormDangNhap({ tiep }: FormDangNhapProps = {}) {
   const router = useRouter();
   const t = useTranslations("tai-khoan");
   const { daTai, daDangNhap } = useTaiKhoan();
@@ -39,10 +46,36 @@ export function FormDangNhap() {
   }, []);
   const daXong = useRef(false);
 
-  // Đã đăng nhập sẵn thì sang trang tài khoản.
+  const dieuHuongSauDangNhap = useCallback(async () => {
+    const dich = chuanHoaDuongDanTiep(tiep, "/tai-khoan");
+    try {
+      const supabase = laySupabase();
+      const { data } = (await supabase?.auth.getSession()) ?? {
+        data: { session: null },
+      };
+      const token = data.session?.access_token ?? null;
+      const kq = await actionLayHoSo(token);
+      if (kq.ok && hoSoDu(kq.hoSo)) {
+        router.replace(dich);
+        return;
+      }
+    } catch {
+      // Nếu chưa đọc được hồ sơ thì chuyển sang trang hồ sơ để kiểm/nhập.
+    }
+    const thamSoTiep =
+      tiep && tiep.startsWith("/") && !tiep.startsWith("//")
+        ? `?tiep=${encodeURIComponent(tiep)}`
+        : "";
+    router.replace(`/tai-khoan/ho-so${thamSoTiep}`);
+  }, [router, tiep]);
+
+  // Đã đăng nhập sẵn thì kiểm tra hồ sơ và chuyển hướng.
   useEffect(() => {
-    if (daTai && daDangNhap) router.replace("/tai-khoan");
-  }, [daTai, daDangNhap, router]);
+    if (daTai && daDangNhap && !daXong.current) {
+      daXong.current = true;
+      void dieuHuongSauDangNhap();
+    }
+  }, [daTai, daDangNhap, dieuHuongSauDangNhap]);
 
   const conLai = giayConLaiGuiLai(guiLuc, bayGio);
   useEffect(() => {
@@ -94,7 +127,7 @@ export function FormDangNhap() {
       return;
     }
     daXong.current = true;
-    router.replace("/tai-khoan");
+    await dieuHuongSauDangNhap();
   }
 
   function onSubmit(e: FormEvent) {

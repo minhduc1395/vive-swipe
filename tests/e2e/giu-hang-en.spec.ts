@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, dangNhapHoSoGiuHang } from "./fixtures";
 import { KHOA_GIO_HANG } from "@/lib/kho-luu-tru";
 
 // Chữ cái có dấu tiếng Việt (không tính × • …). Tên sản phẩm/địa chỉ riêng có thể còn dấu: xem NGOAI_LE.
@@ -15,9 +15,12 @@ async function dongVietTrongMain(page: import("@playwright/test").Page): Promise
 }
 
 test.describe("W044 · giu-hang song ngữ", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     test.setTimeout(60000);
     await datDaKhaoSat(page);
+    // W091: /giu-hang cần đăng nhập + đủ hồ sơ khi bật cờ. Số riêng cho từng project và từng test.
+    const sdt = `0906${testInfo.project.name === "iphone-13" ? 1 : 2}${String(testInfo.line).padStart(5, "0")}`;
+    await dangNhapHoSoGiuHang(page, testInfo, sdt);
   });
 
   test("EN: form giữ hàng, lỗi, trang mã không còn chữ Việt", async ({ page }) => {

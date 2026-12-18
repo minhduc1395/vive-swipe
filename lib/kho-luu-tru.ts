@@ -3,9 +3,11 @@
 import type { HoSoKhach } from "@/lib/goi-y/ho-so";
 
 export const KHOA_DA_THICH = "vive_da_thich";
+export const KHOA_DA_THICH_LUC = "vive_da_thich_luc";
 export const KHOA_GIO_HANG = "vive_gio_hang";
 export const KHOA_DA_BO_QUA = "vive_da_bo_qua";
 export const KHOA_HO_SO = "vive_ho_so";
+export const HAN_THICH_CHUA_DANG_NHAP_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface ItemGioHang {
   loai?: "san_pham" | "combo";
@@ -42,19 +44,76 @@ function ghiJson<T>(khoa: string, duLieu: T): void {
 }
 
 // --- ĐÃ THÍCH ---
-export function layDanhSachDaThich(): string[] {
-  return docJson<string[]>(KHOA_DA_THICH, []);
+export function layDanhSachDaThich(tuyChon?: {
+  daDangNhap?: boolean;
+  bayGio?: number;
+}): string[] {
+  const hienTai = docJson<string[]>(KHOA_DA_THICH, []);
+  if (tuyChon?.daDangNhap || hienTai.length === 0) {
+    return hienTai;
+  }
+
+  const bayGio = tuyChon?.bayGio ?? Date.now();
+  const mocMap = docJson<Record<string, number>>(KHOA_DA_THICH_LUC, {});
+  let coThayDoi = false;
+  const conLai: string[] = [];
+
+  for (const id of hienTai) {
+    const luc = mocMap[id];
+    if (
+      typeof luc === "number" &&
+      Number.isFinite(luc) &&
+      bayGio - luc > HAN_THICH_CHUA_DANG_NHAP_MS
+    ) {
+      delete mocMap[id];
+      coThayDoi = true;
+    } else {
+      conLai.push(id);
+    }
+  }
+
+  if (coThayDoi) {
+    try {
+      window.localStorage.setItem(KHOA_DA_THICH_LUC, JSON.stringify(mocMap));
+    } catch {
+      // bỏ qua lỗi storage
+    }
+    ghiJson(KHOA_DA_THICH, conLai);
+  }
+
+  return conLai;
 }
 
-export function themDaThich(id: string): void {
-  const hienTai = layDanhSachDaThich();
+export function themDaThich(id: string, bayGio: number = Date.now()): void {
+  const hienTai = docJson<string[]>(KHOA_DA_THICH, []);
+  const mocMap = docJson<Record<string, number>>(KHOA_DA_THICH_LUC, {});
+  mocMap[id] = bayGio;
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(KHOA_DA_THICH_LUC, JSON.stringify(mocMap));
+    }
+  } catch {
+    // bỏ qua lỗi storage
+  }
+
   if (!hienTai.includes(id)) {
     ghiJson(KHOA_DA_THICH, [id, ...hienTai]);
   }
 }
 
 export function xoaDaThich(id: string): void {
-  const hienTai = layDanhSachDaThich();
+  const hienTai = docJson<string[]>(KHOA_DA_THICH, []);
+  const mocMap = docJson<Record<string, number>>(KHOA_DA_THICH_LUC, {});
+  if (id in mocMap) {
+    delete mocMap[id];
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(KHOA_DA_THICH_LUC, JSON.stringify(mocMap));
+      }
+    } catch {
+      // bỏ qua lỗi storage
+    }
+  }
   ghiJson(
     KHOA_DA_THICH,
     hienTai.filter((item) => item !== id)

@@ -31,6 +31,10 @@ import {
   xoaDaThich,
   themVaoGio,
 } from "@/lib/kho-luu-tru";
+import {
+  MoiDangNhapKhiThich,
+  useMoiDangNhapKhiThich,
+} from "@/components/tai-khoan/MoiDangNhapKhiThich";
 
 const DANH_SACH_LOAI = [
   "sua-rua-mat",
@@ -92,13 +96,21 @@ function DanhMucNoiDung() {
   const [timKiemInput, setTimKiemInput] = useState<string>(timUrl);
   const [gioiHanHienThi, setGioiHanHienThi] = useState<number>(BUOC_TAI);
   const [daThich, setDaThich] = useState<string[]>([]);
+  const {
+    dangMo: dangMoMoiDangNhap,
+    daTaiTaiKhoan,
+    daDangNhap,
+    kichHoatKhiThich,
+    dongLai: dongMoiDangNhap,
+  } = useMoiDangNhapKhiThich();
 
   // Sync state từ storage
   useEffect(() => {
+    if (!daTaiTaiKhoan) return;
     /* eslint-disable react-hooks/set-state-in-effect */
-    setDaThich(layDanhSachDaThich());
+    setDaThich(layDanhSachDaThich({ daDangNhap }));
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [daTaiTaiKhoan, daDangNhap]);
 
   // Sync ô tìm kiếm khi URL thay đổi (không ghi đè khi người dùng đang gõ)
   useEffect(() => {
@@ -339,6 +351,7 @@ function DanhMucNoiDung() {
     } else {
       themDaThich(id);
       setDaThich((prev) => [id, ...prev]);
+      kichHoatKhiThich();
     }
   };
 
@@ -684,11 +697,18 @@ function DanhMucNoiDung() {
             } else {
               themDaThich(sanPhamChiTiet.id);
               setDaThich((prev) => [sanPhamChiTiet.id, ...prev]);
+              kichHoatKhiThich();
             }
           }
         }}
         onThemGio={() => { if (sanPhamChiTiet) xuLyThemVaoGio(sanPhamChiTiet); }}
         daThich={sanPhamChiTiet !== null && daThich.includes(sanPhamChiTiet.id)}
+      />
+
+      <MoiDangNhapKhiThich
+        dangMo={dangMoMoiDangNhap}
+        onDong={dongMoiDangNhap}
+        tiep="/danh-muc"
       />
     </div>
   );

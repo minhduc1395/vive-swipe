@@ -182,6 +182,16 @@ test.describe("#66 · Đồng bộ đã thích và giỏ hàng lên tài khoản
     await b.getByRole("button", { name: "Gửi mã" }).click();
     await b.getByLabel("Mã 6 số").fill(MA_DUNG);
     await b.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+    // W091: tài khoản chưa đủ hồ sơ thì đăng nhập xong phải điền hồ sơ trước.
+    // Kho tạm dùng chung giữa các project: tài khoản mock có thể đã có hồ sơ từ lần chạy trước.
+    await expect(b).toHaveURL(/\/tai-khoan(\/ho-so|$)/);
+    if (/\/tai-khoan\/ho-so/.test(b.url())) {
+      await b.locator('input[name="ten"]').fill("Linh Tran");
+      await b.locator('input[name="ngaySinh"]').fill("1995-03-10");
+      await b.locator('input[name="sdt"]').fill(`09${String(Date.now()).slice(-8)}`);
+      await b.locator('input[name="dongYChinhSach"]').check();
+      await b.getByRole("button", { name: "Lưu hồ sơ" }).click();
+    }
     await expect(b).toHaveURL(/\/tai-khoan$/);
 
     await expect.poll(async () => (await docLocal(b)).thich.sort()).toEqual([X, Y].sort());

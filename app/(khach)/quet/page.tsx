@@ -44,6 +44,10 @@ import { ghiLuotQuet } from "@/lib/supabase/luot-quet";
 import { danhDauCanDongBoHoSo } from "@/lib/supabase/auth";
 import { useDuLieu } from "@/lib/du-lieu-context";
 import {
+  MoiDangNhapKhiThich,
+  useMoiDangNhapKhiThich,
+} from "@/components/tai-khoan/MoiDangNhapKhiThich";
+import {
   layDanhSachDaThich,
   themDaThich,
   xoaDaThich,
@@ -124,6 +128,13 @@ export default function TrangQuet() {
   const [moiQuanTamLabels, setMoiQuanTamLabels] = useState<string[]>([]);
   const deckKhoiTaoRef = useRef(false);
   const khuDeckRef = useRef<HTMLElement | null>(null);
+  const {
+    dangMo: dangMoMoiDangNhap,
+    daTaiTaiKhoan,
+    daDangNhap,
+    kichHoatKhiThich,
+    dongLai: dongMoiDangNhap,
+  } = useMoiDangNhapKhiThich();
 
   const sanPhamMap = useMemo(
     () => new Map<string, SanPham>(danhSachSanPham.map((sp) => [sp.id, sp])),
@@ -185,11 +196,11 @@ export default function TrangQuet() {
 
   // Khởi tạo deck và dữ liệu lưu trữ
   useEffect(() => {
-    if (!daSanSang || !daKiemTraKhaoSat) return;
+    if (!daSanSang || !daKiemTraKhaoSat || !daTaiTaiKhoan) return;
     if (deckKhoiTaoRef.current) return;
     deckKhoiTaoRef.current = true;
 
-    const listThich = layDanhSachDaThich();
+    const listThich = layDanhSachDaThich({ daDangNhap });
     const listGio = layGioHang();
     const listBoQua = layDanhSachDaBoQua();
     const tongSoLuongGio = listGio.reduce((t, m) => t + m.soLuong, 0);
@@ -242,7 +253,7 @@ export default function TrangQuet() {
       daBoQua: listBoQua,
     });
     setDeck(dsThe);
-  }, [daSanSang, daKiemTraKhaoSat, danhSachSanPham]);
+  }, [daSanSang, daKiemTraKhaoSat, danhSachSanPham, daTaiTaiKhoan, daDangNhap]);
 
   // Preload ảnh của 3 thẻ kế tiếp. Với thẻ đầu tiên, đợi ảnh thẻ trên cùng tải xong (hoặc 3 giây)
   // để các ảnh này không tranh băng thông 4G với ảnh LCP (#128).
@@ -304,6 +315,7 @@ export default function TrangQuet() {
     const hoanTat = () => {
       themDaThich(sp.id);
       setDaThich((prev) => (prev.includes(sp.id) ? prev : [sp.id, ...prev]));
+      kichHoatKhiThich();
 
       ghiLuotQuet({
         san_pham_id: sp.id,
@@ -368,6 +380,7 @@ export default function TrangQuet() {
     lichSu.length,
     daThich.length,
     indexHienTai,
+    kichHoatKhiThich,
   ]);
 
   // Xử lý Bỏ qua
@@ -1128,6 +1141,12 @@ export default function TrangQuet() {
           daThich={
             sanPhamChiTiet !== null && daThich.includes(sanPhamChiTiet.id)
           }
+        />
+
+        <MoiDangNhapKhiThich
+          dangMo={dangMoMoiDangNhap}
+          onDong={dongMoiDangNhap}
+          tiep="/quet"
         />
       </div>
   );

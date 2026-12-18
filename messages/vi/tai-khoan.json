@@ -1,6 +1,7 @@
 {
   "chung": {
     "quayLai": "Quay lại",
+    "dong": "Đóng",
     "taiKhoan": "Tài khoản",
     "dangTai": "Đang tải…"
   },
@@ -27,12 +28,44 @@
   },
   "thongTin": {
     "dangNhapBangEmail": "Đăng nhập bằng email",
+    "chuaCoHoSo": "Bạn chưa điền thông tin hồ sơ.",
+    "suaHoSo": "Sửa hồ sơ",
+    "hoanThienHoSo": "Hoàn thiện hồ sơ",
     "cuaBan": "Của bạn",
     "daThich": "Đã thích",
     "gioHang": "Giỏ hàng",
     "donGiuHang": "Đơn giữ hàng",
     "dangXuat": "Đăng xuất",
     "dangDangXuat": "Đang đăng xuất…"
+  },
+  "hoSo": {
+    "tieuDe": "Hồ sơ của bạn",
+    "bieuMau": "Biểu mẫu hồ sơ khách hàng",
+    "moTa": "Điền thông tin để nhân viên VIVE đối chiếu khi bạn giữ hàng tại booth.",
+    "ten": "Họ và tên",
+    "tenGoiY": "Tên của bạn",
+    "ngaySinh": "Ngày sinh",
+    "sdt": "Số điện thoại",
+    "sdtGoiY": "09xx xxx xxx",
+    "dongYTruoc": "Tôi đồng ý với",
+    "chinhSach": "chính sách dữ liệu cá nhân",
+    "luu": "Lưu hồ sơ",
+    "dangLuu": "Đang lưu…",
+    "loi": {
+      "ten": "Vui lòng nhập họ và tên hợp lệ (tối đa 80 ký tự).",
+      "ngaySinh": "Ngày sinh chưa hợp lệ (không sau hôm nay, từ năm 1900).",
+      "sdt": "Số điện thoại chưa đúng định dạng di động Việt Nam (10 chữ số).",
+      "chinhSach": "Vui lòng đồng ý với chính sách dữ liệu cá nhân.",
+      "sdtTrung": "Số điện thoại này đã gắn với tài khoản khác.",
+      "chuaDangNhap": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+      "chung": "Chưa lưu được hồ sơ. Vui lòng thử lại sau ít phút."
+    }
+  },
+  "moiDangNhap": {
+    "tieuDe": "Đăng nhập để lưu món đã thích lâu dài",
+    "moTa": "Món đã thích khi chưa đăng nhập sẽ tự xoá sau 3 ngày.",
+    "dangNhap": "Đăng nhập",
+    "deSau": "Để sau"
   },
   "loi": {
     "emailSai": "Email chưa đúng. Kiểm tra lại giúp VIVE nhé.",

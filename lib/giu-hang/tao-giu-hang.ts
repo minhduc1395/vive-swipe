@@ -21,6 +21,8 @@ import {
   LoiKhoGiuHang,
 } from "./kho-giu-hang";
 import { dangTamDungGiuHang } from "./tam-dung";
+import { dangNhapEmailBat } from "@/lib/tai-khoan/co";
+import { kiemTraKhachDuHoSoServer } from "@/lib/tai-khoan/kho-ho-so";
 import type {
   DonGiuHangChiTiet,
   DongGiuHangXacNhan,
@@ -419,5 +421,17 @@ export async function xuLyTaoGiuHangCongKhai(
       maLoi: "he_thong",
     };
   }
-  return xuLyTaoGiuHang(input as ThongTinDatGiuHangInput);
+  const rawInput = input as ThongTinDatGiuHangInput;
+  if (dangNhapEmailBat()) {
+    const xacThuc = await kiemTraKhachDuHoSoServer(rawInput.accessToken);
+    if (!xacThuc.ok) {
+      return {
+        ok: false,
+        loi: "Vui lòng đăng nhập và hoàn thiện hồ sơ trước khi giữ hàng.",
+        maLoi: "can_dang_nhap",
+      };
+    }
+    return xuLyTaoGiuHang({ ...rawInput, khachId: xacThuc.khachId });
+  }
+  return xuLyTaoGiuHang(rawInput);
 }

@@ -85,6 +85,16 @@ test.describe("W044 · tai-khoan song ngữ", () => {
 
     await oMa.fill(MA_DUNG);
     await page.getByRole("button", { name: "Log in", exact: true }).click();
+    // W091: chưa đủ hồ sơ thì sang /tai-khoan/ho-so (cũng không còn chữ Việt), điền xong về /tai-khoan.
+    await expect(page).toHaveURL(/\/tai-khoan(\/ho-so|$)/);
+    if (/\/tai-khoan\/ho-so/.test(page.url())) {
+      expect(await dongVietTrongMain(page)).toEqual([]);
+      await page.locator('input[name="ten"]').fill("Anna Lee");
+      await page.locator('input[name="ngaySinh"]').fill("1996-07-01");
+      await page.locator('input[name="sdt"]').fill(testInfo.project.name === "iphone-13" ? "0907100044" : "0907200044");
+      await page.locator('input[name="dongYChinhSach"]').check();
+      await page.getByRole("button", { name: "Save profile" }).click();
+    }
     await expect(page).toHaveURL(/\/tai-khoan$/);
     await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
     await expect(page.getByText("Logged in with email")).toBeVisible();

@@ -5,8 +5,14 @@ import { NutQuayLai } from "@/components/NutQuayLai";
 import { FormDangNhap } from "@/components/tai-khoan/FormDangNhap";
 import { dangNhapEmailBat } from "@/lib/tai-khoan/co";
 
-export default async function TrangDangNhap() {
+interface Props {
+  searchParams?: Promise<{ tiep?: string }>;
+}
+
+export default async function TrangDangNhap({ searchParams }: Props) {
   const t = await getTranslations("tai-khoan");
+  const params = searchParams ? await searchParams : {};
+  const tiep = params?.tiep;
   // #65: bật cờ NEXT_PUBLIC_DANG_NHAP_EMAIL=1 mới hiện form email + mã; tắt cờ giữ trang chờ.
   if (dangNhapEmailBat()) {
     return (
@@ -16,7 +22,7 @@ export default async function TrangDangNhap() {
         </div>
         <div className="flex-1 flex flex-col items-center p-6 pt-4 text-center max-w-[440px] w-full mx-auto min-h-[60vh]">
           <h1 className="tieu-de-trang mb-4">{t("dangNhap.tieuDe")}</h1>
-          <FormDangNhap />
+          <FormDangNhap tiep={tiep} />
         </div>
       </div>
     );
