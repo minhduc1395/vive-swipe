@@ -25,6 +25,14 @@ Khách đăng nhập để giữ lịch sử quẹt, đã thích, giỏ hàng v�
 - Không lưu email, số điện thoại ra log. Không hiện email đầy đủ trên thanh trên (chỉ "Tài khoản"); trang tài khoản chỉ hiện email đã che (`cheEmail`).
 - Bảng mới và RLS chỉ WEB viết (`supabase/migrations/`, shared).
 
+## Đợt 1 BOD 17/12: hồ sơ bắt buộc, giữ hàng phải đăng nhập (W091)
+- Quẹt không cần đăng nhập. Giữ hàng bắt buộc đăng nhập + hồ sơ đủ (tên, ngày sinh, số điện thoại, đồng ý chính sách). Không hỏi giới tính.
+- Chưa đăng nhập ấn thích: lần đầu mời đăng nhập (đóng được, không hiện lại). Món thích lưu tạm trên máy, tự xoá sau 3 ngày nếu chưa đăng nhập. Đăng nhập thì gộp vào tài khoản (#66).
+- 1 số điện thoại chỉ 1 tài khoản: unique index `khach_sdt_duy_nhat`; số lưu dạng `0xxxxxxxxx` (check `khach_sdt_dinh_dang`).
+- DB: migration `20261218090000_khach_ho_so_dang_nhap.sql` thêm `khach.ngay_sinh`, `khach.dong_y_chinh_sach_luc`, hàm `public.ho_so_khach_du(p_id)` (chính mình hoặc service_role; user ẩn danh luôn false). Chạy thử trên Postgres 16 tạm 18/12: đủ/thiếu hồ sơ, ẩn danh, trùng số, số sai dạng, ngày sinh tương lai đều đúng. Đã áp VIVE_APPS 18/12 (BOD đồng ý).
+- Đợt 2: đăng nhập Google (chờ BOD tạo OAuth client, bật "Allow manual linking" để giữ uid khách ẩn danh qua `linkIdentity`). Đợt 3: xác minh số + đăng nhập bằng số điện thoại qua SMS (BOD: để sau, chưa chọn bên gửi SMS).
+- Lưu ý: `khach.id` → `auth.users` là on delete cascade, kéo theo `luot_quet`, `su_kien`, `yeu_thich`, `gio_hang_luu`, `email_gui`. Xoá user ẩn danh là mất dữ liệu quẹt của họ (18/12 xoá 509 user ẩn danh theo lệnh BOD, BOD không khôi phục).
+
 ## Lịch sử ngắn
 - 2026-11-21 WEB tạo module, job A (đăng nhập email OTP), job B (đồng bộ đã thích + giỏ) chờ migration.
 - 2026-11-21 WEB: bảng `yeu_thich`, `gio_hang_luu` + RLS chủ sở hữu (`supabase/migrations/20261121120000_yeu_thich_gio_hang_luu.sql`, đã chạy trên Supabase) cho job #66.
