@@ -23,6 +23,10 @@ test.describe("Deck quẹt sản phẩm (W011)", () => {
 
     // 1. Quẹt phải 3 lần (Thích)
     await nutThich.click();
+    // W091: lần thích đầu khi chưa đăng nhập hiện lời mời (đè nút quẹt, BOD 18/12 chấp nhận); khách bấm "Để sau".
+    const deSau = page.getByRole("button", { name: "Để sau" });
+    await deSau.click();
+    await expect(deSau).toBeHidden();
     await nutThich.click();
     await nutThich.click();
 

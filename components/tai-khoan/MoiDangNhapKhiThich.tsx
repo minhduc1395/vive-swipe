@@ -63,7 +63,7 @@ export function MoiDangNhapKhiThich({
       data-testid="moi-dang-nhap-khi-thich"
       className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom,0px)+12px)] md:bottom-6 z-40 px-4 flex justify-center pointer-events-none"
     >
-      <div className="pointer-events-auto w-full max-w-[420px] rounded-[24px] bg-trang border border-vien shadow-lg p-4 flex flex-col gap-3">
+      <div className="pointer-events-auto w-full max-w-[420px] rounded-[24px] bg-oliu-nhat border-2 border-oliu shadow-xl p-4 flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1 text-left">
             <p className="m-0 text-[15px] font-semibold text-den">
@@ -77,7 +77,7 @@ export function MoiDangNhapKhiThich({
             type="button"
             onClick={onDong}
             aria-label={t("chung.dong")}
-            className="w-11 h-11 -mr-2 -mt-2 shrink-0 rounded-full flex items-center justify-center text-xam hover:text-den hover:bg-hong-nhat cursor-pointer"
+            className="w-11 h-11 -mr-2 -mt-2 shrink-0 rounded-full flex items-center justify-center text-xam hover:text-den hover:bg-trang cursor-pointer"
           >
             <svg
               width="18"
