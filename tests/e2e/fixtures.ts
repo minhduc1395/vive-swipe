@@ -208,42 +208,7 @@ const CO_BAT_DANG_NHAP = (process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1") === "1
 export async function dangNhapHoSoGiuHang(page: Page, testInfo: TestInfo, sdt: string) {
   if (!CO_BAT_DANG_NHAP) return;
   const uid = `gh-${testInfo.project.name}-${sdt}`;
-  const token = `mock-user:${uid}`;
-
-  await page.route(
-    (url) => url.pathname.includes("/auth/v1/"),
-    async (route) => {
-      const req = route.request();
-      const path = new URL(req.url()).pathname;
-      const method = req.method();
-      const json = (status: number, body: unknown) =>
-        route.fulfill({
-          status,
-          contentType: "application/json",
-          body: JSON.stringify(body),
-        });
-
-      if (path.endsWith("/user") && method === "PUT") {
-        return json(200, { ...MOCK_SESSION.user, new_email: "gh@vive.vn" });
-      }
-      if (path.endsWith("/otp") && method === "POST") return json(200, {});
-      if (path.endsWith("/verify") && method === "POST") {
-        return json(200, {
-          ...MOCK_SESSION,
-          access_token: token,
-          user: {
-            ...MOCK_SESSION.user,
-            id: uid,
-            email: "gh@vive.vn",
-            is_anonymous: false,
-            app_metadata: { provider: "email", providers: ["email"] },
-          },
-        });
-      }
-      if (path.endsWith("/logout")) return route.fulfill({ status: 204, body: "" });
-      return route.fallback();
-    }
-  );
+  await giaLapAuthEmail(page, uid, "gh@vive.vn");
 
   await page.goto("/dang-nhap");
   await page.getByRole("textbox", { name: "Email" }).fill("gh@vive.vn");
@@ -259,4 +224,43 @@ export async function dangNhapHoSoGiuHang(page: Page, testInfo: TestInfo, sdt: s
     await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
     await page.waitForURL(/\/tai-khoan$/);
   }
+}
+
+/** Giả lập Supabase Auth email + mã 6 số (mã nào cũng đúng) cho người dùng `uid`. */
+export async function giaLapAuthEmail(page: Page, uid: string, email: string) {
+  const token = `mock-user:${uid}`;
+  await page.route(
+    (url) => url.pathname.includes("/auth/v1/"),
+    async (route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      const method = req.method();
+      const json = (status: number, body: unknown) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(body),
+        });
+
+      if (path.endsWith("/user") && method === "PUT") {
+        return json(200, { ...MOCK_SESSION.user, new_email: email });
+      }
+      if (path.endsWith("/otp") && method === "POST") return json(200, {});
+      if (path.endsWith("/verify") && method === "POST") {
+        return json(200, {
+          ...MOCK_SESSION,
+          access_token: token,
+          user: {
+            ...MOCK_SESSION.user,
+            id: uid,
+            email,
+            is_anonymous: false,
+            app_metadata: { provider: "email", providers: ["email"] },
+          },
+        });
+      }
+      if (path.endsWith("/logout")) return route.fulfill({ status: 204, body: "" });
+      return route.fallback();
+    }
+  );
 }
