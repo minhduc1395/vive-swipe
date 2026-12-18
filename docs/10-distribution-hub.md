@@ -117,7 +117,7 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 | Cloudflare: R2 bucket `vive-hub-files` (vùng ENAM); Worker `vive-hub`; custom domain `hub.viveshop.com.vn`; secret `SUPABASE_SERVICE_ROLE_KEY` | WEB | **Xong** 18/12; https://hub.viveshop.com.vn chạy (đăng nhập 200, `/` → `/dang-nhap`, noindex) |
 | Deploy tự động khi merge main (GitHub Actions cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; hoặc Cloudflare Workers Builds nối repo) | Chủ dự án | Chờ. Hiện deploy tay bằng `npm run deploy:nhung` (nhúng file tĩnh vào Worker, vì phiên Claude cloud bị chặn bước upload Workers Assets) |
 | Migration `20261218170000_npp_hub_rpc` (RPC `npp.quyen_cua_toi`, `npp.ds_thanh_vien`, `npp.moi_thanh_vien`) | WEB | **Đã áp** 18/12, test đạt |
-| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | PR #1 đã merge và deploy; PR #2 (tắt tối ưu ảnh, script deploy dự phòng) |
+| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | **Done** 18/12: PR #1–#3 đã merge và deploy; chủ dự án đăng nhập thật thành công |
 | Quyền quản trị Hub cho chủ dự án | WEB | Có sẵn: tài khoản là `quan_tri` ở `public.nhan_vien` nên `private.npp_la_vive_quan_tri()` trả true |
 
 **Ghi chú bảo mật:** khách web đăng nhập ẩn danh cũng mang vai trò `authenticated`, nhưng không có dòng `npp.thanh_vien` nên không thấy gì trong `npp`; view `npp.san_pham` chỉ lộ đúng các cột đã công khai ở `public.san_pham`. Không bao giờ đưa giá sỉ vào view này.
