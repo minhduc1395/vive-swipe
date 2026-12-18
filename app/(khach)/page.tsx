@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     openGraph: {
       type: "website",
-      siteName: "VIVE | K | Beauty Experience",
+      siteName: "VIVE | K-Beauty Experience",
       url: "/",
       title: t("tieuDe"),
       description: t("moTaMangXaHoi"),

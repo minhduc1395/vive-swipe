@@ -199,7 +199,7 @@ test.describe("W049 · Chân trang gọn 4 cụm (bản 2)", () => {
     );
 
     // Câu giới thiệu dưới logo: chủ shop dặn dùng chung một câu cho cả tiếng Việt và tiếng Anh (13/12).
-    await expect(footer.locator(".ct-cau")).toHaveText("K | Beauty Experience");
+    await expect(footer.locator(".ct-cau")).toHaveText("K-Beauty Experience");
 
     await expect(footer).toContainText("Phường Sài Gòn");
     if (DOANH_NGHIEP.so_dien_thoai === null) {

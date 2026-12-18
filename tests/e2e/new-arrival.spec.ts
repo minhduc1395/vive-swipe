@@ -45,7 +45,7 @@ test.describe("W027 · Landing chiến dịch /new-arrival", () => {
     await expect(page.getByRole("link", { name: "Tìm hiểu Personal Color" })).toBeVisible();
 
     await expect(page.getByText("LL2").first()).toBeVisible();
-    await expect(page.getByText("VIVE | K | Beauty Experience").first()).toBeVisible();
+    await expect(page.getByText("VIVE | K-Beauty Experience").first()).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Chỉ đường" }).first()
     ).toBeVisible();

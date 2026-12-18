@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const hero = chienDich?.khoi.find((k) => k.loai === "hero");
   const title = chienDich
     ? `${truongTheoNgonNgu(chienDich, "ten", ngonNgu)} · VIVE New Arrival`
-    : "VIVE New Arrival · K | Beauty Experience";
+    : "VIVE New Arrival · K-Beauty Experience";
   const description = (hero && truongTheoNgonNgu(hero, "mo_ta", ngonNgu)) || t("moTaTrang");
 
   return {

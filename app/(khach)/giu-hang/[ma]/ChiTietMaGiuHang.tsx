@@ -247,7 +247,7 @@ END:VCALENDAR`;
           </svg>
           <span>
             <strong className="text-den font-semibold">
-              VIVE | K | Beauty Experience
+              VIVE | K-Beauty Experience
             </strong>
             , {t("ma.diaChi")}
           </span>
