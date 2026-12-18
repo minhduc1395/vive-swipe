@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 import { SAN_PHAM } from "@/lib/data";
 
@@ -58,7 +58,7 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
   }) => {
     await datKhoang(context, baseURL, "dem");
     await dangNhap(page, "admin@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
     // #207: bỏ chip Quầy / Kho / Kiểm kê cũ
     await expect(page.getByRole("button", { name: "Kiểm kê", exact: true })).toHaveCount(0);
@@ -137,7 +137,7 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     await datKhoang(context, baseURL, "ra-ke");
     await dangNhap(page, "admin@vive.vn");
 
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Lấy ra kệ" }).click();
     await expect(page.getByRole("heading", { name: "Tồn hàng" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lấy ra kệ" })).toHaveAttribute("aria-pressed", "true");
@@ -219,7 +219,7 @@ test.describe("Ca làm việc · nhập hàng trong Tồn hàng", () => {
     );
     await datKhoang(context, baseURL, "ruem");
     await dangNhap(page, "admin@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy", exact: true }).click();
     const dem = page.locator('[data-dem-ton="quay"]');
     await dem.getByRole("button", { name: "+ Thêm sản phẩm" }).click();

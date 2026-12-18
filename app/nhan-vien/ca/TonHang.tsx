@@ -165,7 +165,7 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
       </section>
 
       {duocSua && (
-        <div role="group" aria-label="Việc tồn hàng" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Việc tồn hàng" className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
           {VIEC.map((v) => {
             const khoa = VIEC_TAM_KHOA.includes(v.viec);
             return (
@@ -177,7 +177,7 @@ export function TonHang({ toi, idThu, viecDau }: Props) {
                 title={khoa ? "Tạm khoá, sẽ mở sau" : undefined}
                 data-tam-khoa={khoa || undefined}
                 onClick={() => setViec((c) => (c === v.viec ? null : v.viec))}
-                className={`min-h-[48px] px-5 rounded-full text-[15px] font-semibold border inline-flex items-center gap-2 ${
+                className={`min-h-[48px] px-3 md:px-5 rounded-full text-[15px] font-semibold border inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   khoa
                     ? "bg-trang border-vien text-xam cursor-not-allowed"
                     : viec === v.viec

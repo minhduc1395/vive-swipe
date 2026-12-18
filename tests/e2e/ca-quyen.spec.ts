@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -85,7 +85,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     await hoanTatMoCa(page);
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Kho VIVE");
 
     // Nhân viên thật: không thấy gì của tài khoản thử, vẫn tự mở được
@@ -98,7 +98,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await expect(page.getByText("Chưa có lịch trực")).toHaveCount(0);
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(the(page, "Mở ca")).toHaveAttribute("data-trang-thai", "dang_lam");
 
     // Quản trị: thấy cả 2 phiếu, phiếu thử có chip THỬ và không tính vào thẻ
@@ -127,7 +127,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await expect(page.getByRole("status")).toContainText("Đã tiếp nhận phiếu");
     await expect(hop).toHaveCount(0);
     await hoanTatMoCa(page);
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(the(page, "Mở ca")).toHaveAttribute("data-trang-thai", "xong");
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Kho VIVE (thử)");
   });
@@ -141,7 +141,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await page.getByRole("button", { name: "Xác nhận huỷ" }).click();
     await expect(page.getByRole("status")).toContainText("Đã huỷ phiếu nháp");
     await expect(page.locator("[data-phieu-huy]")).toContainText("Lý do: Bấm nhầm");
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     const moCa = the(page, "Mở ca");
     await expect(moCa).toHaveAttribute("data-trang-thai", "chua_lam");
     await expect(moCa.getByRole("list", { name: "Phiếu đã huỷ" })).toContainText("Đã huỷ");
@@ -150,7 +150,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     await expect(page.locator("[data-tiep-nhan]")).toHaveCount(0);
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(the(page, "Mở ca")).toHaveAttribute("data-trang-thai", "dang_lam");
   });
 
@@ -191,7 +191,7 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
       homNay.getByRole("group", { name: /^Mở ca/ }).getByRole("button", { name: "Kho VIVE (thử)" }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Ca trực").click();
     await expect(page.locator("[data-lich-truc]")).toContainText(
       "Mở ca: Kho VIVE (thử) (Đến 8h30) · Kết ca: Kho VIVE (thử)",
     );
@@ -203,11 +203,11 @@ test.describe("Ca làm việc · #206 quyền theo ca", () => {
     await page.goto("/nhan-vien/ca?tab=lich-truc");
     await expect(page.getByRole("heading", { name: "Lịch trực", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lưu cả tuần" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Ca trực").click();
     await page.getByRole("button", { name: "Bắt đầu mở ca" }).click();
     await expect(page.getByRole("heading", { name: "Mở ca" })).toBeVisible();
     await hoanTatMoCa(page);
-    await page.getByRole("button", { name: "Hôm nay", exact: true }).click({ position: { x: 64, y: 20 } });
+    await oDuoiNv(page, "Ca trực").click();
     await expect(page.locator("[data-dang-trong-ca]")).toContainText("Quầy VIVE (thử)");
   });
 });

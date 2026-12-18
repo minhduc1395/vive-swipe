@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -90,7 +90,7 @@ test.describe("Ca làm việc · #195 Quản lý + Lịch sử", () => {
 
   test("quản trị: Lịch sử gom đếm cùng người + loại + ngày, bấm mở chi tiết", async ({ page }) => {
     await dangNhap(page, "admin@vive.vn");
-    await page.getByRole("button", { name: "Tồn hàng", exact: true }).click();
+    await oDuoiNv(page, "Tồn hàng").click();
     await page.getByRole("button", { name: "Đếm quầy" }).click();
     const dem = page.locator('[data-dem-ton="quay"]');
     const hop = page.getByRole("dialog", { name: "Xác nhận nhập" });

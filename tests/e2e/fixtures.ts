@@ -226,6 +226,16 @@ export async function dangNhapHoSoGiuHang(page: Page, testInfo: TestInfo, sdt: s
   }
 }
 
+/** BOD 18/12: thanh dưới khu nhân viên (điện thoại) — ô chính là link. */
+export const oDuoiNv = (page: Page, ten: string) =>
+  page.getByRole("navigation", { name: "Khu nhân viên" }).getByRole("link", { name: ten, exact: true });
+
+/** Mở tấm "Thêm" của thanh dưới và bấm một mục (Lịch trực, Sổ tay, Quản lý, Giữ hàng, Đổi mật khẩu, Đăng xuất). */
+export async function bamTrongThemNv(page: Page, ten: string, role: "button" | "link" = "button") {
+  await page.getByRole("navigation", { name: "Khu nhân viên" }).getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByRole("dialog", { name: "Menu thêm Ca làm việc" }).getByRole(role, { name: ten, exact: true }).click();
+}
+
 /** Giả lập Supabase Auth email + mã 6 số (mã nào cũng đúng) cho người dùng `uid`. */
 export async function giaLapAuthEmail(page: Page, uid: string, email: string) {
   const token = `mock-user:${uid}`;

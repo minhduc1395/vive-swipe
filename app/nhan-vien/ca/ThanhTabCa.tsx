@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 
 export type TabCaChinh =
@@ -14,70 +13,13 @@ interface Props {
   dangChon: TabCaChinh;
   laQuanTri: boolean;
   onChonTab: (tab: TabCaChinh) => void;
-  onDangXuat: () => void;
-}
-
-function IconTab({ loai }: { loai: "hom-nay" | "ton-hang" | "lich-su" | "them" }) {
-  const common = {
-    width: 20,
-    height: 20,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-  };
-  if (loai === "hom-nay") {
-    return (
-      <svg {...common}>
-        <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-      </svg>
-    );
-  }
-  if (loai === "ton-hang") {
-    return (
-      <svg {...common}>
-        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-        <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
-      </svg>
-    );
-  }
-  if (loai === "lich-su") {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <circle cx="5" cy="12" r="1.5" fill="currentColor" />
-      <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-      <circle cx="19" cy="12" r="1.5" fill="currentColor" />
-    </svg>
-  );
 }
 
 export function ThanhTabCa({
   dangChon,
   laQuanTri,
   onChonTab,
-  onDangXuat,
 }: Props) {
-  const [moThem, setMoThem] = useState(false);
-
-  useEffect(() => {
-    if (!moThem) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoThem(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [moThem]);
-
   const lopDesktop = (chon: boolean) =>
     `min-h-[44px] px-4 rounded-full text-[14px] font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-colors cursor-pointer ${
       chon
@@ -87,7 +29,7 @@ export function ThanhTabCa({
 
   return (
     <>
-      {/* Máy tính & máy tính bảng (>= 768px): thanh tab ngang */}
+      {/* Máy tính & máy tính bảng (>= 768px): thanh tab ngang. Điện thoại dùng ThanhDuoiNhanVien (BOD 18/12). */}
       <nav
         aria-label="Điều hướng Ca làm việc"
         className="hidden md:flex items-center gap-2 overflow-x-auto pb-1"
@@ -98,7 +40,7 @@ export function ThanhTabCa({
           aria-current={dangChon === "hom-nay" ? "page" : undefined}
           className={lopDesktop(dangChon === "hom-nay")}
         >
-          Hôm nay
+          Ca trực
         </button>
         <button
           type="button"
@@ -134,132 +76,6 @@ export function ThanhTabCa({
         )}
       </nav>
 
-      {/* Điện thoại (< 768px): thanh dưới cố định 4 ô (Thông báo là tab trên cùng, BOD 12/12) */}
-      <nav
-        aria-label="Thanh dưới Ca làm việc"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-vien bg-trang/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-4">
-          <button
-            type="button"
-            onClick={() => {
-              setMoThem(false);
-              onChonTab("hom-nay");
-            }}
-            aria-current={dangChon === "hom-nay" ? "page" : undefined}
-            className={`min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold cursor-pointer ${
-              dangChon === "hom-nay" ? "text-den bg-hong/40" : "text-xam"
-            }`}
-          >
-            <IconTab loai="hom-nay" />
-            <span>Hôm nay</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setMoThem(false);
-              onChonTab("ton-hang");
-            }}
-            aria-current={dangChon === "ton-hang" ? "page" : undefined}
-            className={`min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold cursor-pointer ${
-              dangChon === "ton-hang" ? "text-den bg-hong/40" : "text-xam"
-            }`}
-          >
-            <IconTab loai="ton-hang" />
-            <span>Tồn hàng</span>
-          </button>
-
-          <Link
-            href="/nhan-vien/ca/lich-su"
-            className="min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold text-xam"
-          >
-            <IconTab loai="lich-su" />
-            <span>Lịch sử</span>
-          </Link>
-
-          <button
-            type="button"
-            aria-expanded={moThem}
-            onClick={() => setMoThem((m) => !m)}
-            className={`min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold cursor-pointer ${
-              moThem || dangChon === "lich-truc" || dangChon === "so-tay"
-                ? "text-den bg-hong/40"
-                : "text-xam"
-            }`}
-          >
-            <IconTab loai="them" />
-            <span>Thêm</span>
-          </button>
-        </div>
-      </nav>
-
-      {/* Tấm trượt từ dưới cho nút "Thêm" trên điện thoại */}
-      {moThem && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
-          <button
-            type="button"
-            aria-label="Đóng menu thêm"
-            onClick={() => setMoThem(false)}
-            className="flex-1 bg-den/40 cursor-pointer"
-          />
-          <div
-            role="dialog"
-            aria-label="Menu thêm Ca làm việc"
-            className="rounded-t-[20px] bg-trang border-t border-vien p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-2"
-          >
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[15px] font-bold text-den">Thêm</span>
-              <button
-                type="button"
-                onClick={() => setMoThem(false)}
-                className="min-h-[44px] px-3 text-[14px] text-xam cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setMoThem(false);
-                onChonTab("lich-truc");
-              }}
-              className="min-h-[48px] px-4 rounded-[14px] bg-kem border border-vien text-left text-[15px] font-semibold text-den cursor-pointer"
-            >
-              Lịch trực
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMoThem(false);
-                onChonTab("so-tay");
-              }}
-              className="min-h-[48px] px-4 rounded-[14px] bg-kem border border-vien text-left text-[15px] font-semibold text-den cursor-pointer"
-            >
-              Sổ tay
-            </button>
-            {laQuanTri && (
-              <Link
-                href="/nhan-vien/ca/quan-ly"
-                onClick={() => setMoThem(false)}
-                className="min-h-[48px] px-4 rounded-[14px] bg-kem border border-vien flex items-center text-[15px] font-semibold text-den"
-              >
-                Quản lý
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setMoThem(false);
-                onDangXuat();
-              }}
-              className="min-h-[48px] px-4 rounded-[14px] border border-vien text-left text-[15px] font-medium text-loi cursor-pointer"
-            >
-              Đăng xuất
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

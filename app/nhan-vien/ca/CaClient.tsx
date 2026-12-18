@@ -248,6 +248,7 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
         dangChon={manThongBao && !phieuId ? "thong_bao" : "ca"}
         chuaDoc={chuaDoc}
         ten={hn?.toi.ten ?? phien.ten}
+        mucDuoi={dangChonTab}
       />
       {/* BOD 12/12: tab con của Ca chỉ hiện khi đang ở Ca làm việc (Thông báo đã là tab trên cùng) */}
       {!(manThongBao && !phieuId) && (
@@ -255,7 +256,6 @@ function ManCa({ phien }: { phien: PhienNhanVien }) {
           dangChon={dangChonTab}
           laQuanTri={laQuanTri}
           onChonTab={chonTab}
-          onDangXuat={() => dangXuatNhanVienLocal()}
         />
       )}
       {/* Nội dung căn trái thẳng mép tab trên cùng (BOD 12/12) */}

@@ -1,4 +1,4 @@
-import { test, expect, datDaKhaoSat } from "./fixtures";
+import { test, expect, datDaKhaoSat, oDuoiNv } from "./fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -48,7 +48,7 @@ test.describe("Ca làm việc · J2", () => {
     for (const ten of ["Mở ca", "Giao ca", "Kết ca"]) {
       await expect(page.getByRole("region", { name: ten, exact: true })).toBeVisible();
     }
-    await expect(page.getByRole("link", { name: "Ca làm việc" })).toHaveAttribute("aria-current", "page");
+    await expect(oDuoiNv(page, "Ca trực")).toHaveAttribute("aria-current", "page");
 
     // BOD 12/12: nhân viên bỏ qua Giữ hàng (chỉ quản trị thấy)
     await expect(page.getByRole("navigation", { name: "Khu nhân viên" }).getByRole("link", { name: "Giữ hàng" })).toHaveCount(0);
@@ -156,7 +156,7 @@ test.describe("Ca làm việc · J2", () => {
     await expect(page.getByRole("timer")).toContainText("Còn sửa được");
 
     // ===== A giao ca =====
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(page.getByRole("region", { name: "Mở ca", exact: true }).getByText("Xong")).toBeVisible();
     await page.getByRole("button", { name: "Bắt đầu giao ca" }).click();
     await expect(page.getByRole("heading", { name: "Giao ca" })).toBeVisible();
@@ -233,7 +233,7 @@ test.describe("Ca làm việc · J2", () => {
     }
 
     // ===== B kết ca =====
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(theGiao).toHaveAttribute("data-trang-thai", "lech");
     await expect(theGiao).toContainText("(2 ảnh)");
     await page.getByRole("button", { name: "Bắt đầu kết ca" }).click();
@@ -247,7 +247,7 @@ test.describe("Ca làm việc · J2", () => {
     await page.getByRole("button", { name: "Hoàn tất kết ca" }).click();
     await expect(page.getByRole("status")).toContainText("Đã hoàn tất kết ca");
 
-    await page.getByRole("button", { name: "← Hôm nay" }).click();
+    await page.getByRole("button", { name: "← Ca trực" }).click();
     await expect(page.getByRole("region", { name: "Kết ca", exact: true }).getByText("Xong")).toBeVisible();
     await expect(page.getByRole("region", { name: "Kết ca", exact: true })).toHaveAttribute(
       "data-trang-thai",

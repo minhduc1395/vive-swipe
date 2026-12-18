@@ -65,5 +65,5 @@ function ManQuanLy({ phien }: { phien: PhienNhanVien }) {
 }
 
 export function QuanLyClient() {
-  return <KhungCa tieuDe="Quản lý">{(phien) => <ManQuanLy phien={phien} />}</KhungCa>;
+  return <KhungCa tieuDe="Quản lý" mucDuoi="quan-ly">{(phien) => <ManQuanLy phien={phien} />}</KhungCa>;
 }

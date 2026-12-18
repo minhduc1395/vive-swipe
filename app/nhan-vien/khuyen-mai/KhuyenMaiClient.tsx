@@ -157,7 +157,7 @@ function ManKhuyenMai() {
   return (
     <div className="w-full max-w-[1280px] mx-auto flex flex-col gap-4 text-den">
       <TabNhanVien dangChon="khuyen_mai" />
-      <div className="w-full max-w-[960px] flex flex-col gap-4 pb-10">
+      <div className="w-full max-w-[960px] flex flex-col gap-4 pb-24 md:pb-10">
         <header className="flex flex-col gap-1 px-1">
           <h1 className="m-0 text-[24px] font-bold">Khuyến mãi hôm nay · {ngayNgan(homNay)}</h1>
           {tai && (

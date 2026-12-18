@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { layTokenNhanVien } from "@/lib/nhan-vien/auth";
 import { dinhDangTien } from "@/lib/dinh-dang";
-import { GIO_CONG_CA_DAT, GIO_CONG_MOI_MOC, MOC_KPI, phanTram } from "@/lib/ca/kpi";
+import { MOC_KPI, phanTram } from "@/lib/ca/kpi";
 import { actionKpiCa, type DongKpi } from "./actions";
 
 /** "4,5tr", "9tr", "13,5tr". */
@@ -102,13 +102,7 @@ export function ThanhKpi({ moc }: { moc: unknown }) {
       data-kpi
       className="rounded-[20px] bg-trang border border-vien p-4 flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-0.5">
-        <h2 className="m-0 text-[17px] font-bold">KPI doanh thu</h2>
-        <p className="m-0 text-[13px] text-xam">
-          Cộng dồn từ 11/12 · mỗi {dinhDangTien(MOC_KPI)}đ = {GIO_CONG_MOI_MOC} giờ công · ca ≥{" "}
-          {trieu(MOC_KPI)} = {GIO_CONG_CA_DAT} giờ công · cập nhật khi giao ca, kết ca
-        </p>
-      </div>
+      <h2 className="m-0 text-[17px] font-bold">KPI doanh thu</h2>
       {ds.map((d) => (
         <ThanhKpiNguoi key={d.id} d={d} />
       ))}

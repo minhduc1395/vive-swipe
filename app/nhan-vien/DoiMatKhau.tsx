@@ -19,11 +19,11 @@ const O: Array<{ khoa: OMatKhau; nhan: string; tuDien: string }> = [
 const TRONG: Record<OMatKhau, string> = { cu: "", moi: "", nhap_lai: "" };
 
 /** Nút chữ "Đổi mật khẩu" + hộp thoại (#198). Đặt cạnh nút "Đăng xuất" ở /nhan-vien. */
-export function NutDoiMatKhau() {
-  return CHO_DOI_MAT_KHAU ? <NutDoiMatKhauBat /> : null;
+export function NutDoiMatKhau({ className }: { className?: string } = {}) {
+  return CHO_DOI_MAT_KHAU ? <NutDoiMatKhauBat className={className} /> : null;
 }
 
-function NutDoiMatKhauBat() {
+function NutDoiMatKhauBat({ className }: { className?: string }) {
   const [mo, setMo] = useState(false);
   const [daDoi, setDaDoi] = useState(false);
 
@@ -41,7 +41,10 @@ function NutDoiMatKhauBat() {
           setDaDoi(false);
           setMo(true);
         }}
-        className="min-h-[44px] px-2 text-[14px] text-xam hover:text-den underline cursor-pointer whitespace-nowrap"
+        className={
+          className ??
+          "min-h-[44px] px-2 text-[14px] text-xam hover:text-den underline cursor-pointer whitespace-nowrap"
+        }
       >
         Đổi mật khẩu
       </button>
