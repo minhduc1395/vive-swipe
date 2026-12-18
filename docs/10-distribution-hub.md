@@ -1,6 +1,6 @@
 # VIVE Distribution Hub: kế hoạch module mới
 
-Bản nháp 0.1 · 18/12/2026 · WEB (Claude, Lead) soạn theo yêu cầu BOD 18/12. Chờ BOD chốt mục 9 rồi mới giao việc.
+Phiên bản 1.0 · 18/12/2026 · WEB (Claude, Lead) soạn. **BOD chốt 18/12: Supabase giữ dữ liệu + đăng nhập + phân quyền; Cloudflare chạy app và lưu file.** Bắt đầu giai đoạn 0 (mục 10).
 
 ## 1. Mục tiêu
 Trang/dashboard nội bộ dành cho **nhà phân phối (NPP) của VIVE**: mỗi NPP đăng nhập, thấy sản phẩm mình phân phối, tồn kho tại các điểm bán của mình, số liệu bán và báo cáo; VIVE thấy toàn bộ mạng lưới.
@@ -10,21 +10,24 @@ Yêu cầu BOD:
 2. **Đồng bộ dữ liệu** với web VIVE: sản phẩm, giá, ảnh, mô tả, tồn dùng chung một nguồn, không nhập hai lần.
 3. **Sau này nối với các agent có sẵn** để tự động: onboarding sản phẩm, gửi số liệu/báo cáo cho NPP, báo tồn kho, đưa thông tin sản phẩm đến ngay điểm bán của NPP.
 
-## 2. Đề xuất kiến trúc (WEB khuyên dùng)
+## 2. Kiến trúc (BOD chốt 18/12)
 | Phần | Đề xuất | Lý do |
 |---|---|---|
 | Code | **Repo riêng** `minhduc1395/vive-distribution-hub`, cùng bộ công nghệ web VIVE (Next.js App Router, TypeScript, Tailwind, zod, Vitest, Playwright) | Tách hẳn quy trình merge và deploy; đội coder và Antigravity đã quen stack |
-| Hosting | Dịch vụ Cloud Run thứ hai `vive-hub`, vùng `asia-northeast1`, tên miền con (ví dụ `hub.viveshop.com.vn`) | Deploy độc lập; cùng vùng Supabase |
-| Database | **Cùng project Supabase** `dsrejhghgbvnwgxpdhee`, nhưng dữ liệu NPP nằm trong **schema riêng `npp`** | Đồng bộ tức thì, không cần job sync; web khách không đọc được schema `npp` |
+| Hosting | **Cloudflare Workers** (gói Workers Paid $5 đã mua), Worker `vive-hub`, chạy Next.js qua `@opennextjs/cloudflare`; tên miền con `hub.viveshop.com.vn` (DNS đã ở Cloudflare). Nếu OpenNext vướng thì quay về Cloud Run, dữ liệu không đổi | Deploy độc lập; tận dụng gói đã trả |
+| File | **Cloudflare R2**, bucket `vive-hub-files`: Excel NPP tải lên, báo cáo PDF, tài liệu bán hàng; backup Supabase hằng đêm (`pg_dump`) | Không phí băng thông tải về; gói Supabase free không có backup hằng ngày |
+| Việc định kỳ | Cloudflare Cron Triggers (gửi báo cáo, cảnh báo tồn, đẩy `su_kien_ra` sang n8n, backup); Queues khi cần | Thay Cloud Scheduler cho Hub |
+| Database | **Cùng project Supabase** `dsrejhghgbvnwgxpdhee`, dữ liệu NPP nằm trong **schema riêng `npp`**. App gọi qua `@supabase/supabase-js` (REST, RLS theo phiên người dùng); Hyperdrive chỉ thêm khi báo cáo nặng | Đồng bộ tức thì, không cần job sync; web khách không đọc được schema `npp`. Supabase free đủ (DB 19 MB/500 MB, 18/12); lên Pro $25 khi có NPP thật nhập đơn, tồn |
+| Migration | Mọi migration (cả `npp`) vẫn nằm trong repo `vive-swipe` `supabase/migrations/`, WEB viết và áp | Một project, một lịch sử migration |
 | Dữ liệu dùng chung | Hub chỉ **đọc** sản phẩm qua view `npp.san_pham` (dựng trên `public.san_pham`, chỉ cột cần thiết). Không ghi vào `public.*` | Một nguồn sự thật cho sản phẩm; web khách không bị ảnh hưởng |
 | Đăng nhập | Supabase Auth email (mã OTP qua email hoặc mật khẩu), vai trò trong `npp.thanh_vien` | Không dùng anonymous; mỗi người gắn đúng 1 NPP |
 | Phân quyền | RLS theo `nha_phan_phoi_id`: NPP chỉ thấy dữ liệu của mình; vai trò `vive_quan_tri` thấy tất cả | Nhiều NPP dùng chung 1 app an toàn |
 | Agent | Bảng hàng đợi sự kiện `npp.su_kien_ra` + webhook có chữ ký gửi sang n8n; agent ghi ngược qua RPC có kiểm quyền | Một cửa vào/ra cho mọi agent, dễ thêm agent mới |
 
-Phương án thay thế (nếu BOD muốn tách tuyệt đối): project Supabase riêng cho hub, n8n đồng bộ sản phẩm mỗi 15 phút. Đổi lại: thêm chi phí, dữ liệu trễ, thêm một job phải canh. WEB không khuyên dùng ở giai đoạn đầu.
+Đã cân nhắc và bỏ (18/12): (1) project Supabase riêng, đồng bộ bằng n8n: trễ, thêm job; (2) thay Supabase bằng Cloudflare D1: mất đồng bộ với web, không có sẵn Auth và RLS, phải viết lại phân quyền.
 
 ```
- web khách (vive-swipe)           Distribution Hub (vive-hub)
+ web khách (vive-swipe, Cloud Run)   Distribution Hub (vive-hub, Cloudflare Workers + R2)
         │ đọc/ghi public.*                │ đọc npp.san_pham (view), ghi npp.*
         └──────────── Supabase (1 project) ───────────┘
                                │ npp.su_kien_ra (outbox)
@@ -76,7 +79,7 @@ Hợp đồng chung: agent nhận sự kiện qua webhook có chữ ký (khóa t
 ## 6. Giao việc (sau khi BOD chốt mục 9)
 | Việc | Ai | Ghi chú |
 |---|---|---|
-| Tạo repo, Cloud Run `vive-hub`, tên miền con, Secret Manager | Chủ dự án (tài khoản) + WEB hướng dẫn | Giống W024 |
+| Tạo repo, Worker `vive-hub`, R2, tên miền con, khóa bí mật Worker | Chủ dự án (tài khoản) + WEB hướng dẫn | Mục 10 |
 | Migration schema `npp`, RLS, view `npp.san_pham`, test RLS | WEB (Claude) | Theo vai trò Lead: migration và bảo mật do WEB giữ |
 | Khung app: đăng nhập, layout dashboard, chọn NPP, CI | Antigravity (task W) | Việc lõi, giao trước |
 | Danh mục & onboarding (GĐ1) | Đội coder (job GitHub Issue, module `hub-danh-muc`) | Song song với khung sau khi có schema |
@@ -94,8 +97,8 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 - **Số liệu sai do nhập tay**: mỗi số tồn/bán ra ghi `nguon` và người nhập; agent chỉ ghi qua RPC có kiểm dữ liệu.
 - **Giá sỉ lộ ra web khách**: giá sỉ chỉ ở `npp.danh_muc_npp`, không bao giờ trong `public.*`.
 
-## 9. BOD cần chốt
-1. Tách repo riêng + Cloud Run riêng + **cùng Supabase, schema riêng** (khuyên dùng), hay tách cả Supabase?
+## 9. BOD cần chốt (câu 1 đã chốt 18/12; câu 2–8 cần trước GĐ1–3)
+1. ~~Kiến trúc~~: đã chốt repo riêng + Cloudflare Workers/R2 + cùng Supabase, schema `npp`.
 2. NPP là ai, khoảng bao nhiêu NPP và điểm bán giai đoạn đầu? Có NPP thử nghiệm nào chưa?
 3. Nguồn giá sỉ, chiết khấu theo NPP: file/bảng nào, ai duyệt?
 4. Sell-in (VIVE xuất cho NPP) lấy từ đâu: KiotViet (có API hay chỉ xuất Excel), hay file kế toán?
@@ -103,3 +106,15 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 6. Kênh gửi báo cáo cho NPP: email trước, Zalo sau? Tần suất tuần hay tháng?
 7. Tên miền con và tên hiển thị (ví dụ "VIVE Partner Hub", `hub.viveshop.com.vn`)?
 8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách?
+
+## 10. Giai đoạn 0: trạng thái (cập nhật 18/12)
+| Việc | Ai | Trạng thái |
+|---|---|---|
+| Migration `20261218150000_npp_hub_nen` (schema `npp`: `nha_phan_phoi`, `diem_ban`, `thanh_vien`, `su_kien_ra`, view `npp.san_pham`, RLS, hàm `private.npp_*`) | WEB | **Đã áp** 18/12; test RLS 2 NPP (không thấy chéo, nhân viên không thêm điểm bán, không tự nâng quyền) đạt |
+| Tạo repo `minhduc1395/vive-distribution-hub` (private) | Chủ dự án | Chờ |
+| Supabase → Data API → Exposed schemas: thêm `npp` | Chủ dự án | Chờ |
+| Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**`, URL `*.workers.dev` của Worker, `http://localhost:3000/**` | Chủ dự án | Chờ |
+| Cloudflare: tạo R2 bucket `vive-hub-files`; API token cho GitHub Actions deploy (quyền Workers Scripts Edit, Account Settings Read); gắn route `hub.viveshop.com.vn` | Chủ dự án (WEB làm được qua MCP nếu chủ dự án đồng ý) | Chờ |
+| Khung app Hub (W092) | Antigravity | Todo, phụ thuộc repo |
+
+**Ghi chú bảo mật:** khách web đăng nhập ẩn danh cũng mang vai trò `authenticated`, nhưng không có dòng `npp.thanh_vien` nên không thấy gì trong `npp`; view `npp.san_pham` chỉ lộ đúng các cột đã công khai ở `public.san_pham`. Không bao giờ đưa giá sỉ vào view này.
