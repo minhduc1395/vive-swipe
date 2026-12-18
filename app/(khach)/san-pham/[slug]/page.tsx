@@ -74,7 +74,7 @@ export async function generateMetadata({
     robots: laTamNgung(sp) ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
-      siteName: "VIVE | K | Beauty Experience",
+      siteName: "VIVE | K-Beauty Experience",
       url: duong,
       title: tieuDe,
       description: moTa.slice(0, 200),

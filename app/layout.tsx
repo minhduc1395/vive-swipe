@@ -29,12 +29,12 @@ const playfairDisplay = Playfair_Display({
 // Địa chỉ gốc để Next ghép og:image, canonical thành URL tuyệt đối (lib/seo). Không bao giờ ra localhost.
 export const metadata: Metadata = {
   metadataBase: new URL(diaChiWeb()),
-  title: "VIVE Quẹt · K | Beauty Experience",
+  title: "VIVE Quẹt · K-Beauty Experience",
   description:
     "Quẹt phải món hợp da, khám phá mỹ phẩm Hàn Quốc và nhận deal tại VIVE.",
   applicationName: "VIVE",
   openGraph: {
-    siteName: "VIVE | K | Beauty Experience",
+    siteName: "VIVE | K-Beauty Experience",
     type: "website",
     locale: "vi_VN",
     alternateLocale: ["en_US"],
