@@ -82,7 +82,7 @@ Hợp đồng chung: agent nhận sự kiện qua webhook có chữ ký (khóa t
 | Tạo repo, Worker `vive-hub`, R2, tên miền con, khóa bí mật Worker | Chủ dự án (tài khoản) + WEB hướng dẫn | Mục 10 |
 | Migration schema `npp`, RLS, view `npp.san_pham`, test RLS | WEB (Claude) | Theo vai trò Lead: migration và bảo mật do WEB giữ |
 | Khung app: đăng nhập, layout dashboard, chọn NPP, CI | Antigravity (task W) | Việc lõi, giao trước |
-| Danh mục & onboarding (GĐ1) | Đội coder (job GitHub Issue, module `hub-danh-muc`) | Song song với khung sau khi có schema |
+| Danh mục & onboarding (GĐ1) | Antigravity (BOD 18/12): W093 mẫu gộp + phiếu gửi, W094 KiotViet + Hiệu quả | Schema GĐ1 đã áp 18/12 (mục 11.4) |
 | Tồn kho & đặt hàng (GĐ2) | Antigravity | |
 | Báo cáo (GĐ3) | Đội coder | |
 | QR điểm bán (GĐ4) | Đội coder | Tái dùng nội dung trang `/q/` |
