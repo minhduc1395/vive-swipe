@@ -223,7 +223,7 @@ Menu phụ (chỉ quản trị VIVE): **Quản trị** (nhà phân phối, thàn
 
 **Ngôn ngữ**: song ngữ Việt/Anh, làm tiếng Việt trước. Từ GĐ1 để chữ giao diện trong một tệp từ điển (`vi`), GĐ4 thêm `en`.
 
-**Còn chờ BOD**: cam kết thời gian phản hồi hỗ trợ (đề xuất 1 ngày làm việc); hộp thư VIVE nhận yêu cầu hỗ trợ.
+**Còn chờ BOD**: hộp thư VIVE nhận yêu cầu hỗ trợ (đề xuất `support-npp@viveshop.com.vn` qua Cloudflare Email Routing, chuyển về Gmail người phụ trách). Không đặt cam kết thời gian phản hồi (BOD 19/12).
 
 ### 12.3 Điều khoản hợp tác theo từng NPP (BOD 18/12)
 Mỗi NPP có deal riêng theo hợp đồng (tỷ lệ hoa hồng, phí quản lý, chia chi phí khuyến mãi...). Nguyên tắc: **form chung cho mọi NPP, chỉ phần số liệu khác nhau**. Mọi phép tính (đối soát, hiệu quả, khuyến mãi) đọc số từ điều khoản, không ghi cứng.
