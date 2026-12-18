@@ -1,13 +1,14 @@
 /**
  * Thanh KPI doanh thu từng nhân viên (BOD 17/12). Hàm thuần, server và giao diện cùng dùng.
  *
- * Chính sách (thông báo ca id 3, "Chính sách bonus giờ công mới", từ 13/12/2026):
+ * Chính sách (thông báo ca id 3, "Chính sách bonus giờ công mới"; BOD 18/12: cộng dồn từ 11/12/2026):
  * - Mỗi 4.500.000đ doanh thu cộng dồn = 1 giờ công (mốc = bội số 4,5 triệu).
  * - Ca có doanh thu ≥ 4.500.000đ = thêm 2 giờ công.
  * - Mỗi mức chỉ tính một lần: 4,5tr đã tính cho ca đạt không tính lại vào cộng dồn.
  * - Doanh thu tính cho từng người.
  *
- * Doanh thu của người: 13–16/12 báo cáo ca thiếu nên lấy số nền từ KiotViet (`NEN_KPI`);
+ * Doanh thu của người: 11–16/12 báo cáo ca thiếu nên lấy số nền từ KiotViet (`NEN_KPI`, chia theo
+ * giờ trực trong lịch trực; hóa đơn ngoài giờ trực của ai thì không tính);
  * từ 17/12 cộng phiếu Giao ca / Kết ca đã hoàn tất. Phiếu Giao ca thuộc người mở ca theo lịch
  * trực, Kết ca thuộc người kết ca. Người lập phiếu không có trong lịch trực ngày đó (chủ shop
  * trực thay ngoài giờ) thì doanh thu đoạn đó không tính cho ai.
@@ -19,16 +20,24 @@ import type { CaLichTruc, CaPhieu, CaTien } from "./types";
 export const MOC_KPI = 4_500_000;
 export const GIO_CONG_MOI_MOC = 1;
 export const GIO_CONG_CA_DAT = 2;
-export const NGAY_BAT_DAU_KPI = "2026-12-13";
+export const NGAY_BAT_DAU_KPI = "2026-12-11";
 /** Ngày cuối của số nền KiotViet; phiếu ca tính từ ngày sau. */
 export const NGAY_CHOT_NEN_KPI = "2026-12-16";
 
-/** Doanh thu 13–16/12 theo KiotViet (khóa = id nhân viên). */
+/**
+ * Doanh thu 11–16/12 theo KiotViet (khóa = id nhân viên), chia theo giờ trực:
+ * - Như Ý: 11/12 kết ca 549k + 1.000k (HD000187 21:20, người kết ca) · 12/12 mở ca 2.618k
+ *   · 16/12 kết ca 938k = 5.105.000
+ * - Thùy Phương: 13/12 kết ca 1.006k · 14/12 kết ca 875k = 1.881.000
+ * - Huyền Trang: 11/12 mở ca 734k · 13/12 mở ca 926k · 16/12 mở ca 790k = 2.450.000
+ * - Lan Hương: 12/12 kết ca 938k · 15/12 760k = 1.698.000
+ * HD000199 (14/12 15:13, 528k) rơi vào giờ trống giữa 2 ca nên không tính cho ai.
+ */
 export const NEN_KPI: Readonly<Record<string, number>> = {
-  "0c015140-38c9-40e5-81b0-ad31d57498d8": 938_000, // Như Ý
+  "0c015140-38c9-40e5-81b0-ad31d57498d8": 5_105_000, // Như Ý
   "c11c4509-3483-4629-8b25-8226c0e48f02": 1_881_000, // Thùy Phương
-  "cd27df06-1208-4ef8-9f91-c1be7faf616d": 1_716_000, // Huyền Trang
-  "383c328b-a506-4584-81f7-6c5f748d5d49": 760_000, // Lan Hương
+  "cd27df06-1208-4ef8-9f91-c1be7faf616d": 2_450_000, // Huyền Trang
+  "383c328b-a506-4584-81f7-6c5f748d5d49": 1_698_000, // Lan Hương
 };
 
 /** Ngày đầu tiên tính doanh thu từ phiếu ca. */

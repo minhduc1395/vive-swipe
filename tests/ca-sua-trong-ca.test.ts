@@ -150,3 +150,57 @@ describe("Server: phiếu Mở ca quá 15 phút, người lập còn trong ca", 
     });
   });
 });
+
+describe("Server: Tồn hàng (nhập kho, đếm kệ) sau khi xác nhận quá 15 phút", () => {
+  beforeEach(() => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(BAT_DAU);
+    datLaiKhoCaTam();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  const nhapKho = (so_luong: number) => ({
+    chieu: "nhap_kho" as const,
+    san_pham_id: "LOPOE-CF",
+    so_luong,
+    ghi_chu: null,
+  });
+  const demKe = (so_luong: number) => ({ phieu_id: null, che_do: "ke" as const, san_pham_id: "LOPOE-CF", so_luong });
+
+  it("còn trong ca: sửa tại chỗ hết hạn nhưng Nhập lần mới vẫn được (nhập kho và đếm kệ)", async () => {
+    await moCaXongTam("dev-nv");
+    const nk = chacChan(await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", nhapKho(10)));
+    const dk = chacChan(await A.actionThemDong(NV_A, "ca_dem_hang", demKe(4)));
+    vi.setSystemTime(new Date(BAT_DAU.getTime() + MOT_TIENG));
+
+    expect(await A.actionSuaDong(NV_A, "ca_xuat_nhap_kho", nk.id, { so_luong: 12 })).toMatchObject({
+      ok: false,
+      ma: "qua_15_phut",
+    });
+    const nk2 = chacChan(await A.actionNhapLanMoi(NV_A, "ca_xuat_nhap_kho", nk.id, nhapKho(12)));
+    expect(nk2.thay_cho).toBe(nk.id);
+    const dk2 = chacChan(await A.actionNhapLanMoi(NV_A, "ca_dem_hang", dk.id, demKe(5)));
+    expect(dk2.thay_cho).toBe(dk.id);
+    // Nhập lần mới xong vẫn sửa tại chỗ được trong 15 phút
+    expect(chacChan(await A.actionSuaDong(NV_A, "ca_xuat_nhap_kho", nk2.id, { so_luong: 11 })).so_luong).toBe(11);
+  });
+
+  it("đã giao ca cho người khác → người cũ hết quyền, người nhận ca được ghi", async () => {
+    await moCaXongTam("dev-nv");
+    const nk = chacChan(await A.actionThemDong(NV_A, "ca_xuat_nhap_kho", nhapKho(10)));
+    const giao = chacChan(await A.actionTaoPhieu(NV_A, { loai: "giao_ca", checklist: await checklistDu("giao_ca") }));
+    chacChan(await A.actionGiaoCa(NV_A, giao.id));
+    chacChan(await A.actionNhanCa(NV_B, giao.id));
+    vi.setSystemTime(new Date(BAT_DAU.getTime() + MOT_TIENG));
+    expect(await A.actionNhapLanMoi(NV_A, "ca_xuat_nhap_kho", nk.id, nhapKho(12))).toMatchObject({
+      ok: false,
+      ma: "khong_quyen",
+    });
+    chacChan(await A.actionThemDong(NV_B, "ca_xuat_nhap_kho", nhapKho(2)));
+  });
+});
