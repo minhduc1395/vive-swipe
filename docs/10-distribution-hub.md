@@ -82,7 +82,7 @@ Hợp đồng chung: agent nhận sự kiện qua webhook có chữ ký (khóa t
 | Tạo repo, Worker `vive-hub`, R2, tên miền con, khóa bí mật Worker | Chủ dự án (tài khoản) + WEB hướng dẫn | Mục 10 |
 | Migration schema `npp`, RLS, view `npp.san_pham`, test RLS | WEB (Claude) | Theo vai trò Lead: migration và bảo mật do WEB giữ |
 | Khung app: đăng nhập, layout dashboard, chọn NPP, CI | Antigravity (task W) | Việc lõi, giao trước |
-| Danh mục & onboarding (GĐ1) | Đội coder (job GitHub Issue, module `hub-danh-muc`) | Song song với khung sau khi có schema |
+| Danh mục & onboarding (GĐ1) | Antigravity (BOD 18/12): W093 mẫu gộp + phiếu gửi, W094 KiotViet + Hiệu quả | Schema GĐ1 đã áp 18/12 (mục 11.4) |
 | Tồn kho & đặt hàng (GĐ2) | Antigravity | |
 | Báo cáo (GĐ3) | Đội coder | |
 | QR điểm bán (GĐ4) | Đội coder | Tái dùng nội dung trang `/q/` |
@@ -97,25 +97,70 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 - **Số liệu sai do nhập tay**: mỗi số tồn/bán ra ghi `nguon` và người nhập; agent chỉ ghi qua RPC có kiểm dữ liệu.
 - **Giá sỉ lộ ra web khách**: giá sỉ chỉ ở `npp.danh_muc_npp`, không bao giờ trong `public.*`.
 
-## 9. BOD cần chốt (câu 1 đã chốt 18/12; câu 2–8 cần trước GĐ1–3)
+## 9. BOD cần chốt (câu 1–6 đã chốt 18/12; còn 7–8)
 1. ~~Kiến trúc~~: đã chốt repo riêng + Cloudflare Workers/R2 + cùng Supabase, schema `npp`.
-2. NPP là ai, khoảng bao nhiêu NPP và điểm bán giai đoạn đầu? Có NPP thử nghiệm nào chưa?
-3. Nguồn giá sỉ, chiết khấu theo NPP: file/bảng nào, ai duyệt?
-4. Sell-in (VIVE xuất cho NPP) lấy từ đâu: KiotViet (có API hay chỉ xuất Excel), hay file kế toán?
-5. Sell-out: NPP tự báo (tay/Excel/Drive) hay có POS riêng để nối?
-6. Kênh gửi báo cáo cho NPP: email trước, Zalo sau? Tần suất tuần hay tháng?
+2. ~~NPP là ai~~ (BOD 18/12): đơn vị phân phối hàng vào cửa hàng VIVE (nguồn hàng của VIVE).
+3. ~~Nguồn thông tin, giá~~ (BOD 18/12): NPP tự tải lên Hub theo mẫu. Gộp mẫu F02 (thông tin sản phẩm) và F03 (số lượng hàng) thành **một mẫu**, khóa chung là **barcode**, để NPP không nhập trùng. Thông tin sản phẩm nhập trước; số lượng và giá được để trống, cập nhật sau bằng cách tải lại file (ô trống không ghi đè).
+4. ~~Số liệu bán~~ (BOD 18/12): lấy từ KiotViet. Nhân viên VIVE tải file xuất từ KiotViet **mỗi tối**, gửi lên Hub ở màn quản trị theo mẫu cố định; Hub tự trích, khớp theo barcode, tạo số liệu cho tab **Hiệu quả (Performance)** của từng NPP.
+5. ~~Sell-out~~: gộp vào câu 4 (số bán tại cửa hàng VIVE, nguồn KiotViet).
+6. Kênh gửi báo cáo cho NPP: trước mắt NPP xem trên Hub; email/Zalo tự động để sau.
 7. Tên miền con và tên hiển thị (ví dụ "VIVE Partner Hub", `hub.viveshop.com.vn`)?
 8. Ngôn ngữ: chỉ tiếng Việt hay song ngữ như web khách?
 
-## 10. Giai đoạn 0: trạng thái (cập nhật 18/12)
+## 10. Giai đoạn 0: trạng thái (cập nhật 18/12 tối)
 | Việc | Ai | Trạng thái |
 |---|---|---|
 | Migration `20261218150000_npp_hub_nen` (schema `npp`: `nha_phan_phoi`, `diem_ban`, `thanh_vien`, `su_kien_ra`, view `npp.san_pham`, RLS, hàm `private.npp_*`) | WEB | **Đã áp** 18/12; test RLS 2 NPP (không thấy chéo, nhân viên không thêm điểm bán, không tự nâng quyền) đạt |
 | Tạo repo `minhduc1395/vive-distribution-hub` (private) | Chủ dự án | **Xong** 18/12 |
-| Supabase → Data API → Exposed schemas: thêm `npp` | Chủ dự án | Chờ |
-| Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**`, URL `*.workers.dev` của Worker, `http://localhost:3000/**` | Chủ dự án | Chờ |
-| Cloudflare: tạo R2 bucket `vive-hub-files`; API token cho GitHub Actions deploy (quyền Workers Scripts Edit, Account Settings Read); gắn route `hub.viveshop.com.vn` | Chủ dự án (WEB làm được qua MCP nếu chủ dự án đồng ý) | Chờ |
+| Supabase → Data API → Exposed schemas: thêm `npp` | WEB (qua Management API, token chủ dự án) | **Xong** 18/12; anon gọi `npp` bị chặn 42501 (đúng) |
+| Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**` (`localhost:3000/**` đã có sẵn) | WEB | **Xong** 18/12 |
+| Cloudflare: R2 bucket `vive-hub-files` (vùng ENAM); Worker `vive-hub`; custom domain `hub.viveshop.com.vn`; secret `SUPABASE_SERVICE_ROLE_KEY` | WEB | **Xong** 18/12; https://hub.viveshop.com.vn chạy (đăng nhập 200, `/` → `/dang-nhap`, noindex) |
+| Deploy tự động khi merge main (GitHub Actions cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; hoặc Cloudflare Workers Builds nối repo) | Chủ dự án | Chờ. Hiện deploy tay bằng `npm run deploy:nhung` (nhúng file tĩnh vào Worker, vì phiên Claude cloud bị chặn bước upload Workers Assets) |
 | Migration `20261218170000_npp_hub_rpc` (RPC `npp.quyen_cua_toi`, `npp.ds_thanh_vien`, `npp.moi_thanh_vien`) | WEB | **Đã áp** 18/12, test đạt |
-| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | Review: vive-distribution-hub PR #1 |
+| Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | **Done** 18/12: PR #1–#3 đã merge và deploy; chủ dự án đăng nhập thật thành công |
+| Quyền quản trị Hub cho chủ dự án | WEB | Có sẵn: tài khoản là `quan_tri` ở `public.nhan_vien` nên `private.npp_la_vive_quan_tri()` trả true |
 
 **Ghi chú bảo mật:** khách web đăng nhập ẩn danh cũng mang vai trò `authenticated`, nhưng không có dòng `npp.thanh_vien` nên không thấy gì trong `npp`; view `npp.san_pham` chỉ lộ đúng các cột đã công khai ở `public.san_pham`. Không bao giờ đưa giá sỉ vào view này.
+
+## 11. Giai đoạn 1: đặc tả (WEB viết 18/12, theo câu trả lời BOD mục 9)
+Nguồn đã đọc trên Drive: mẫu F02 (`F02_DKG_Phieu-thong-tin-san-pham.xlsx`, PL01 đăng ký hàng gửi bán), mẫu F03 (`F03_HANSUNG_bien-ban-giao-nhan_15-12-2026_v2.xlsx`, biên bản giao nhận), file KiotViet "Chi tiết hóa đơn" (`KiotViet - Chi tiết hóa đơn 10-17.12.2026.xlsx`, thư mục "POS · Dữ liệu KiotViet").
+
+### 11.1 Mẫu gộp F02 + F03 cho NPP (một file, một dòng = một barcode)
+Phần đầu (một lần cho cả file, lấy từ đầu F02): tên NPP/nhãn, MST, người đại diện, số hợp đồng, tỷ lệ hoa hồng mặc định.
+Cột bảng (bắt buộc in đậm):
+| Nhóm | Cột | Lấy từ |
+|---|---|---|
+| Khóa | **Barcode** | F02 "Barcode" = F03 "Mã vạch" |
+| Thông tin (nhập trước) | Mã SKU của nhãn, **Tên sản phẩm (VN)**, Tên sản phẩm (EN), **Quy cách / dung tích**, **ĐVT**, Số tiếp nhận Phiếu công bố mỹ phẩm, Nhãn phụ tiếng Việt (có/không), Thương hiệu | F02 |
+| Giá (nhập sau được) | Giá bán lẻ đã VAT, Thuế suất GTGT, Tỷ lệ hoa hồng (trống = mặc định phần đầu) | F02. Giá chưa VAT, hoa hồng/đv, thanh toán về nhãn/đv: **Hub tự tính**, không cho nhập |
+| Lô hàng (nhập sau được) | Số lô, Hạn sử dụng, Số lượng gửi | F02 "Số lượng gửi" = F03 "SL theo phiếu" |
+| Bỏ khỏi mẫu NPP | STT, Tổng giá trị; Mã POS VIVE, SL thực nhận, Đạt/Không đạt, Lý do, Tester | Mã POS do VIVE gán; phần kiểm nhận do nhân viên VIVE nhập trên Hub khi nhận hàng (thay F03 giấy) |
+
+Quy tắc tải lên:
+- Upsert theo barcode trong phạm vi NPP. Ô trống **không** ghi đè giá trị cũ. Tải lại cùng file không tạo trùng.
+- Barcode: chỉ số, 8/12/13/14 ký tự, kiểm số kiểm tra (GS1). Excel hay làm mất số 0 đầu và đổi sang dạng `8.8E+12`: đọc ô dạng text, báo lỗi dòng nếu sai.
+- Một barcode đã thuộc NPP khác: không ghi, báo xung đột cho quản trị VIVE.
+- Trước khi ghi: màn xem trước (dòng mới, dòng đổi, dòng lỗi kèm lý do). Ghi theo lô (một lần tải = một bản ghi `lan_tai_len`, lưu file gốc vào R2).
+- Số lượng/lô gửi tạo **phiếu gửi hàng** (một lần gửi), không cộng dồn vào thông tin sản phẩm; nhân viên VIVE xác nhận SL thực nhận/đạt trên phiếu.
+
+### 11.2 Số bán từ KiotViet (nhân viên VIVE tải mỗi tối)
+File: KiotViet → Hóa đơn → Xuất file **Chi tiết hóa đơn** (.xlsx, dòng = một mặt hàng trong một hóa đơn).
+Cột dùng: Mã hóa đơn, Thời gian, Trạng thái, Mã trả hàng, Chi nhánh, Mã hàng, Mã vạch, Tên hàng, Thương hiệu, ĐVT, Số lượng, Đơn giá, Giảm giá, Giá bán, Thành tiền.
+**Không đọc, không lưu** cột khách hàng (Mã/Tên khách, Email, Điện thoại, Địa chỉ, Ngày sinh, Người nhận…): bỏ ngay khi đọc file.
+Quy tắc:
+- Khớp sản phẩm theo **Mã vạch**; dòng không có mã vạch (combo `CB_…`, gói dịch vụ) khớp theo **Mã hàng** qua bảng ánh xạ do quản trị VIVE gán (combo → các barcode thành phần, có số lượng).
+- Gán NPP theo sản phẩm đã khớp; cột "Thương hiệu" của KiotViet chỉ để gợi ý khi chưa khớp.
+- Chỉ tính hóa đơn "Hoàn thành". Hóa đơn sửa có hậu tố `.01`, `.02` thay bản trước cùng gốc. Dòng có "Mã trả hàng" ghi nhận là trả.
+- Tải trùng khoảng ngày: upsert theo (mã hóa đơn gốc, mã hàng, thứ tự dòng), không cộng hai lần.
+- Sau mỗi lần tải: báo cáo dòng chưa khớp (mã vạch lạ) để quản trị gán.
+
+### 11.3 Tab Hiệu quả (NPP xem)
+Theo NPP đang chọn, lọc khoảng ngày (mặc định 7 ngày, có 30 ngày, tháng này):
+- Doanh thu (Thành tiền), số lượng bán, số hóa đơn có hàng của NPP.
+- Bảng theo sản phẩm: SL bán, doanh thu, giá bán TB, hoa hồng VIVE và tiền về NPP (theo giá/tỷ lệ đã khai ở 11.1).
+- Biểu đồ doanh thu theo ngày.
+- Tồn ước tính = SL đạt đã nhận − SL bán (chỉ khi có phiếu gửi hàng); cảnh báo sắp hết.
+- NPP **không** thấy mã hóa đơn, giờ bán chi tiết từng khách, hay số của NPP khác.
+
+### 11.4 Dữ liệu (WEB viết migration)
+`npp.san_pham_npp` (barcode, NPP, thông tin 11.1, giá), `npp.lan_tai_len` (loại: san_pham/kiotviet, người tải, file R2, tổng/lỗi), `npp.phieu_gui` + `npp.phieu_gui_dong` (lô, HSD, SL gửi, SL nhận, đạt, lỗi), `npp.ban_hang_dong` (từ KiotViet, không cột khách), `npp.ma_hang_anh_xa` (mã hàng KiotViet → barcode, hệ số). RLS: NPP chỉ đọc dòng của mình; ghi số bán và ánh xạ chỉ quản trị VIVE.
