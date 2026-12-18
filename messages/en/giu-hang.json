@@ -5,6 +5,11 @@
   "trang": {
     "tieuDe": "Reserve at the booth"
   },
+  "canDangNhap": {
+    "tieuDe": "Log in to reserve",
+    "moTa": "Log in with your email and complete your profile to reserve items at the VIVE booth.",
+    "nut": "Log in"
+  },
   "trong": {
     "tieuDe": "Your cart is empty",
     "moTa": "Add the products you like to your cart before reserving them at the booth.",
@@ -44,6 +49,7 @@
       "gioi_han": "Each phone number can hold up to 3 codes at the booth at a time. Please pick up your earlier reservations or wait for them to expire.",
       "khong_hop_le": "There are no valid products in your cart.",
       "tam_dung": "Reservations are paused. See you at VIVE · Christmas Square, Level LL2 Union Square from 11 Dec.",
+      "can_dang_nhap": "Please log in and complete your profile before reserving.",
       "he_thong": "We could not complete your reservation due to a system error. Please try again in a few minutes or come to the booth for help."
     }
   },

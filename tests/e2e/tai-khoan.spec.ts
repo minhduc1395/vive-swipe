@@ -11,7 +11,7 @@ const CO_BAT = (process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1") === "1";
  * Mock thêm cho /auth/v1/otp, /verify, /user, /logout (đăng ký sau fixture nên chạy trước).
  * Nhánh khác rơi về mock chung trong fixtures.ts (session ẩn danh).
  */
-async function caiDatAuthEmail(page: Page) {
+async function caiDatAuthEmail(page: Page, uid = MOCK_USER_ID, token = "mock-email-token") {
   let emailMoi = "";
   await page.route(
     (url) => url.pathname.includes("/auth/v1/"),
@@ -38,17 +38,28 @@ async function caiDatAuthEmail(page: Page) {
         }
         const user = {
           ...MOCK_SESSION.user,
-          id: MOCK_USER_ID,
+          id: uid,
           email: body.email ?? emailMoi,
           is_anonymous: false,
           app_metadata: { provider: "email", providers: ["email"] },
         };
-        return json(200, { ...MOCK_SESSION, access_token: "mock-email-token", user });
+        return json(200, { ...MOCK_SESSION, access_token: token, user });
       }
       if (path.endsWith("/logout")) return route.fulfill({ status: 204, body: "" });
       return route.fallback();
     }
   );
+}
+
+async function dienHoSoNeuCan(page: Page, sdt: string) {
+  await page.waitForURL(/\/tai-khoan(\/ho-so)?$/);
+  if (page.url().endsWith("/tai-khoan/ho-so")) {
+    await page.locator('input[name="ten"]').fill("Nguyễn Minh Khách");
+    await page.locator('input[name="ngaySinh"]').fill("1997-04-15");
+    await page.locator('input[name="sdt"]').fill(sdt);
+    await page.locator('input[name="dongYChinhSach"]').check();
+    await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  }
 }
 
 /** Thanh trên điện thoại (AppShell, < 768px). */
@@ -73,9 +84,10 @@ async function kiemNut44(page: Page) {
 
 test.describe("#65 · Đăng nhập email + mã 6 số", () => {
   test.skip(!CO_BAT, "Cờ NEXT_PUBLIC_DANG_NHAP_EMAIL tắt");
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     await datDaKhaoSat(page);
-    await caiDatAuthEmail(page);
+    const uid = `tk-${testInfo.project.name}-${testInfo.testId}`;
+    await caiDatAuthEmail(page, uid, `mock-user:${uid}`);
   });
 
   test("nhập email → mã đúng → /tai-khoan thấy email che, thanh trên đổi 'Tài khoản'; đăng xuất giữ đã thích và giỏ", async ({
@@ -110,6 +122,10 @@ test.describe("#65 · Đăng nhập email + mã 6 số", () => {
     await testInfo.attach("buoc-2-390", { body: await page.screenshot(), contentType: "image/png" });
     await oMa.fill(MA_DUNG);
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+    await dienHoSoNeuCan(
+      page,
+      testInfo.project.name === "iphone-13" ? "0904111222" : "0904333444"
+    );
 
     // Trang tài khoản
     await expect(page).toHaveURL(/\/tai-khoan$/);
@@ -161,7 +177,7 @@ test.describe("#65 · Đăng nhập email + mã 6 số", () => {
     await expect(page.getByLabel("Mã 6 số")).toHaveCount(0);
   });
 
-  test("360px: 2 bước và trang tài khoản không cuộn ngang", async ({ page }) => {
+  test("360px: 2 bước và trang tài khoản không cuộn ngang", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 760 });
     await page.goto("/dang-nhap");
     await khongCuonNgang(page);
@@ -171,6 +187,10 @@ test.describe("#65 · Đăng nhập email + mã 6 số", () => {
     await khongCuonNgang(page);
     await page.getByLabel("Mã 6 số").fill(MA_DUNG);
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+    await dienHoSoNeuCan(
+      page,
+      testInfo.project.name === "iphone-13" ? "0904555666" : "0904777888"
+    );
     await expect(page.getByTestId("email-tai-khoan")).toBeVisible();
     await khongCuonNgang(page);
   });

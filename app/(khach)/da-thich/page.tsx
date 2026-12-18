@@ -24,6 +24,10 @@ import {
   xoaDaThich,
   themVaoGio,
 } from "@/lib/kho-luu-tru";
+import {
+  MoiDangNhapKhiThich,
+  useMoiDangNhapKhiThich,
+} from "@/components/tai-khoan/MoiDangNhapKhiThich";
 
 export default function TrangDaThich() {
   const { timSanPham, deals } = useDuLieu();
@@ -36,12 +40,19 @@ export default function TrangDaThich() {
   const [sanPhamChiTiet, setSanPhamChiTiet] = useState<SanPham | null>(null);
   const [thongBao, setThongBao] = useState<string | null>(null);
   const [daSanSang, setDaSanSang] = useState(false);
-
-  const taiDuLieu = () => {
-    setDanhSachThich(layDanhSachDaThich());
-  };
+  const {
+    dangMo: dangMoMoiDangNhap,
+    daTaiTaiKhoan,
+    daDangNhap,
+    kichHoatKhiThich,
+    dongLai: dongMoiDangNhap,
+  } = useMoiDangNhapKhiThich();
 
   useEffect(() => {
+    if (!daTaiTaiKhoan) return;
+    const taiDuLieu = () => {
+      setDanhSachThich(layDanhSachDaThich({ daDangNhap }));
+    };
     /* eslint-disable react-hooks/set-state-in-effect */
     taiDuLieu();
     setDaSanSang(true);
@@ -53,7 +64,7 @@ export default function TrangDaThich() {
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("vive_storage_update", handleStorage);
     };
-  }, []);
+  }, [daTaiTaiKhoan, daDangNhap]);
 
   const sanPhamThich = useMemo(() => {
     return danhSachThich
@@ -321,7 +332,8 @@ export default function TrangDaThich() {
         onThich={() => {
           if (sanPhamChiTiet) {
             themDaThich(sanPhamChiTiet.id);
-            setDanhSachThich(layDanhSachDaThich());
+            setDanhSachThich(layDanhSachDaThich({ daDangNhap }));
+            kichHoatKhiThich();
           }
         }}
         onThemGio={() => {
@@ -332,6 +344,12 @@ export default function TrangDaThich() {
             setTimeout(() => setThongBao(null), 2500);
           }
         }}
+      />
+
+      <MoiDangNhapKhiThich
+        dangMo={dangMoMoiDangNhap}
+        onDong={dongMoiDangNhap}
+        tiep="/da-thich"
       />
     </div>
   );

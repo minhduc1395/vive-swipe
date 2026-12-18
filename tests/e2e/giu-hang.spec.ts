@@ -1,5 +1,64 @@
-import { test, expect, datDaKhaoSat, MOCK_DEALS_SUPABASE } from "./fixtures";
+import { test, expect, datDaKhaoSat, MOCK_DEALS_SUPABASE, MOCK_SESSION } from "./fixtures";
+import type { Page, TestInfo } from "@playwright/test";
 import { KHOA_GIO_HANG } from "@/lib/kho-luu-tru";
+
+const CO_BAT_DANG_NHAP = (process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1") === "1";
+
+async function dangNhapHoSoGiuHang(page: Page, testInfo: TestInfo, sdt: string) {
+  if (!CO_BAT_DANG_NHAP) return;
+  const uid = `gh-${testInfo.project.name}-${sdt}`;
+  const token = `mock-user:${uid}`;
+
+  await page.route(
+    (url) => url.pathname.includes("/auth/v1/"),
+    async (route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      const method = req.method();
+      const json = (status: number, body: unknown) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(body),
+        });
+
+      if (path.endsWith("/user") && method === "PUT") {
+        return json(200, { ...MOCK_SESSION.user, new_email: "gh@vive.vn" });
+      }
+      if (path.endsWith("/otp") && method === "POST") return json(200, {});
+      if (path.endsWith("/verify") && method === "POST") {
+        return json(200, {
+          ...MOCK_SESSION,
+          access_token: token,
+          user: {
+            ...MOCK_SESSION.user,
+            id: uid,
+            email: "gh@vive.vn",
+            is_anonymous: false,
+            app_metadata: { provider: "email", providers: ["email"] },
+          },
+        });
+      }
+      if (path.endsWith("/logout")) return route.fulfill({ status: 204, body: "" });
+      return route.fallback();
+    }
+  );
+
+  await page.goto("/dang-nhap");
+  await page.getByRole("textbox", { name: "Email" }).fill("gh@vive.vn");
+  await page.getByRole("button", { name: "Gửi mã" }).click();
+  await page.getByLabel("Mã 6 số").fill("123456");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await page.waitForURL(/\/tai-khoan(\/ho-so)?$/);
+  if (page.url().endsWith("/tai-khoan/ho-so")) {
+    await page.locator('input[name="ten"]').fill("Phan Minh Đức");
+    await page.locator('input[name="ngaySinh"]').fill("1997-04-15");
+    await page.locator('input[name="sdt"]').fill(sdt);
+    await page.locator('input[name="dongYChinhSach"]').check();
+    await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+    await page.waitForURL(/\/tai-khoan$/);
+  }
+}
 
 test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác nhận, tự hết hạn", () => {
   test.beforeEach(async ({ page }) => {
@@ -9,7 +68,9 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
 
   test("1. Màn /giu-hang: xem trước giỏ hàng, validation họ tên & SĐT, toggle ngày đến", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const sdt = testInfo.project.name === "iphone-13" ? "0905100001" : "0905200001";
+    await dangNhapHoSoGiuHang(page, testInfo, sdt);
     await page.goto("/quet");
 
     // Đặt 1 món SRM LOPOE vào giỏ hàng
@@ -30,12 +91,13 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
     // LEG-002: ô chính sách mặc định chưa tick
     await expect(page.getByLabel(/chính sách bảo mật và giữ hàng/)).not.toBeChecked();
 
-    // Bấm xác nhận ngay khi chưa nhập tên -> Báo lỗi
+    // Xoá tên rồi bấm xác nhận -> Báo lỗi
+    const inputTen = page.locator('input#ten');
+    await inputTen.fill("");
     const btnXacNhan = page.getByRole("button", { name: "Xác nhận giữ hàng" });
     await btnXacNhan.click();
 
     // Nhập họ tên
-    const inputTen = page.locator('input#ten');
     await inputTen.fill("Nguyễn Thu Trang");
 
     // Nhập SĐT sai định dạng
@@ -60,7 +122,9 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
     await expect(page.getByText(/Giữ đến 21:00 ngày mai/i)).toBeVisible();
   });
 
-  test("1b. LEG-002: chưa tick chính sách thì báo lỗi và không tạo mã; tick thì tạo được", async ({ page }) => {
+  test("1b. LEG-002: chưa tick chính sách thì báo lỗi và không tạo mã; tick thì tạo được", async ({ page }, testInfo) => {
+    const sdt = testInfo.project.name === "iphone-13" ? "0905100002" : "0905200002";
+    await dangNhapHoSoGiuHang(page, testInfo, sdt);
     await page.goto("/");
     await page.evaluate((key) => {
       window.localStorage.setItem(
@@ -70,7 +134,7 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
     }, KHOA_GIO_HANG);
     await page.goto("/giu-hang");
     await page.locator("input#ten").fill("Phan Minh Đức");
-    await page.locator("input#sdt").fill("0955443322");
+    await page.locator("input#sdt").fill(sdt);
     const o = page.getByLabel(/chính sách bảo mật và giữ hàng/);
     await expect(o).not.toBeChecked();
     await page.getByRole("button", { name: "Xác nhận giữ hàng" }).click();
@@ -85,7 +149,9 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
 
   test("2. Luồng hoàn chỉnh: Tạo mã giữ hàng thành công -> Chuyển sang /giu-hang/[ma] có QR & chi tiết món", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const sdt = testInfo.project.name === "iphone-13" ? "0905100003" : "0905200003";
+    await dangNhapHoSoGiuHang(page, testInfo, sdt);
     await page.goto("/quet");
 
     // Nạp giỏ hàng có 1 sản phẩm
@@ -100,7 +166,7 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
 
     // Điền form hợp lệ kèm email
     await page.locator('input#ten').fill("Phan Minh Đức");
-    await page.locator('input#sdt').fill("0988776655");
+    await page.locator('input#sdt').fill(sdt);
     await page.locator('input#email').fill("duc.test@vive.vn");
 
     // LEG-002: ô chính sách mặc định chưa tick, khách phải tự tick
@@ -141,7 +207,9 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
 
   test("3. Xem trước email tại /dev/email ghi nhận email xác nhận giữ hàng", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const sdt = testInfo.project.name === "iphone-13" ? "0905100004" : "0905200004";
+    await dangNhapHoSoGiuHang(page, testInfo, sdt);
     // Đặt 1 đơn giữ hàng kèm email để test độc lập
     await page.goto("/quet");
     await page.evaluate((key) => {
@@ -153,7 +221,7 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
 
     await page.goto("/giu-hang");
     await page.locator("input#ten").fill("Phan Minh Đức");
-    await page.locator("input#sdt").fill("0977665544");
+    await page.locator("input#sdt").fill(sdt);
     await page.locator("input#email").fill("duc.test@vive.vn");
     await page.getByLabel(/chính sách bảo mật và giữ hàng/).check();
     await page.getByRole("button", { name: "Xác nhận giữ hàng" }).click();
@@ -188,7 +256,9 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
   });
   test("5. Dòng thưởng giữ hàng (DC-02) hiện ở form và trang mã; tắt DC-02 thì mất", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const sdt = testInfo.project.name === "iphone-13" ? "0905100005" : "0905200005";
+    await dangNhapHoSoGiuHang(page, testInfo, sdt);
     const QUA = "Thêm 1 lượt quay vòng quay may mắn";
     const datGio = async () => {
       await page.goto("/quet");
@@ -205,7 +275,7 @@ test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác
     await page.goto("/giu-hang");
     await expect(page.getByTestId("thuong-giu-hang")).toContainText(QUA);
     await page.locator("input#ten").fill("Phan Minh Đức");
-    await page.locator("input#sdt").fill("0966554433");
+    await page.locator("input#sdt").fill(sdt);
     await page.getByLabel(/chính sách bảo mật và giữ hàng/).check();
     await page.getByRole("button", { name: "Xác nhận giữ hàng" }).click();
     await expect(page).toHaveURL(/\/giu-hang\/VIVE-\d{4}/, { timeout: 10000 });

@@ -190,8 +190,8 @@ let dangApDungLocal = false;
 function apDungLocal(daThich: string[], gioHang: ItemGioHang[]): void {
   dangApDungLocal = true;
   try {
-    if (!giongNhau(chuanHoaThich(layDanhSachDaThich()), daThich)) {
-      for (const id of layDanhSachDaThich()) xoaDaThich(id);
+    if (!giongNhau(chuanHoaThich(layDanhSachDaThich({ daDangNhap: true })), daThich)) {
+      for (const id of layDanhSachDaThich({ daDangNhap: true })) xoaDaThich(id);
       // themDaThich thêm vào đầu: thêm ngược để giữ thứ tự.
       for (const id of [...daThich].reverse()) themDaThich(id);
     }
@@ -277,7 +277,10 @@ async function ghiServer(
 type DuLieu = { daThich: string[]; gioHang: ItemGioHang[] };
 
 function docLocal(): DuLieu {
-  return { daThich: chuanHoaThich(layDanhSachDaThich()), gioHang: chuanHoaGio(layGioHang()) };
+  return {
+    daThich: chuanHoaThich(layDanhSachDaThich({ daDangNhap: true })),
+    gioHang: chuanHoaGio(layGioHang()),
+  };
 }
 
 /**

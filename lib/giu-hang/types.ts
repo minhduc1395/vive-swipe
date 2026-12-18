@@ -13,6 +13,7 @@ export interface ThongTinDatGiuHangInput {
   dongYChinhSach: boolean;
   gio: ItemGioHang[];
   khachId?: string;
+  accessToken?: string;
 }
 
 export interface DongGiuHangXacNhan {
@@ -34,6 +35,7 @@ export type MaLoiGiuHang =
   | "gioi_han"
   | "khong_hop_le"
   | "tam_dung"
+  | "can_dang_nhap"
   | "he_thong";
 
 export interface KetQuaTaoGiuHang {
