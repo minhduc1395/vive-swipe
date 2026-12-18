@@ -51,6 +51,8 @@ test.describe("W013 · Supabase, Đo lường ?src= & Ngoại tuyến", () => {
       sessionStorage.clear();
       localStorage.clear();
       localStorage.setItem("vive_da_khao_sat", "true");
+      // W091: lời mời đăng nhập khi thích đè nút quẹt; test này chỉ kiểm hàng đợi ngoại tuyến.
+      localStorage.setItem("vive_moi_dang_nhap_da_hien", "1");
       localStorage.setItem(
         "vive_tra_loi_cau_hoi",
         JSON.stringify({

@@ -119,6 +119,8 @@ test.describe("W016 · Deal cho bạn (/deal) và thẻ deal trong deck", () => 
     await page.addInitScript(() => {
       localStorage.clear();
       localStorage.setItem("vive_da_khao_sat", "true");
+      // W091: tắt lời mời đăng nhập (đè nút quẹt), test này chỉ kiểm thẻ deal.
+      localStorage.setItem("vive_moi_dang_nhap_da_hien", "1");
       // Đã có 4 món thích sẵn
       localStorage.setItem(
         "vive_da_thich",

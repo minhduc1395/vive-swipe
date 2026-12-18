@@ -1,64 +1,6 @@
-import { test, expect, datDaKhaoSat, MOCK_DEALS_SUPABASE, MOCK_SESSION } from "./fixtures";
-import type { Page, TestInfo } from "@playwright/test";
+import { test, expect, datDaKhaoSat, MOCK_DEALS_SUPABASE, dangNhapHoSoGiuHang } from "./fixtures";
 import { KHOA_GIO_HANG } from "@/lib/kho-luu-tru";
 
-const CO_BAT_DANG_NHAP = (process.env.NEXT_PUBLIC_DANG_NHAP_EMAIL ?? "1") === "1";
-
-async function dangNhapHoSoGiuHang(page: Page, testInfo: TestInfo, sdt: string) {
-  if (!CO_BAT_DANG_NHAP) return;
-  const uid = `gh-${testInfo.project.name}-${sdt}`;
-  const token = `mock-user:${uid}`;
-
-  await page.route(
-    (url) => url.pathname.includes("/auth/v1/"),
-    async (route) => {
-      const req = route.request();
-      const path = new URL(req.url()).pathname;
-      const method = req.method();
-      const json = (status: number, body: unknown) =>
-        route.fulfill({
-          status,
-          contentType: "application/json",
-          body: JSON.stringify(body),
-        });
-
-      if (path.endsWith("/user") && method === "PUT") {
-        return json(200, { ...MOCK_SESSION.user, new_email: "gh@vive.vn" });
-      }
-      if (path.endsWith("/otp") && method === "POST") return json(200, {});
-      if (path.endsWith("/verify") && method === "POST") {
-        return json(200, {
-          ...MOCK_SESSION,
-          access_token: token,
-          user: {
-            ...MOCK_SESSION.user,
-            id: uid,
-            email: "gh@vive.vn",
-            is_anonymous: false,
-            app_metadata: { provider: "email", providers: ["email"] },
-          },
-        });
-      }
-      if (path.endsWith("/logout")) return route.fulfill({ status: 204, body: "" });
-      return route.fallback();
-    }
-  );
-
-  await page.goto("/dang-nhap");
-  await page.getByRole("textbox", { name: "Email" }).fill("gh@vive.vn");
-  await page.getByRole("button", { name: "Gửi mã" }).click();
-  await page.getByLabel("Mã 6 số").fill("123456");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await page.waitForURL(/\/tai-khoan(\/ho-so)?$/);
-  if (page.url().endsWith("/tai-khoan/ho-so")) {
-    await page.locator('input[name="ten"]').fill("Phan Minh Đức");
-    await page.locator('input[name="ngaySinh"]').fill("1997-04-15");
-    await page.locator('input[name="sdt"]').fill(sdt);
-    await page.locator('input[name="dongYChinhSach"]').check();
-    await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
-    await page.waitForURL(/\/tai-khoan$/);
-  }
-}
 
 test.describe("W014 · Giữ hàng tại booth, màn mã giữ hàng, email xác nhận, tự hết hạn", () => {
   test.beforeEach(async ({ page }) => {
