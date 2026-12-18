@@ -75,5 +75,9 @@
     "matMang": "Mất kết nối mạng. Kiểm tra mạng rồi thử lại.",
     "chuaCoTaiKhoan": "Email này chưa có tài khoản. Thử lại để tạo mới.",
     "chung": "Có lỗi xảy ra. Thử lại sau ít phút."
+  },
+  "hopDangNhap": {
+    "tieuDe": "Đăng nhập hoặc tạo tài khoản",
+    "moTa": "Chưa có tài khoản? Nhập email, VIVE tạo tài khoản cho bạn ngay."
   }
 }

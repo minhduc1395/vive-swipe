@@ -75,5 +75,9 @@
     "matMang": "No internet connection. Check your connection and try again.",
     "chuaCoTaiKhoan": "No account with this email yet. Try again to create one.",
     "chung": "Something went wrong. Please try again in a few minutes."
+  },
+  "hopDangNhap": {
+    "tieuDe": "Sign in or create an account",
+    "moTa": "No account yet? Enter your email and VIVE creates one for you."
   }
 }

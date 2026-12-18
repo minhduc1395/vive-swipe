@@ -22,9 +22,13 @@ const LOP_O_NHAP =
 
 interface FormDangNhapProps {
   tiep?: string;
+  /** Hộp đăng nhập (BOD 18/12): gọi ngay trước khi chuyển trang sau đăng nhập, để đóng hộp. */
+  onXong?: () => void;
+  /** Hộp đăng nhập: "Để sau" đóng hộp thay vì quay lại trang trước. */
+  onDeSau?: () => void;
 }
 
-export function FormDangNhap({ tiep }: FormDangNhapProps = {}) {
+export function FormDangNhap({ tiep, onXong, onDeSau }: FormDangNhapProps = {}) {
   const router = useRouter();
   const t = useTranslations("tai-khoan");
   const { daTai, daDangNhap } = useTaiKhoan();
@@ -56,6 +60,7 @@ export function FormDangNhap({ tiep }: FormDangNhapProps = {}) {
       const token = data.session?.access_token ?? null;
       const kq = await actionLayHoSo(token);
       if (kq.ok && hoSoDu(kq.hoSo)) {
+        onXong?.();
         router.replace(dich);
         return;
       }
@@ -66,8 +71,9 @@ export function FormDangNhap({ tiep }: FormDangNhapProps = {}) {
       tiep && tiep.startsWith("/") && !tiep.startsWith("//")
         ? `?tiep=${encodeURIComponent(tiep)}`
         : "";
+    onXong?.();
     router.replace(`/tai-khoan/ho-so${thamSoTiep}`);
-  }, [router, tiep]);
+  }, [router, tiep, onXong]);
 
   // Đã đăng nhập sẵn thì kiểm tra hồ sơ và chuyển hướng.
   useEffect(() => {
@@ -137,6 +143,7 @@ export function FormDangNhap({ tiep }: FormDangNhapProps = {}) {
   }
 
   function deSau() {
+    if (onDeSau) return onDeSau();
     if (window.history.length > 1) router.back();
     else router.push("/");
   }
