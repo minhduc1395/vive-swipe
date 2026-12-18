@@ -54,6 +54,8 @@ npp.quet_diem_ban   (ma_diem, san_pham_id, tao_luc)                             
 Quy tắc: giá sỉ, chiết khấu chỉ lấy từ nguồn BOD duyệt (như `data/`), không gõ tay trên giao diện. Không đoán số liệu.
 
 ## 4. Chức năng theo giai đoạn
+> **Thay bởi mục 12 (BOD 18/12).** Bảng dưới là bản nháp ban đầu (NPP có điểm bán riêng); giữ để tham khảo.
+
 | GĐ | Nội dung | Kết quả nghiệm thu |
 |---|---|---|
 | 0. Nền | Repo, CI, Cloud Run `vive-hub`, schema `npp` + RLS, đăng nhập, mời thành viên NPP | 1 NPP thử đăng nhập, chỉ thấy dữ liệu của mình (có test RLS) |
@@ -115,7 +117,7 @@ GĐ0 ~1 tuần (phụ thuộc tài khoản Cloud Run, tên miền), GĐ1–2 ~2 
 | Supabase → Data API → Exposed schemas: thêm `npp` | WEB (qua Management API, token chủ dự án) | **Xong** 18/12; anon gọi `npp` bị chặn 42501 (đúng) |
 | Supabase → Auth → Redirect URLs: thêm `https://hub.viveshop.com.vn/**` (`localhost:3000/**` đã có sẵn) | WEB | **Xong** 18/12 |
 | Cloudflare: R2 bucket `vive-hub-files` (vùng ENAM); Worker `vive-hub`; custom domain `hub.viveshop.com.vn`; secret `SUPABASE_SERVICE_ROLE_KEY` | WEB | **Xong** 18/12; https://hub.viveshop.com.vn chạy (đăng nhập 200, `/` → `/dang-nhap`, noindex) |
-| Deploy tự động khi merge main (GitHub Actions cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; hoặc Cloudflare Workers Builds nối repo) | Chủ dự án | Chờ. Hiện deploy tay bằng `npm run deploy:nhung` (nhúng file tĩnh vào Worker, vì phiên Claude cloud bị chặn bước upload Workers Assets) |
+| Deploy tự động khi merge main (GitHub Actions, secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) | Chủ dự án | Done 18/12 (chạy thử thành công). Dự phòng: `npm run deploy:nhung` |
 | Migration `20261218170000_npp_hub_rpc` (RPC `npp.quyen_cua_toi`, `npp.ds_thanh_vien`, `npp.moi_thanh_vien`) | WEB | **Đã áp** 18/12, test đạt |
 | Khung app Hub (W092) | Claude (BOD 18/12 bảo tự làm) | **Done** 18/12: PR #1–#3 đã merge và deploy; chủ dự án đăng nhập thật thành công |
 | Quyền quản trị Hub cho chủ dự án | WEB | Có sẵn: tài khoản là `quan_tri` ở `public.nhan_vien` nên `private.npp_la_vive_quan_tri()` trả true |
@@ -164,3 +166,34 @@ Theo NPP đang chọn, lọc khoảng ngày (mặc định 7 ngày, có 30 ngày
 
 ### 11.4 Dữ liệu (WEB viết migration)
 `npp.san_pham_npp` (barcode, NPP, thông tin 11.1, giá), `npp.lan_tai_len` (loại: san_pham/kiotviet, người tải, file R2, tổng/lỗi), `npp.phieu_gui` + `npp.phieu_gui_dong` (lô, HSD, SL gửi, SL nhận, đạt, lỗi), `npp.ban_hang_dong` (từ KiotViet, không cột khách), `npp.ma_hang_anh_xa` (mã hàng KiotViet → barcode, hệ số). RLS: NPP chỉ đọc dòng của mình; ghi số bán và ánh xạ chỉ quản trị VIVE.
+
+## 12. Cấu trúc chức năng cho NPP (BOD 18/12)
+BOD chốt 7 mục cho NPP. Tên mục (menu) và nội dung:
+
+| # | Tên trên menu | Nội dung chính | Trạng thái |
+|---|---|---|---|
+| 1 | **Tổng quan** | Doanh thu 7 ngày, sản phẩm bán chạy, tồn sắp hết, phiếu gửi chờ nhận, việc cần làm (giấy tờ sắp hết hạn, đối soát chờ xác nhận, yêu cầu hỗ trợ đang mở) | Có khung (W092), bổ sung dần theo từng mục |
+| 2 | **Sản phẩm & Giao nhận** | Danh mục sản phẩm đã khai (mẫu gộp F02+F03), tải lên/cập nhật, phiếu gửi hàng, biên bản nhận hàng, tồn tại VIVE | W093 (đang giao) |
+| 3 | **Chương trình khuyến mãi** | Chương trình đang chạy và sắp chạy có sản phẩm của NPP; đăng ký/đề xuất chương trình; kết quả từng chương trình | Kế hoạch GĐ3 |
+| 4 | **Doanh thu & Đối soát** | Hiệu quả bán hàng (W094); đối soát tháng: bảng kê bán, hoa hồng VIVE, số tiền thanh toán, xác nhận hai bên, xuất PDF/Excel | W094 + GĐ2 |
+| 5 | **Hồ sơ & Chứng từ** | Hợp đồng, phụ lục, giấy phép kinh doanh, phiếu công bố mỹ phẩm theo sản phẩm, CO/CQ, biên bản giao nhận, biên bản đối soát; hạn hiệu lực và nhắc gia hạn | Kế hoạch GĐ2 |
+| 6 | **Biểu mẫu** | Mẫu khai sản phẩm (F02+F03 gộp), mẫu hợp đồng, quy định trưng bày, hướng dẫn tem phụ; mỗi mẫu có số phiên bản và ngày ban hành | Kế hoạch GĐ2 (mẫu sản phẩm có từ W093) |
+| 7 | **Trung tâm hỗ trợ** | Câu hỏi thường gặp, đầu mối phụ trách của VIVE, gửi yêu cầu hỗ trợ theo loại (sản phẩm, giao nhận, đối soát, khuyến mãi, khác) và theo dõi trạng thái | Kế hoạch GĐ4 |
+
+Menu phụ (chỉ quản trị VIVE): **Quản trị** (nhà phân phối, thành viên, nhập KiotViet, ánh xạ mã hàng, duyệt đề xuất khuyến mãi, xử lý yêu cầu hỗ trợ). Màn **Điểm bán** của GĐ0 ẩn khỏi menu NPP (mô hình mới: NPP cấp hàng cho cửa hàng VIVE, không quản lý điểm bán riêng); bảng `npp.diem_ban` giữ lại.
+
+### 12.1 Lộ trình
+| GĐ | Nội dung | Giao | Nghiệm thu |
+|---|---|---|---|
+| 1 (đang làm) | Menu 7 mục (mục chưa làm hiện trang "Đang phát triển"), Sản phẩm & Giao nhận (W093), Doanh thu: hiệu quả bán hàng (W094) | Antigravity | NPP khai sản phẩm bằng 1 file; VIVE nhận hàng trên Hub; NPP xem doanh thu từ KiotViet |
+| 2 | Đối soát tháng (mục 4); Hồ sơ & Chứng từ (mục 5); Biểu mẫu (mục 6). Dùng chung kho tài liệu R2 + bảng `npp.tai_lieu` | WEB viết schema; Antigravity làm app | Cuối tháng Hub tự lập bảng đối soát, hai bên xác nhận, xuất PDF; NPP và VIVE trao đổi giấy tờ trên Hub, có nhắc hết hạn |
+| 3 | Chương trình khuyến mãi (mục 3): đọc chương trình từ `public.deal` (nguồn `data/deals.yaml`), lọc theo sản phẩm của NPP; NPP gửi đề xuất → quản trị duyệt → WEB đưa vào `data/deals.yaml`; báo cáo doanh thu trong và ngoài thời gian chương trình | WEB (view + đồng bộ), Antigravity (app) | NPP thấy đúng chương trình có hàng mình; đề xuất đi tới VIVE và có kết quả |
+| 4 | Trung tâm hỗ trợ (mục 7): FAQ, yêu cầu hỗ trợ có trạng thái, email báo cho VIVE và NPP; Tổng quan đầy đủ việc cần làm | Antigravity | Yêu cầu tạo, trả lời, đóng được; hai bên nhận email |
+| 5 | Agent: email báo cáo tuần cho NPP, nhắc giấy tờ hết hạn, nhắc đối soát, đọc file KiotViet từ Drive thay tải tay | WEB + n8n | Mỗi luồng tự chạy, lỗi báo về Discord |
+
+### 12.2 BOD cần chốt trước GĐ2–3
+1. Đối soát: chu kỳ tháng (chốt ngày nào), ai bên VIVE xác nhận, thanh toán theo hoa hồng trên giá chưa VAT như F02 đúng không?
+2. Khuyến mãi: NPP chỉ **xem** hay được **đề xuất** chương trình? Ai bên VIVE duyệt? Chi phí khuyến mãi chia thế nào (ảnh hưởng số đối soát)?
+3. Hồ sơ: danh sách giấy tờ bắt buộc với mỗi NPP và mỗi sản phẩm (đề xuất: hợp đồng, GPKD, phiếu công bố, CO/CQ khi hàng nhập khẩu).
+4. Hỗ trợ: đầu mối VIVE cho NPP là ai (tên, SĐT/Zalo, email)? Cam kết thời gian phản hồi?
+5. Ngôn ngữ: chỉ tiếng Việt, hay thêm tiếng Anh cho NPP nước ngoài?
