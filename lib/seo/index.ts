@@ -52,3 +52,24 @@ export const TIEN_TO_KHONG_INDEX: readonly string[] = [
 export function khongChoIndex(duong: string): boolean {
   return TIEN_TO_KHONG_INDEX.some((t) => duong === t || duong.startsWith(`${t}/`));
 }
+
+/** Đường dẫn bản tiếng Anh của một trang: web không có /en, dùng `?lang=en` (proxy.ts đặt ngôn ngữ ngay lượt đầu). */
+export function duongBanTiengAnh(duong: string): string {
+  return `${duong}${duong.includes("?") ? "&" : "?"}lang=en`;
+}
+
+/**
+ * SEO cho khách nước ngoài (BOD 19/12): mỗi trang công khai khai báo 2 bản ngôn ngữ cho Google (hreflang)
+ * và canonical theo đúng ngôn ngữ đang hiện. Trước đây bản tiếng Anh trỏ canonical về bản tiếng Việt nên
+ * Google bỏ qua. Google bò không gửi Accept-Language, nên đường dẫn gốc luôn ra tiếng Việt (x-default).
+ */
+export function alternatesNgonNgu(
+  duong: string,
+  ngonNgu: string
+): { canonical: string; languages: Record<string, string> } {
+  const en = duongBanTiengAnh(duong);
+  return {
+    canonical: ngonNgu === "en" ? en : duong,
+    languages: { vi: duong, en, "x-default": duong },
+  };
+}

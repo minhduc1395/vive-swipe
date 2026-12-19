@@ -1,6 +1,7 @@
+import { alternatesNgonNgu } from "@/lib/seo";
 import { lopNut } from "@/components/ui/Nut";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import Link from "next/link";
 import Image from "next/image";
 import { NutQuayLai } from "@/components/NutQuayLai";
@@ -9,7 +10,7 @@ import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("quet.chao");
-  return { title: t("tieuDeTrang"), description: t("moTaTrang"), alternates: { canonical: "/chao" } };
+  return { title: t("tieuDeTrang"), description: t("moTaTrang"), alternates: alternatesNgonNgu("/chao", await getLocale()) };
 }
 
 export default async function TrangChao() {

@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { DEALS, DOANH_NGHIEP } from "@/lib/data/cong-khai";
 import { CAU_HINH_BOOTH } from "@/lib/cau-hinh";
 import { TRANG_CHU_CONFIG } from "@/lib/trang-chu";
 import { TrangChuClient } from "@/components/trang-chu/TrangChuClient";
 import { docCauHinhLopoe3D } from "@/lib/thu-nghiem/lopoe-3d";
-import { diaChiWeb } from "@/lib/seo";
+import { diaChiWeb, alternatesNgonNgu } from "@/lib/seo";
 import { jsonLdAnToan, taoDuLieuCuaHang } from "@/lib/seo/du-lieu-cau-truc";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("trang-chu.trangChu");
   const seo = await getTranslations("chung.seo");
+  const ngonNgu = await getLocale();
   return {
     // SEO 16/12: tiêu đề tab/Google có chữ "mỹ phẩm Hàn Quốc" + địa điểm; ảnh chia sẻ giữ tên thương hiệu
     title: seo("tieuDeTrangChu"),
     description: seo("moTaTrangChu"),
-    alternates: { canonical: "/" },
+    alternates: alternatesNgonNgu("/", ngonNgu),
     openGraph: {
       type: "website",
       siteName: "VIVE | K-Beauty Experience",
-      url: "/",
+      url: ngonNgu === "en" ? "/?lang=en" : "/",
+      locale: ngonNgu === "en" ? "en_US" : "vi_VN",
+      alternateLocale: ngonNgu === "en" ? ["vi_VN"] : ["en_US"],
       title: t("tieuDe"),
       description: t("moTaMangXaHoi"),
       images: [
@@ -34,7 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function TrangChu() {
+export default async function TrangChu() {
+  const ngonNgu = await getLocale();
   const dealIdsCanDung = new Set(
     [
       TRANG_CHU_CONFIG.dai_thong_bao.deal_id, // tùy chọn: dải chế độ thông báo không có deal
@@ -51,7 +55,7 @@ export default function TrangChu() {
         type="application/ld+json"
         // Dữ liệu cửa hàng cho Google (lib/seo/du-lieu-cau-truc.ts), chỉ lấy từ data/doanh-nghiep.yaml
         dangerouslySetInnerHTML={{
-          __html: jsonLdAnToan(taoDuLieuCuaHang(DOANH_NGHIEP, diaChiWeb(), CAU_HINH_BOOTH.gioMoCua)),
+          __html: jsonLdAnToan(taoDuLieuCuaHang(DOANH_NGHIEP, diaChiWeb(), CAU_HINH_BOOTH.gioMoCua, ngonNgu)),
         }}
       />
       <link

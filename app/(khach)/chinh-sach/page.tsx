@@ -1,3 +1,4 @@
+import { alternatesNgonNgu } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { NutQuayLai } from "@/components/NutQuayLai";
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
       diaDiem: layDiaDiemBooth(ngonNgu),
       congTy: DOANH_NGHIEP.ten_cong_ty,
     }),
-    alternates: { canonical: "/chinh-sach" },
+    alternates: alternatesNgonNgu("/chinh-sach", await getLocale()),
   };
 }
 

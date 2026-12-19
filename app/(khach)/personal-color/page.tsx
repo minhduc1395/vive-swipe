@@ -1,3 +1,4 @@
+import { alternatesNgonNgu } from "@/lib/seo";
 import { lopNut } from "@/components/ui/Nut";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { dinhDangGia } from "@/lib/dinh-dang";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("trang-chu.personalColor");
-  return { title: t("tieuDeTrang"), description: t("moTaTrang"), alternates: { canonical: "/personal-color" } };
+  return { title: t("tieuDeTrang"), description: t("moTaTrang"), alternates: alternatesNgonNgu("/personal-color", await getLocale()) };
 }
 
 const BON_NHOM_MAU: { ma: "xuan" | "ha" | "thu" | "dong"; mau: string[] }[] = [
