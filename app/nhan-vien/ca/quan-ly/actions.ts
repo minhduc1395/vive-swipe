@@ -51,6 +51,8 @@ import {
 } from "@/lib/ca/quan-ly/pos";
 import { tonHang } from "@/lib/ca/ton-hang";
 import type { KhoCa } from "@/lib/ca/kho-ca";
+import { kiemTraPhanHoiDuyet } from "@/lib/ca/yeu-cau-sua";
+import type { CaPhieu, CaYeuCauSua } from "@/lib/ca/types";
 
 const KIEU_MUC: KieuMucChecklist[] = ["tich", "so", "anh", "ghi_chu"];
 const KIEU_VAT_TU: KieuVatTu[] = ["muc", "khac"];
@@ -662,5 +664,63 @@ export async function actionDatLaiMatKhauNhanVien(
     }
 
     return xongCa({ id: mucTieu.id, ten: mucTieu.ten });
+  });
+}
+
+// ===================== W097: Yêu cầu sửa phiếu sau khi khoá =====================
+
+export interface DsYeuCauSuaQuanLy {
+  choDuyet: CaYeuCauSua[];
+  lichSu: CaYeuCauSua[];
+  phieuMap: Record<string, Pick<CaPhieu, "id" | "ngay" | "loai" | "trang_thai">>;
+  tenNguoi: Record<string, string>;
+}
+
+export async function actionDsYeuCauSua(token: string | null): Promise<KetQuaCa<DsYeuCauSuaQuanLy>> {
+  return chayQuanLy(token, "quan_tri", async (_nv, kho) => {
+    const [tatCa, dsNv] = await Promise.all([kho.layYeuCauSuaQuanLy(30), kho.layNhanVien()]);
+    const tenNguoi: Record<string, string> = {};
+    for (const x of dsNv) tenNguoi[x.id] = x.ten;
+
+    const phieuIds = [...new Set(tatCa.map((y) => y.phieu_id))];
+    const dsPhieu = await Promise.all(phieuIds.map((pid) => kho.layPhieu(pid)));
+    const phieuMap: DsYeuCauSuaQuanLy["phieuMap"] = {};
+    for (const p of dsPhieu) {
+      if (p) phieuMap[p.id] = { id: p.id, ngay: p.ngay, loai: p.loai, trang_thai: p.trang_thai };
+    }
+
+    return xongCa({
+      choDuyet: tatCa.filter((y) => y.trang_thai === "cho_duyet"),
+      lichSu: tatCa.filter((y) => y.trang_thai !== "cho_duyet"),
+      phieuMap,
+      tenNguoi,
+    });
+  });
+}
+
+export async function actionDuyetYeuCauSua(
+  token: string | null,
+  id: string,
+  trangThai: "dong_y" | "tu_choi",
+  phanHoi?: string | null,
+): Promise<KetQuaCa<{ yeuCau: CaYeuCauSua }>> {
+  return chayQuanLy(token, "quan_tri", async (nv, kho) => {
+    if (trangThai !== "dong_y" && trangThai !== "tu_choi") {
+      throw new LoiNhapQuanLy("Trạng thái duyệt không hợp lệ.");
+    }
+    const maId = chuoiBatBuocQL(id, "mã yêu cầu", 80);
+    const kt = kiemTraPhanHoiDuyet(phanHoi);
+    if (!kt.ok) throw new LoiNhapQuanLy(kt.loi);
+
+    const kq = await kho.duyetYeuCauSua({
+      id: maId,
+      trang_thai: trangThai,
+      phan_hoi: kt.phanHoi,
+      duyet_boi: nv.id,
+    });
+    if (!kq) {
+      throw new LoiNhapQuanLy("Yêu cầu không tồn tại hoặc đã được duyệt trước đó.");
+    }
+    return xongCa({ yeuCau: kq });
   });
 }

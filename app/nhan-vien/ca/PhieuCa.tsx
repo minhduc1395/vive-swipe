@@ -65,6 +65,7 @@ import {
   type NhatKyQuanTriSua,
 } from "./actions";
 import { Chip, ChipThu } from "./HomNay";
+import { KhoiYeuCauSua } from "./KhoiYeuCauSua";
 import { DongTong, Khoi, OChu, OSo } from "./ONhap";
 
 /** Tiền trên phiếu (BOD 09/12): POS + tổng tiền mặt + hoá đơn đỏ; Mở ca chỉ dùng quỹ đầu. */
@@ -1434,6 +1435,8 @@ export function PhieuCa({
           Lập phiếu mới thay phiếu này
         </button>
       )}
+
+      <KhoiYeuCauSua phieu={phieu} toiId={hn.toi.id} laQuanTri={laQuanTri} />
 
       <KhoiBinhLuan phieu={phieu} toiId={hn.toi.id} />
     </div>

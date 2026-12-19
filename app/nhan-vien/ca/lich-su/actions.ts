@@ -39,6 +39,8 @@ export interface LichSu {
   tu: string;
   den: string;
   laQuanTri: boolean;
+  /** id nhân viên đang xem (W097: người lập phiếu mới thấy nút gửi yêu cầu sửa). */
+  toiId: string;
   muc: MucLichSu[];
   /** id nhân viên → tên (chỉ người có trong danh sách). */
   ten: Record<string, string>;
@@ -137,6 +139,7 @@ export async function actionLichSu(
       tu,
       den,
       laQuanTri,
+      toiId: nv.id,
       muc,
       ten,
       tenSp,
