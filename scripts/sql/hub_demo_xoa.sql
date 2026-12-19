@@ -1,3 +1,4 @@
+-- Gỡ file PDF trong R2: repo vive-distribution-hub, Actions "R2 hồ sơ DEMO", chọn xoa.
 -- Xóa toàn bộ dữ liệu DEMO của Hub (NPP mã DEMO-NPP và bán hàng mã DEMO-*). Chạy lại được.
 do $$
 declare v_npp uuid := (select id from npp.nha_phan_phoi where ma = 'DEMO-NPP');
