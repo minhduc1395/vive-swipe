@@ -252,3 +252,138 @@ Mỗi NPP có deal riêng theo hợp đồng (tỷ lệ hoa hồng, phí quản 
 5. **Thanh toán cho NPP = doanh thu chưa VAT − hoa hồng − phí quản lý − phí khác ± điều chỉnh khuyến mãi.** Bảng kê ghi rõ từng dòng và bộ điều khoản đã dùng.
 
 **AI hỗ trợ nhân viên** (GĐ2, sau khi form tay chạy ổn): nhân viên tải file hợp đồng lên → AI đọc và điền sẵn các ô số liệu, kèm trích đoạn hợp đồng làm căn cứ cho từng ô → nhân viên kiểm tra, sửa, bấm lưu. AI không tự lưu. Dùng chung giới hạn lượt như nút "Chuẩn hóa" ở mục khuyến mãi.
+
+## 13. Giao diện quản trị VIVE (đề xuất WEB 19/12, chờ BOD duyệt)
+
+BOD 19/12: tài khoản quản trị và tài khoản NPP đang dùng chung giao diện; hai bên làm việc khác nhau nên cần giao diện khác nhau. Mục 12 là phía NPP. Mục này là phía VIVE.
+
+### 13.1 Nguyên tắc
+- **NPP nhìn theo "công ty mình"; VIVE nhìn theo "việc phải xử lý" của mọi NPP.** Quản trị mở Hub là thấy ngay hàng đợi việc, không phải chọn NPP trước.
+- **Mọi thứ NPP gửi lên dùng chung một vòng duyệt:**
+  Đã gửi → Đang xem → **Cần bổ sung** (VIVE ghi phản hồi, NPP sửa và gửi lại) → **Đạt** hoặc **Từ chối** (bắt buộc ghi lý do).
+  - Giữ lịch sử từng lần gửi.
+  - Phản hồi gắn được vào từng ô, từng dòng (ví dụ "dòng 3: số công bố hết hạn").
+- **Mỗi thao tác của VIVE:**
+  - ghi vào Nhật ký;
+  - báo cho NPP bằng chuông thông báo trong Hub và email (bản nháp cho tới khi bật gửi thật).
+- **Phân biệt giao diện:**
+  - Quản trị có thanh bên màu tối và nhãn "VIVE nội bộ".
+  - Có nút "Xem như NPP" (chỉ đọc) để kiểm tra NPP đang thấy gì.
+
+### 13.2 Menu quản trị (8 mục)
+
+**1. Hộp việc (trang chủ quản trị)**
+- Hàng đợi chung của mọi NPP, gom theo loại, mỗi loại có số lượng và số ngày tồn:
+  - sản phẩm chờ duyệt
+  - phiếu gửi chờ nhận
+  - hồ sơ chờ kiểm
+  - đề xuất khuyến mãi chờ duyệt
+  - bảng kê chờ xác nhận hoặc NPP khiếu nại
+  - yêu cầu hỗ trợ chưa phân công
+- Lọc theo NPP, loại việc, người phụ trách, quá hạn.
+- Ô cảnh báo:
+  - KiotViet chưa tải hôm nay
+  - hồ sơ hết hạn trong 30 ngày
+  - NPP thiếu hồ sơ bắt buộc
+
+**2. Nhà phân phối**
+- Danh sách: trạng thái, hồ sơ đủ hay thiếu, doanh thu tháng, số việc tồn.
+- Trang chi tiết từng NPP gồm các tab:
+  - Thông tin & thành viên
+  - Điều khoản hợp tác
+  - Sản phẩm
+  - Giao nhận
+  - Hồ sơ
+  - Khuyến mãi
+  - Đối soát
+  - Hỗ trợ
+  - Nhật ký (dòng thời gian mọi sự kiện)
+- Có nút "Xem như NPP".
+
+**3. Duyệt sản phẩm**
+- Sản phẩm mới hoặc thay đổi từ file F02+F03 vào hàng chờ.
+- So sánh cũ với mới, nhất là giá.
+- Kiểm: barcode, số công bố, nhãn phụ, giá theo chính sách (F09).
+- Thao tác: Đạt / Cần bổ sung (phản hồi theo dòng) / Từ chối.
+- Chỉ sản phẩm Đạt mới được đưa vào phiếu gửi hàng.
+
+**4. Nhận hàng (kiểm nhận)**
+- Danh sách phiếu gửi đang chờ nhận.
+- Màn kiểm nhận từng dòng: số nhận, số đạt, số lỗi kèm lý do và ảnh, số tester.
+- Khi xong:
+  - tự tạo **Biên bản giao nhận** PDF và gửi NPP;
+  - NPP Xác nhận hoặc Phản hồi;
+  - có chênh lệch thì tự mở yêu cầu hỗ trợ.
+
+**5. Hồ sơ & Hợp đồng**
+- Kiểm hồ sơ NPP gửi: Đạt / Cần bổ sung / Từ chối.
+- **Gửi hợp đồng, phụ lục đã ký**:
+  - VIVE tải bản đã ký lên;
+  - NPP bấm "Đã nhận" (hoặc ký và gửi lại bản của mình).
+- Gửi bộ hồ sơ hướng dẫn cho từng NPP.
+- Theo dõi giấy tờ sắp hết hạn, nhắc NPP.
+
+**6. Khuyến mãi**
+- Hàng đợi đề xuất.
+- Màn xem xét đặt đề xuất cạnh luật giá: giá sàn F09, biên lợi nhuận, trùng chương trình đang chạy.
+- Thao tác: Duyệt / Yêu cầu chỉnh (NPP sửa, gửi lại, giữ các phiên bản) / Từ chối.
+- Khi Duyệt: tạo nháp chương trình (`public.deal`) để đội khuyến mãi đưa lên web và POS.
+- VIVE cũng **mời NPP tham gia** một chương trình của VIVE; NPP đồng ý hoặc từ chối phần chia chi phí.
+
+**7. Doanh thu & Đối soát**
+- Nhập KiotViet, ánh xạ mã hàng (đã có).
+- Doanh thu theo từng NPP.
+- **Lập bảng kê hàng loạt cuối tháng** cho mọi NPP, hiện trạng thái từng NPP.
+- Đức và Thọ xác nhận.
+- Xử lý khiếu nại: sửa dòng, ghi chú, lập lại bảng kê.
+- Theo dõi hóa đơn đỏ NPP gửi và thanh toán (ngày trả, ủy nhiệm chi).
+
+**8. Hỗ trợ**
+- Hộp thư mọi yêu cầu.
+- Phân công người xử lý.
+- **Ghi chú nội bộ** (NPP không thấy).
+- Mẫu trả lời nhanh, trạng thái.
+
+**Cài đặt**
+- Nhân viên VIVE và vai trò.
+- Biểu mẫu.
+- Người xác nhận đối soát.
+- Hộp thư nháp và cấu hình email.
+
+### 13.3 Vai trò trong VIVE (đề xuất)
+
+| Vai trò | Thấy và làm |
+|---|---|
+| Quản trị | Tất cả |
+| Kho | Nhận hàng, xem sản phẩm |
+| Mua hàng / QA | Duyệt sản phẩm, Hồ sơ & Hợp đồng, Hỗ trợ |
+| Kế toán | Doanh thu & Đối soát, hóa đơn, thanh toán |
+| Marketing | Khuyến mãi |
+
+Giai đoạn đầu chỉ dùng vai trò Quản trị; thêm các vai trò còn lại khi có người dùng thật.
+
+### 13.4 Dữ liệu cần thêm (WEB viết migration)
+- Trạng thái duyệt và phản hồi cho `san_pham_npp` và `tai_lieu`.
+- Bảng `npp.phan_hoi` (phản hồi gắn vào đối tượng và dòng).
+- `npp.nhat_ky` (nhật ký thao tác).
+- `npp.thong_bao` (chuông thông báo cho NPP).
+- Bảng xác nhận đã nhận hợp đồng.
+- Biên bản giao nhận.
+- Thanh toán đối soát.
+- `npp.nhan_vien_vive` (vai trò nội bộ).
+
+### 13.5 Lộ trình
+
+| Bước | Nội dung |
+|---|---|
+| A1 | Tách giao diện quản trị và NPP, Hộp việc, trang NPP chi tiết, "Xem như NPP" |
+| A2 | Vòng duyệt chung (Cần bổ sung, phản hồi, gửi lại) cho sản phẩm, hồ sơ, khuyến mãi; kiểm nhận có biên bản; chuông thông báo NPP |
+| A3 | Gửi hợp đồng đã ký, đối soát hàng loạt, hóa đơn, thanh toán |
+| A4 | Vai trò nội bộ, nhật ký đầy đủ, ghi chú nội bộ, mẫu trả lời |
+
+### 13.6 Cần BOD chốt
+1. Sản phẩm có phải được VIVE duyệt thì mới được gửi hàng không?
+2. Kho có tài khoản riêng, chỉ thấy mục Nhận hàng không?
+3. Hợp đồng đã ký: dùng bản scan PDF hay ký số?
+4. Bảng kê: cần cả Đức **và** Thọ xác nhận, hay một trong hai là đủ?
+5. Khuyến mãi được duyệt có tự tạo nháp chương trình trên web/POS không, hay chỉ báo cho đội khuyến mãi?
