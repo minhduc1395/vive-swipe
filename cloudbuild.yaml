@@ -25,6 +25,9 @@ steps:
       - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE_NAME}"
 
   # 3. Deploy lên Google Cloud Run
+  # Lưu ý (19/12): 2 PR gộp sát nhau thì 2 bản build chạy song song, bản nào deploy sau thắng.
+  # Bản của PR cũ hơn xong sau có thể đè bản mới (#331 đè #332). Gộp cách nhau vài phút, hoặc
+  # sau khi deploy kiểm trang thật; nếu bị đè thì gộp thêm 1 commit để build lại main.
   - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
     entrypoint: gcloud
     args:
