@@ -448,3 +448,9 @@ Phần A2–A4 làm sau.
 - Cần BOD/quản trị điền ở Cài đặt → Thư: email người xác nhận bảng kê (Thọ), email người nhận bản chốt (Đức).
 - BOD 19/12 (bổ sung): chưa có nhân viên kho. Nhân viên trực trong `public.nhan_vien` đăng nhập Hub (OTP email) được giao diện Kho; chỉ xác nhận nhận hàng khi đang trong ca (`private.npp_dang_trong_ca()`, cùng luật `nguoiDangTrongCa` của app nhân viên, tách thế giới thật / thử). Ngoài ca: chỉ xem, RPC báo `ngoai_ca`. `quyen_cua_toi` thêm `kho_theo_ca`, `dang_trong_ca`.
 - Cài đặt thử (19/12): người xác nhận bảng kê = BOD; người nhận bản chốt = `test@vive.vn`. Khi chạy thật đổi sang Thọ / Đức ở Cài đặt → Thư.
+
+### 13.10 Doanh thu, đối soát, thẻ sản phẩm (BOD 19/12)
+- Doanh thu: "Doanh thu về NPP" + ô "Doanh thu về NPP sau thuế (ước tính)" = tiền về × (1 + thuế suất sản phẩm). Bảng theo sản phẩm: SP, SL, giá bán lẻ, doanh thu, về NPP, về NPP sau thuế.
+- Bảng kê đối soát theo thứ tự: Doanh thu (chưa VAT) → Hoa hồng VIVE (chưa VAT) → Phí quản lý → Phí khác → (Điều chỉnh KM, chỉ hiện khi ≠ 0) → Lợi nhuận chuyển cho NPP → VAT → Thanh toán cho NPP (sau VAT). VAT = lợi nhuận × thuế suất bình quân gia quyền của hàng bán (giả định của WEB, chờ BOD xác nhận). `doi_soat` thêm `vat`, `thanh_toan_sau_vat`; chi tiết tách dòng hàng tặng (doanh thu 0đ) để NPP xuất hóa đơn. Migration `20261219140000_npp_hub_bang_ke_vat.sql`. Bảng kê đã lập giữ chi tiết cũ đến khi lập lại.
+- Bỏ các chú thích nội bộ trên trang Điều khoản, Doanh thu, Đối soát.
+- Thẻ sản phẩm: thu gọn mặc định (bấm để mở, bấm khoảng trống để thu), nút Sửa cuối hàng, mục Hình ảnh: link thư mục ảnh (`san_pham_npp.link_anh`) hoặc tải ảnh từ máy (`tai_lieu` loại `anh_san_pham`, gắn sản phẩm, file ở R2). Migration `20261219150000_npp_hub_anh_san_pham.sql`.
