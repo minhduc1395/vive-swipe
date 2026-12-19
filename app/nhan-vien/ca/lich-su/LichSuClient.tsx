@@ -290,7 +290,7 @@ function ManLichSu({ phien }: { phien: PhienNhanVien }) {
       )}
       <BaoLoi loi={loi} />
 
-      {phieuMo && <XemPhieu id={phieuMo} laQuanTri={ls.laQuanTri} onDong={() => setPhieuMo(null)} />}
+      {phieuMo && <XemPhieu id={phieuMo} laQuanTri={ls.laQuanTri} toiId={ls.toiId} onDong={() => setPhieuMo(null)} />}
 
       {ngay.length > 0 && <ChuThichMau muc={ls.muc} />}
 

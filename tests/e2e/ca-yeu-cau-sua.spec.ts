@@ -103,5 +103,12 @@ test.describe("W097 · Yêu cầu sửa phiếu sau ca", () => {
     await expect(ds).toContainText("Đã đồng ý (chờ sửa 12h trưa)");
     await expect(ds).toContainText("Từ chối");
     await expect(ds).toContainText("Không cần sửa ghi chú này");
+
+    // 5. Ca đã qua thì mở từ Lịch sử: người lập vẫn thấy nút và gửi được
+    await page.goto("/nhan-vien/ca/lich-su");
+    await page.getByRole("button", { name: "Xem phiếu" }).first().click();
+    const khoiLs = page.getByTestId("khoi-yeu-cau-sua");
+    await expect(khoiLs.getByRole("button", { name: "Gửi yêu cầu sửa" })).toBeVisible();
+    await expect(khoiLs.getByTestId("ds-yeu-cau-sua")).toContainText("480.000đ");
   });
 });
