@@ -5,8 +5,16 @@ import type { DoanhNghiep } from "@/lib/data/types";
  * có địa chỉ thật (SEO 16/12). Chỉ dùng thông tin đã có trên web (data/doanh-nghiep.yaml, giờ mở cửa
  * ở chân trang); trường nào trống thì bỏ, không tự điền.
  */
-export function taoDuLieuCuaHang(dn: DoanhNghiep, goc: string, gioMoCua: string): Record<string, unknown>[] {
+export function taoDuLieuCuaHang(
+  dn: DoanhNghiep,
+  goc: string,
+  gioMoCua: string,
+  ngonNgu: string = "vi"
+): Record<string, unknown>[] {
   const url = `${goc}/`;
+  const en = ngonNgu === "en";
+  // Bản tiếng Anh (?lang=en, BOD 19/12): mô tả + địa chỉ tiếng Anh cho khách nước ngoài tìm thấy
+  const diaChi = en && dn.dia_chi_booth_en ? dn.dia_chi_booth_en : dn.dia_chi_booth ?? dn.dia_diem_booth;
   const gio = /^(\d{2}:\d{2})-(\d{2}:\d{2})$/.exec(gioMoCua.trim());
   const cuaHang: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -14,11 +22,15 @@ export function taoDuLieuCuaHang(dn: DoanhNghiep, goc: string, gioMoCua: string)
     "@id": `${url}#cua-hang`,
     name: dn.ten_cua_hang,
     alternateName: "VIVE",
-    description: "Cửa hàng mỹ phẩm Hàn Quốc tại Tầng LL2 Union Square, TP Hồ Chí Minh.",
-    url,
+    description: en
+      ? "Korean beauty store (K-beauty skincare and cosmetics) at Level LL2, Union Square, 171 Dong Khoi, Ho Chi Minh City (Saigon, formerly District 1)."
+      : "Cửa hàng mỹ phẩm Hàn Quốc tại Tầng LL2 Union Square, TP Hồ Chí Minh.",
+    url: en ? `${url}?lang=en` : url,
     image: `${goc}/brand/og-image.png`,
     logo: `${goc}/icon.png`,
-    address: diaChiBuuChinh(dn.dia_chi_booth ?? dn.dia_diem_booth),
+    address: diaChiBuuChinh(diaChi),
+    currenciesAccepted: "VND",
+    containedInPlace: { "@type": "ShoppingCenter", name: "Union Square Saigon" },
     parentOrganization: { "@type": "Organization", name: dn.ten_cong_ty, taxID: dn.ma_so_thue },
   };
   if (dn.email) cuaHang.email = dn.email;
@@ -41,7 +53,7 @@ export function taoDuLieuCuaHang(dn: DoanhNghiep, goc: string, gioMoCua: string)
     name: "VIVE",
     alternateName: dn.ten_cua_hang,
     url,
-    inLanguage: ["vi", "en"],
+    inLanguage: en ? "en" : "vi",
     publisher: { "@id": `${url}#cua-hang` },
   };
   return [cuaHang, web];

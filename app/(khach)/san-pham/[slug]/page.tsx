@@ -14,7 +14,7 @@ import {
   layDuLieuTrangQr,
   layTenHienThiQr,
 } from "@/lib/goi-y/san-pham-qr";
-import { diaChiWeb } from "@/lib/seo";
+import { diaChiWeb, alternatesNgonNgu } from "@/lib/seo";
 import { jsonLdAnToan, taoDuLieuSanPham } from "@/lib/seo/du-lieu-cau-truc";
 import { duongDanSanPham, layMaQrTuSlug } from "@/lib/seo/san-pham-url";
 
@@ -69,7 +69,7 @@ export async function generateMetadata({
   return {
     title: tieuDe,
     description: moTa.slice(0, 300),
-    alternates: { canonical: duong },
+    alternates: alternatesNgonNgu(duong, ngonNgu),
     // Sản phẩm tạm ngừng: vẫn mở được nhưng không đưa lên Google
     robots: laTamNgung(sp) ? { index: false, follow: true } : undefined,
     openGraph: {
