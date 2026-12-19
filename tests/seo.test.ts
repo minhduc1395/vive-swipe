@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { khongChoIndex, TIEN_TO_KHONG_INDEX, TRANG_CONG_KHAI } from "@/lib/seo";
+import { alternatesNgonNgu, duongBanTiengAnh, khongChoIndex, TIEN_TO_KHONG_INDEX, TRANG_CONG_KHAI } from "@/lib/seo";
 import { diaChiBuuChinh, jsonLdAnToan, taoDuLieuCuaHang } from "@/lib/seo/du-lieu-cau-truc";
 import { DOANH_NGHIEP } from "@/lib/data/cong-khai";
 import robots from "@/app/robots";
@@ -140,5 +140,37 @@ describe("SEO: địa chỉ trang sản phẩm /san-pham/<ten>-<ma_qr>", () => {
     );
     expect(khong.offers).toBeUndefined();
     expect(khong.brand).toBeUndefined();
+  });
+});
+
+describe("SEO: khách nước ngoài, bản tiếng Anh (BOD 19/12)", () => {
+  it("hreflang vi/en/x-default, canonical theo ngôn ngữ đang hiện", () => {
+    expect(alternatesNgonNgu("/deal", "vi")).toEqual({
+      canonical: "/deal",
+      languages: { vi: "/deal", en: "/deal?lang=en", "x-default": "/deal" },
+    });
+    expect(alternatesNgonNgu("/", "en").canonical).toBe("/?lang=en");
+    expect(duongBanTiengAnh("/a?b=1")).toBe("/a?b=1&lang=en");
+  });
+
+  it("sitemap kèm bản tiếng Anh cho từng URL", async () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://viveshop.com.vn";
+    const ds = await sitemap();
+    const deal = ds.find((d) => d.url === "https://viveshop.com.vn/deal");
+    expect(deal?.alternates?.languages).toEqual({
+      vi: "https://viveshop.com.vn/deal",
+      en: "https://viveshop.com.vn/deal?lang=en",
+    });
+    const chu = ds.find((d) => d.url === "https://viveshop.com.vn/");
+    expect(chu?.alternates?.languages).toMatchObject({ en: "https://viveshop.com.vn/?lang=en" });
+  });
+
+  it("JSON-LD tiếng Anh: mô tả và địa chỉ tiếng Anh, cùng @id cửa hàng", () => {
+    const [vi] = taoDuLieuCuaHang(DOANH_NGHIEP, "https://viveshop.com.vn", "10:00-21:00");
+    const [en, web] = taoDuLieuCuaHang(DOANH_NGHIEP, "https://viveshop.com.vn", "10:00-21:00", "en");
+    expect(en["@id"]).toBe(vi["@id"]);
+    expect(String(en.description)).toMatch(/Korean/);
+    expect(en.address).toMatchObject({ addressRegion: "Ho Chi Minh City", addressLocality: "Sai Gon Ward" });
+    expect(web.inLanguage).toBe("en");
   });
 });

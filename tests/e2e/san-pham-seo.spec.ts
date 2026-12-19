@@ -11,6 +11,19 @@ test.describe("SEO 16/12 · Trang sản phẩm /san-pham/<ten>-<ma_qr>", () => {
     expect(JSON.parse(jsonLd ?? "{}")["@type"]).toBe("Product");
   });
 
+  test("bản tiếng Anh (?lang=en): canonical và hreflang cho khách nước ngoài (BOD 19/12)", async ({ page }) => {
+    await page.goto("/san-pham/sp0001?lang=vi");
+    const duong = new URL(page.url()).pathname;
+    await page.goto(`${duong}?lang=en`);
+    await expect(page).toHaveURL(new RegExp(`${duong}\\?lang=en$`));
+    expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/-sp0001\?lang=en$/);
+    expect(await page.locator('link[rel="alternate"][hreflang="vi"]').getAttribute("href")).toMatch(/-sp0001$/);
+    expect(await page.locator('link[rel="alternate"][hreflang="x-default"]').getAttribute("href")).toMatch(/-sp0001$/);
+    await page.goto("/?lang=en");
+    expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/\?lang=en$/);
+    expect(await page.title()).toMatch(/Korean Skincare/);
+  });
+
   test("link QR cũ /q/sp0001 vẫn mở trang sản phẩm như trước", async ({ page }) => {
     const res = await page.goto("/q/sp0001?lang=vi");
     expect(res?.status()).toBe(200);
