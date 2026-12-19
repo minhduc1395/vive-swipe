@@ -438,3 +438,11 @@ Task W096 gồm:
 - sự kiện gửi Team Hub.
 
 Phần A2–A4 làm sau.
+
+### 13.9 Đã làm (W096, 19/12)
+- Vai trò `vive_kho` (Cài đặt → mời thành viên, vai trò "Kho VIVE", bỏ trống NPP). Kho chỉ thấy `/phieu-gui`, xác nhận nhận hàng qua RPC `npp.nhan_phieu_gui(p_id, p_dong, p_ghi_chu)`; lệch số lượng sinh sự kiện `phieu_gui.chenh_lech`.
+- Quản trị: Hộp việc (trang chủ), `/nha-phan-phoi`, `/nha-phan-phoi/[id]`, "Xem như NPP" (cookie `hub_xem_npp`, 8 giờ, giao diện chỉ đọc).
+- `san_pham_npp` thêm `gia_san`, `han_su_dung_thang`; file Excel 17 cột.
+- `cau_hinh.nguoi_nhan_ban_chot`; `doi_soat_chuyen` từ chối `khong_phai_nguoi_xac_nhan` khi người xác nhận không nằm trong danh sách (danh sách rỗng: mọi quản trị).
+- Chuyển sự kiện: trigger → `npp.su_kien_ra` (trừ NPP DEMO) → n8n "VIVE Hub NPP → Team Hub Nhật ký" gọi `public.npp_su_kien_nhan` / `public.npp_su_kien_xong` bằng khóa chuyển (DB chỉ giữ SHA-256 ở `private.npp_khoa_chuyen`). Sự kiện kẹt `dang_gui` quá 15 phút được thử lại, quá 5 lần chuyển `loi`. Đổi khóa: cập nhật hash trong DB và body 2 nút HTTP của workflow.
+- Cần BOD/quản trị điền ở Cài đặt → Thư: email người xác nhận bảng kê (Thọ), email người nhận bản chốt (Đức).
