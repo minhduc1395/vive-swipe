@@ -8,6 +8,7 @@ import { ngayNgan } from "@/lib/ca/lich-truc";
 import { ngayVN } from "@/lib/ca/tinh";
 import { dinhDangTienGio } from "@/lib/dinh-dang";
 import { ChipThu } from "../HomNay";
+import { KhoiYeuCauSua } from "../KhoiYeuCauSua";
 import { actionChiTietPhieu, actionNhatKy, type ChiTietPhieuXem, type DongNhatKyXem } from "./actions";
 import { actionQuanTriSuaPhieu, type TienNhap } from "../actions";
 import { BaoLoi, LOP_NUT_PHU } from "./KhungCa";
@@ -81,10 +82,12 @@ export function NhatKySua({ bang, id }: { bang: Parameters<typeof actionNhatKy>[
 export function XemPhieu({
   id,
   laQuanTri,
+  toiId,
   onDong,
 }: {
   id: string;
   laQuanTri: boolean;
+  toiId?: string;
   onDong: () => void;
 }) {
   const [ct, setCt] = useState<ChiTietPhieuXem | null>(null);
@@ -290,6 +293,10 @@ export function XemPhieu({
                 ))}
               </div>
             </Muc>
+          )}
+
+          {toiId && (
+            <KhoiYeuCauSua phieu={ct.phieu} toiId={toiId} laQuanTri={laQuanTri} />
           )}
 
           {laQuanTri && (

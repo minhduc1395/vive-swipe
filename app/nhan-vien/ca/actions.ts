@@ -29,6 +29,7 @@ import { LoiAnhDrive, taiAnhLenDrive } from "@/lib/ca/anh-drive";
 import { conSuaDuoc, khoaMenhGiaLa, ngayVN, tienMatTuMenhGia } from "@/lib/ca/tinh";
 import { ANH_TOI_DA_BYTE, donViDem, timSanPhamNhap, type DonViDem } from "@/lib/ca/nhap-hang";
 import {
+  TEN_PHIEU,
   GHI_CHU_VAT_TU_TOI_DA,
   chuanHoaVatTu,
   batDauCaHienTai,
@@ -77,6 +78,11 @@ import {
   quyenBinhLuan,
   type LanQuanTriSua,
 } from "@/lib/ca/quan-tri-sua";
+import {
+  duocGuiYeuCauSua,
+  kiemTraNoiDungYeuCau,
+} from "@/lib/ca/yeu-cau-sua";
+import { guiEmailYeuCauSua } from "@/lib/email/yeu-cau-sua";
 import {
   BANG_DONG,
   CHE_DO_DEM,
@@ -1650,5 +1656,84 @@ export async function actionLuuLichTruc(
     }
     await kho.luuLichTruc(ngay, sach, nv.id);
     return xong({ soDong: sach.length });
+  });
+}
+
+// ===================== W097: Yêu cầu sửa phiếu sau khi khoá =====================
+
+export async function actionYeuCauSuaPhieu(
+  token: string | null,
+  phieuId: string,
+): Promise<KetQuaCa<{ ds: import("@/lib/ca/types").CaYeuCauSua[] }>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const id = chuoiBatBuoc(phieuId, "mã phiếu", 80);
+    const ds = await kho.layYeuCauSuaTheoPhieu(id);
+    const loc = nv.vaiTro === "quan_tri" ? ds : ds.filter((y) => y.nguoi_gui === nv.id);
+    return xong({ ds: loc });
+  });
+}
+
+export async function actionGuiYeuCauSua(
+  token: string | null,
+  phieuId: string,
+  noiDung: string,
+): Promise<KetQuaCa<{ yeuCau: import("@/lib/ca/types").CaYeuCauSua }>> {
+  return chay(token, "nhan_vien", async (nv, kho) => {
+    const id = chuoiBatBuoc(phieuId, "mã phiếu", 80);
+    const kt = kiemTraNoiDungYeuCau(noiDung);
+    if (!kt.ok) throw new LoiNhap(kt.loi);
+
+    const phieu = await kho.layPhieu(id);
+    if (!phieu) return { ok: false, ma: "khong_tim_thay", loi: "Không tìm thấy phiếu." };
+    if (!duocGuiYeuCauSua(phieu, nv.id)) {
+      return {
+        ok: false,
+        ma: "khong_quyen",
+        loi: "Chỉ người lập phiếu mới được gửi yêu cầu sửa sau khi phiếu đã khoá.",
+      };
+    }
+
+    const yeuCau = await kho.taoYeuCauSua({
+      phieu_id: id,
+      nguoi_gui: nv.id,
+      noi_dung: kt.noiDung,
+    });
+
+    // Gửi email báo BOD SAU KHI đã lưu. Lỗi gửi mail KHÔNG làm hỏng việc lưu yêu cầu.
+    try {
+      const dsNv = await kho.layNhanVien();
+      const quanTriIds = dsNv.filter((x) => x.vai_tro === "quan_tri").map((x) => x.id);
+      if (quanTriIds.length > 0) {
+        const emailMap = await kho.layEmailNhanVien(quanTriIds);
+        const [, mm, dd] = phieu.ngay.split("-");
+        const ngayNgan = dd && mm ? `${dd}/${mm}` : phieu.ngay;
+        const tenNv = dsNv.find((x) => x.id === nv.id)?.ten ?? nv.ten;
+        const loaiPhieu = TEN_PHIEU[phieu.loai] ?? phieu.loai;
+
+        await Promise.allSettled(
+          quanTriIds.map(async (qtId) => {
+            const to = emailMap[qtId];
+            if (!to) return;
+            const kqMail = await guiEmailYeuCauSua({
+              to,
+              tenNhanVien: tenNv,
+              ngay: ngayNgan,
+              loaiPhieu,
+              noiDung: kt.noiDung,
+            });
+            if (!kqMail.ok) {
+              console.error("[W097] guiEmailYeuCauSua thất bại", {
+                ma: kqMail.error,
+                phieuId: id,
+              });
+            }
+          }),
+        );
+      }
+    } catch {
+      console.error("[W097] loi gui email bao BOD", { phieuId: id });
+    }
+
+    return xong({ yeuCau });
   });
 }

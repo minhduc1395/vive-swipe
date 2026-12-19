@@ -279,3 +279,26 @@ export interface CaNhatKy {
   cu: Record<string, unknown> | null;
   moi: Record<string, unknown> | null;
 }
+
+/** W097: Trạng thái yêu cầu sửa phiếu ca sau khi khoá. */
+export type TrangThaiYeuCauSua =
+  | "cho_duyet"
+  | "dong_y"
+  | "tu_choi"
+  | "da_sua"
+  | "khong_sua_duoc";
+
+/** public.ca_yeu_cau_sua (W097, BOD 19/12). */
+export interface CaYeuCauSua {
+  id: string;
+  phieu_id: string;
+  nguoi_gui: string;
+  noi_dung: string;
+  trang_thai: TrangThaiYeuCauSua;
+  phan_hoi: string | null;
+  gui_luc: string;
+  duyet_boi: string | null;
+  duyet_luc: string | null;
+  xu_ly_luc: string | null;
+  ghi_chu_xu_ly: string | null;
+}

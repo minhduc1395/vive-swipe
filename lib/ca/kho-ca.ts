@@ -25,6 +25,7 @@ import type {
   CaTien,
   CaTienGhi,
   CaVatTu,
+  CaYeuCauSua,
   DongTheoBang,
   LoaiPhieu,
   NhanVienCa,
@@ -135,6 +136,19 @@ export interface KhoCa {
   luuNhapMay(x: Pick<CaNhapMay, "phieu_id" | "nguoi" | "du_lieu" | "luu_tren_may_luc">): Promise<CaNhapMay>;
   /** Nháp còn trên máy của các phiếu. */
   layNhapMay(phieuIds: string[]): Promise<CaNhapMay[]>;
+  /** W097: Danh sách yêu cầu sửa của 1 phiếu (mới nhất trước). */
+  layYeuCauSuaTheoPhieu(phieuId: string): Promise<CaYeuCauSua[]>;
+  /** W097: Tạo yêu cầu sửa phiếu sau khi khoá (tối đa 3 yêu cầu cho_duyet / phiếu). */
+  taoYeuCauSua(input: { phieu_id: string; nguoi_gui: string; noi_dung: string }): Promise<CaYeuCauSua>;
+  /** W097: Quản trị xem toàn bộ yêu cầu chờ duyệt + lịch sử xử lý trong `soNgayLichSu` ngày gần nhất. */
+  layYeuCauSuaQuanLy(soNgayLichSu?: number): Promise<CaYeuCauSua[]>;
+  /** W097: Quản trị duyệt cho_duyet → dong_y / tu_choi. */
+  duyetYeuCauSua(input: {
+    id: string;
+    trang_thai: "dong_y" | "tu_choi";
+    phan_hoi: string | null;
+    duyet_boi: string;
+  }): Promise<CaYeuCauSua | null>;
 }
 
 export const BUCKET_ANH = "ca-anh";
@@ -431,6 +445,80 @@ export class KhoCaSupabase implements KhoCa {
     return (data ?? []) as CaNhapMay[];
   }
 
+  async layYeuCauSuaTheoPhieu(phieuId: string) {
+    const { data, error } = await this.db
+      .from("ca_yeu_cau_sua")
+      .select("*")
+      .eq("phieu_id", phieuId)
+      .order("gui_luc", { ascending: false })
+      .limit(100);
+    nem(error);
+    return (data ?? []) as CaYeuCauSua[];
+  }
+
+  async taoYeuCauSua(input: { phieu_id: string; nguoi_gui: string; noi_dung: string }) {
+    const { count, error: errDem } = await this.db
+      .from("ca_yeu_cau_sua")
+      .select("id", { count: "exact", head: true })
+      .eq("phieu_id", input.phieu_id)
+      .eq("trang_thai", "cho_duyet");
+    nem(errDem);
+    if ((count ?? 0) >= 3) {
+      throw new LoiKhoCa("Phiếu này đã có tối đa 3 yêu cầu đang chờ duyệt.", "CA_YEU_CAU_TOI_DA");
+    }
+    const { data, error } = await this.db
+      .from("ca_yeu_cau_sua")
+      .insert({
+        phieu_id: input.phieu_id,
+        nguoi_gui: input.nguoi_gui,
+        noi_dung: input.noi_dung,
+        trang_thai: "cho_duyet",
+      })
+      .select("*")
+      .single();
+    if (error) {
+      if (error.code === "42501") {
+        throw new LoiKhoCa("Không gửi được yêu cầu (chỉ người lập phiếu, tối đa 3 yêu cầu đang chờ).", "CA_YEU_CAU_TOI_DA");
+      }
+      nem(error);
+    }
+    return data as CaYeuCauSua;
+  }
+
+  async layYeuCauSuaQuanLy(soNgayLichSu = 30) {
+    const moc = new Date(Date.now() - soNgayLichSu * 86_400_000).toISOString();
+    const { data, error } = await this.db
+      .from("ca_yeu_cau_sua")
+      .select("*")
+      .or(`trang_thai.eq.cho_duyet,gui_luc.gte.${moc}`)
+      .order("gui_luc", { ascending: false })
+      .limit(500);
+    nem(error);
+    return (data ?? []) as CaYeuCauSua[];
+  }
+
+  async duyetYeuCauSua(input: {
+    id: string;
+    trang_thai: "dong_y" | "tu_choi";
+    phan_hoi: string | null;
+    duyet_boi: string;
+  }) {
+    const { data, error } = await this.db
+      .from("ca_yeu_cau_sua")
+      .update({
+        trang_thai: input.trang_thai,
+        phan_hoi: input.phan_hoi,
+        duyet_boi: input.duyet_boi,
+        duyet_luc: new Date().toISOString(),
+      })
+      .eq("id", input.id)
+      .eq("trang_thai", "cho_duyet")
+      .select("*")
+      .maybeSingle();
+    nem(error);
+    return (data ?? null) as CaYeuCauSua | null;
+  }
+
   async layNhatKyPhieu(phieuId: string) {
     const { data, error } = await this.db
       .from("ca_nhat_ky")
@@ -525,6 +613,8 @@ interface KhoTamDuLieu {
   nhatKy: CaNhatKy[];
   /** `ca_nhap_may` (BOD 13/12). */
   nhapMay?: CaNhapMay[];
+  /** `ca_yeu_cau_sua` (W097, BOD 19/12). */
+  yeuCauSua?: CaYeuCauSua[];
 }
 
 declare global {
@@ -952,6 +1042,71 @@ export class KhoCaTam implements KhoCa {
 
   async layNhapMay(phieuIds: string[]) {
     return banSao((duLieuTam(this.khoang).nhapMay ?? []).filter((n) => phieuIds.includes(n.phieu_id)));
+  }
+
+  async layYeuCauSuaTheoPhieu(phieuId: string) {
+    const ds = (duLieuTam(this.khoang).yeuCauSua ?? []).filter((y) => y.phieu_id === phieuId);
+    return banSao([...ds].sort((a, b) => b.gui_luc.localeCompare(a.gui_luc)));
+  }
+
+  async taoYeuCauSua(input: { phieu_id: string; nguoi_gui: string; noi_dung: string }) {
+    const kho = duLieuTam(this.khoang);
+    const phieu = kho.phieu.find((p) => p.id === input.phieu_id);
+    if (!phieu) throw new LoiKhoCa("Phiếu không tồn tại", "23503");
+    if (phieu.trang_thai === "nhap" || phieu.nguoi_lap !== input.nguoi_gui) {
+      throw new LoiKhoCa("Chỉ người lập phiếu mới được gửi yêu cầu sửa sau khi phiếu đã khoá.", "42501");
+    }
+    const sach = input.noi_dung.trim();
+    if (sach.length < 5 || sach.length > 1000) {
+      throw new LoiKhoCa("Nội dung yêu cầu phải từ 5 đến 1000 ký tự.", "23514");
+    }
+    kho.yeuCauSua ??= [];
+    const dangCho = kho.yeuCauSua.filter(
+      (y) => y.phieu_id === input.phieu_id && y.trang_thai === "cho_duyet",
+    ).length;
+    if (dangCho >= 3) {
+      throw new LoiKhoCa("Phiếu này đã có tối đa 3 yêu cầu đang chờ duyệt.", "CA_YEU_CAU_TOI_DA");
+    }
+    const moi: CaYeuCauSua = {
+      id: `ycs-${kho.soTiep++}`,
+      phieu_id: input.phieu_id,
+      nguoi_gui: input.nguoi_gui,
+      noi_dung: sach,
+      trang_thai: "cho_duyet",
+      phan_hoi: null,
+      gui_luc: new Date().toISOString(),
+      duyet_boi: null,
+      duyet_luc: null,
+      xu_ly_luc: null,
+      ghi_chu_xu_ly: null,
+    };
+    kho.yeuCauSua.push(moi);
+    return banSao(moi);
+  }
+
+  async layYeuCauSuaQuanLy(soNgayLichSu = 30) {
+    const moc = Date.now() - soNgayLichSu * 86_400_000;
+    const ds = (duLieuTam(this.khoang).yeuCauSua ?? []).filter(
+      (y) => y.trang_thai === "cho_duyet" || new Date(y.gui_luc).getTime() >= moc,
+    );
+    return banSao([...ds].sort((a, b) => b.gui_luc.localeCompare(a.gui_luc)));
+  }
+
+  async duyetYeuCauSua(input: {
+    id: string;
+    trang_thai: "dong_y" | "tu_choi";
+    phan_hoi: string | null;
+    duyet_boi: string;
+  }) {
+    const kho = duLieuTam(this.khoang);
+    kho.yeuCauSua ??= [];
+    const cu = kho.yeuCauSua.find((y) => y.id === input.id);
+    if (!cu || cu.trang_thai !== "cho_duyet") return null;
+    cu.trang_thai = input.trang_thai;
+    cu.phan_hoi = input.phan_hoi;
+    cu.duyet_boi = input.duyet_boi;
+    cu.duyet_luc = new Date().toISOString();
+    return banSao(cu);
   }
 
   async layNhatKyPhieu(phieuId: string) {
