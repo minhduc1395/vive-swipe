@@ -463,3 +463,10 @@ Phần A2–A4 làm sau.
 - Trạng thái: `cho_nhan` (chờ VIVE xác nhận) → `da_xac_nhan` (VIVE xác nhận đơn, RPC `npp.xac_nhan_phieu_gui`) → `da_nhan` (kiểm nhận, RPC `npp.nhan_phieu_gui`) hoặc `huy`. NCC sửa/hủy được khi VIVE chưa xác nhận. Quyền xác nhận và kiểm nhận: quản trị, `vive_kho`, nhân viên trực đang trong ca.
 - Kiểm nhận: SL thực nhận, đạt, không đạt, lý do, tester; ảnh kiểm hàng không bắt buộc (bảng `npp.anh_kiem_hang`, file R2 `kiem-hang/<phiếu>/`, xem qua `/anh-kiem-hang/<id>` theo RLS). Xong kiểm nhận, Hub ghi thư kết quả cho chủ NCC (`thu_gui` loại `phieu_gui_ket_qua`, đang ở dạng nháp như các thư khác); NCC thấy kết quả + ảnh trên Hub, tải lại F03 có số thực nhận. Có chênh lệch thì báo INV, SALE như cũ.
 - Phiếu có số tăng dần (`phieu_gui.so`, in "PG-000012"), thêm `so_thung`, `xac_nhan_boi`, `xac_nhan_luc`. Migration `20261219170000_npp_hub_phieu_gui_ncc.sql`.
+
+### 13.12 Giá theo đợt gửi, lịch sử giá, danh mục gọn (BOD 19/12)
+- Chỉ số đổi theo đợt (SL, giá bán, lô, HSD) nằm trên phiếu gửi. Mỗi dòng phiếu có `gia_ban_le_vat` của đợt, Hub tự điền theo đợt trước (SL đợt trước làm gợi ý), NCC sửa được. VIVE nhận hàng (`da_nhan`) thì giá đợt thành giá hiện tại của sản phẩm (trigger `phieu_gui_ap_gia`).
+- Mọi lần đổi giá ghi vào `npp.gia_san_pham_lich_su` (nguồn: giá ban đầu, sửa tay/tải file, phiếu gửi; mốc ban đầu `-infinity` áp cho cả số bán cũ). Thẻ sản phẩm hiện "giá hiện tại theo phiếu PG-…" kèm lịch sử giá.
+- Đối soát: phân bổ combo và giảm giá KM tính theo giá niêm yết **tại thời điểm bán** (`private.npp_gia_tai`), giá đổi trong tháng thì tách dòng chi tiết. Giá còn có thể đổi do KM theo thời điểm; doanh thu thật vẫn lấy từ KiotViet.
+- Sản phẩm có thêm `han_cong_bo` (tùy chọn). Danh mục 1 dòng/sản phẩm; viền đỏ nhạt = thiếu thông tin hoặc công bố đã hết hạn, be = công bố hết hạn trong 90 ngày; lọc nhanh theo trạng thái. Không cần file giấy công bố, chỉ cần số công bố.
+- Migration `20261219200000_npp_hub_gia_theo_dot.sql`.
