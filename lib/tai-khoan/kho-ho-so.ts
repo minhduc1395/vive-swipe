@@ -160,7 +160,10 @@ export async function luuHoSoKhachServer(
   const xacThuc = await xacThucNguoiDungThat(accessToken);
   if (!xacThuc) return { ok: false, loi: "chuaDangNhap" };
 
-  const { error } = await xacThuc.client.from("khach").upsert(
+  // Quyền cột trên public.khach không cho vai trò authenticated ghi ten/sdt/ngay_sinh/
+  // dong_y_chinh_sach_luc (chặn khách tự sửa qua API). Server đã xác thực uid và kiểm dữ liệu
+  // ở trên, nên ghi bằng service role, chỉ đúng dòng của uid đó.
+  const { error } = await admin.from("khach").upsert(
     {
       id: xacThuc.uid,
       ten: hoSoMoi.ten,
