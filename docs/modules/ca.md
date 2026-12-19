@@ -198,3 +198,9 @@ App "Ca làm việc" cho staff cửa hàng trong `/nhan-vien/ca`: mở ca, giao 
 - Chỉnh tỷ lệ điện thoại: lịch trực ở Hôm nay tách mỗi vai một dòng; nút việc Tồn hàng chia 2 cột; bộ lọc Lịch sử và Quản lý → Doanh thu chia 2 cột; Lịch trực: dòng tuần ở trên, Tuần trước / Tuần sau chia đôi, ngày chỉ xem để Mở ca / Kết ca cạnh nhau.
 - e2e: `tab-nhan-vien.spec.ts`; helper `oDuoiNv`, `bamTrongThemNv` trong `tests/e2e/fixtures.ts`.
 - BOD 18/12: tab "Hôm nay" đổi tên thành **"Ca trực"** (thanh dưới, thanh ngang máy tính, nút quay lại "← Ca trực"); tiêu đề trang vẫn "Hôm nay" + ngày. Khối KPI doanh thu bỏ dòng chú thích cách tính.
+
+## Yêu cầu sửa sau ca (BOD 19/12, W097)
+- Phiếu đã khoá (`trang_thai <> 'nhap'`): chỉ người lập thấy nút "Gửi yêu cầu sửa", ghi chữ 5–1000 ký tự. Tối đa 3 yêu cầu đang chờ / phiếu.
+- Bảng `ca_yeu_cau_sua`: `cho_duyet` → `dong_y` / `tu_choi` (quản trị, tab Quản lý "Yêu cầu sửa"; trigger tự điền `duyet_boi/duyet_luc`, chặn đổi cột khác) → `da_sua` / `khong_sua_duoc` (chỉ service_role, phiên trợ lý AI 12:00 trưa mỗi ngày, sửa phiếu bằng đường `quan_tri_sua_*` để có nhật ký, ghi `ghi_chu_xu_ly`).
+- Có yêu cầu mới: email ngay cho quản trị (Resend). Phiên AI 12h trưa báo tổng hợp qua app Claude.
+- Không ai xoá yêu cầu qua API (giữ dấu vết).
