@@ -147,3 +147,10 @@ Chỉ tiêu cụ thể đặt sau 3 ngày chạy đầu, khi đã có số thậ
 - 19/12/2026 (BOD): phí quản lý NPP gồm cả phần cố định/tháng và phần % doanh thu chưa VAT (`docs/10` 12.3).
 - 19/12/2026 (BOD "tự làm và tự deploy ... dạng draft, thiếu thông tin thì mock up"): WEB tự làm W094 + W095 (lý do: BOD yêu cầu trực tiếp). Hub lên bản nháp đủ 7 mục + Quản trị: nhập KiotViet (bỏ cột khách ngay ở trình duyệt), ánh xạ mã hàng, Hiệu quả bán hàng, Đối soát tháng, Điều khoản hợp tác, Hồ sơ & Chứng từ (R2), Biểu mẫu, đề xuất khuyến mãi có nút Chuẩn hóa (luật đọc chữ, chưa AI, giới hạn lượt), Trung tâm hỗ trợ, Tổng quan số liệu thật. Email chưa gửi thật: ghi vào hộp thư nháp (Quản trị → Hộp thư nháp). Áp migration `npp_hub_gd2_4`, `npp_hub_thu_gui`, `npp_hub_tin_nhan_may_chu`. Hub PR #6 merge, tự deploy.
 - 19/12/2026 (BOD "có hãy làm thử"): tạo NPP **DEMO-NPP** "DEMO · Nhà phân phối mẫu" trên Supabase thật để BOD xem bản nháp Hub: 6 sản phẩm giả (barcode dải 200), 286 dòng bán giả 01/10–18/12, 1 combo ánh xạ, điều khoản mẫu, đối soát T10 (đã chốt) và T11 (chờ NPP xác nhận), 2 phiếu gửi, 3 hồ sơ, 3 đề xuất KM, 2 yêu cầu hỗ trợ. Script `scripts/sql/hub_demo_seed.sql`, xóa hẳn bằng `scripts/sql/hub_demo_xoa.sql`. File PDF hồ sơ đưa lên R2 bằng workflow chạy tay "R2 hồ sơ DEMO" của repo Hub (dùng token deploy sẵn có).
+- 19/12/2026 (BOD): Hub có giao diện quản trị VIVE riêng (`docs/10` mục 13). BOD chốt:
+  - sản phẩm không cần duyệt nhưng bắt buộc khai đủ thông tin;
+  - kho có tài khoản riêng chỉ thấy Nhận & kiểm hàng, nối app nhân viên;
+  - hợp đồng đã ký là bản scan PDF;
+  - bảng kê chỉ Thọ xác nhận, Đức nhận bản chốt;
+  - khuyến mãi duyệt thì báo đội khuyến mãi lên kế hoạch;
+  - mọi thông tin NPP gửi lên đều báo các phòng ban qua Team Hub.
