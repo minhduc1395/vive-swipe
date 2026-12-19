@@ -36,7 +36,7 @@ grant execute on function private.ca_yeu_cau_sua_dang_cho(uuid) to authenticated
 create policy ca_yeu_cau_sua_xem on public.ca_yeu_cau_sua for select to authenticated
   using (nguoi_gui = (select auth.uid()) or (select private.la_quan_tri()));
 
--- Gửi: chỉ người lập phiếu, phiếu đã khoá (trạng thái khác dang_lam), tối đa 3 yêu cầu đang chờ / phiếu.
+-- Gửi: chỉ người lập phiếu, phiếu đã khoá (trạng thái khác nhap), tối đa 3 yêu cầu đang chờ / phiếu.
 create policy ca_yeu_cau_sua_gui on public.ca_yeu_cau_sua for insert to authenticated
   with check (
     (select private.la_nhan_vien())
@@ -61,8 +61,9 @@ create policy ca_yeu_cau_sua_duyet on public.ca_yeu_cau_sua for update to authen
 create or replace function private.ca_yeu_cau_sua_kiem() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  -- service_role (phiên AI) được đổi dong_y → da_sua/khong_sua_duoc.
-  if (select auth.role()) = 'service_role' then
+  -- Máy chủ / phiên AI (service_role hoặc SQL trực tiếp, không có người dùng đăng nhập)
+  -- được đổi dong_y → da_sua/khong_sua_duoc.
+  if (select auth.uid()) is null or (select auth.role()) = 'service_role' then
     return new;
   end if;
   if new.phieu_id is distinct from old.phieu_id or new.nguoi_gui is distinct from old.nguoi_gui
