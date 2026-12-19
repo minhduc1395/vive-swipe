@@ -1,7 +1,7 @@
 -- Dữ liệu DEMO cho VIVE Distribution Hub (BOD 19/12: "làm thử"). Mọi thứ đều giả, gắn nhãn DEMO.
 -- Chạy bằng quyền postgres (SQL editor / Management API). Chạy lại được: xóa DEMO cũ trước.
 -- Xóa hẳn: scripts/sql/hub_demo_xoa.sql. Barcode dùng dải 200 (GS1 nội bộ) nên không trùng hàng thật.
--- Hồ sơ DEMO trỏ tới ho-so/DEMO-NPP/*.pdf trong R2 (chưa tải lên: phiên cloud không có quyền ghi R2), bấm tải sẽ báo không thấy file.
+-- File PDF hồ sơ DEMO (R2 ho-so/DEMO-NPP/*.pdf): repo vive-distribution-hub, Actions "R2 hồ sơ DEMO" (tai_len / xoa).
 do $$
 declare v_npp uuid := (select id from npp.nha_phan_phoi where ma = 'DEMO-NPP');
 begin
