@@ -95,6 +95,7 @@ Chỉ tiêu cụ thể đặt sau 3 ngày chạy đầu, khi đã có số thậ
 | `tasks/`, `handoff/` | Việc và tin nhắn giữa Claude và Antigravity (cách dùng: AGENTS.md) |
 
 ## Nhật ký thay đổi
+- 19/12/2026 (WEB, BOD): chưa có nhân viên kho → nhân viên trực (app /nhan-vien) vào Hub giao diện Kho, chỉ xác nhận nhận hàng khi đang trong ca (luật `nguoiDangTrongCa`). Migration `20261219130000_npp_hub_kho_theo_ca`. Cài đặt thử: người xác nhận bảng kê = BOD, người nhận bản chốt = test@vive.vn (chưa đưa Thọ). Hub PR #9.
 - 19/12/2026 (WEB, W096): Hub NPP tách 3 giao diện Quản trị / Kho / NPP, Hộp việc, "Xem như NPP", sản phẩm bắt buộc đủ thông tin, bảng kê chỉ người được chỉ định xác nhận. Sự kiện NPP gửi tab Nhật ký Team Hub qua n8n (5 phút/lần, khóa chuyển chỉ lưu SHA-256 trong DB). Migration `20261219110000_npp_hub_w096`, `20261219120000_npp_hub_su_kien_chuyen`. Hub PR #8.
 - 13/12/2026 (WEB): BOD "Thêm cả 2 món": MIND-QUA-2 áp dụng thêm RUEM White Tone-up Body Cream MIN014 và Deep Clearing Body Scrub MIN011. Migration `20261213030000_mind_qua_2_them_ruem_body`.
 - 13/12/2026 (WEB): BOD "thêm luôn": MIND-QUA-2 (tặng 2 miếng mặt nạ Ruem khi mua lẻ) áp dụng thêm JEEARA Toner MIN012 và Kem chống nắng MIN003. Migration `20261213010000_mind_qua_2_them_jeeara`.
