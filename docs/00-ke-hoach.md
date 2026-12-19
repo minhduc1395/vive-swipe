@@ -157,3 +157,5 @@ Chỉ tiêu cụ thể đặt sau 3 ngày chạy đầu, khi đã có số thậ
   - khuyến mãi duyệt thì báo đội khuyến mãi lên kế hoạch;
   - mọi thông tin NPP gửi lên đều báo các phòng ban qua Team Hub.
 - 19/12/2026 (BOD, WEB tự làm theo yêu cầu trực tiếp): Hub đổi trang Doanh thu + bảng kê đối soát có VAT và hàng tặng; bỏ chú thích nội bộ; thẻ sản phẩm thu gọn, có link/tải ảnh. Áp migration `npp_hub_bang_ke_vat`, `npp_hub_anh_san_pham` (`docs/10` mục 13.10).
+- 19/12/2026 (BOD, WEB tự làm): Hub thêm nhập tay sản phẩm; phiếu gửi tạo ngay trên Hub + file F03 Excel, VIVE xác nhận đơn, kiểm nhận kèm ảnh, thư kết quả cho NCC. Áp migration `npp_hub_phieu_gui_ncc` (`docs/10` mục 13.11).
+- 19/12/2026 (BOD "bỏ demo phân phối mẫu đi"): chạy `scripts/sql/hub_demo_xoa.sql` trên Supabase thật (xóa DEMO-NPP, 286 dòng bán giả, lần nhập KiotViet giả) và workflow "R2 hồ sơ DEMO" (xoa) gỡ PDF mẫu. Hub còn 3 NCC thật: CELEB, HSE, SUNSNOW.
