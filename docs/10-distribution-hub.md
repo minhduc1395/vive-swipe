@@ -253,7 +253,7 @@ Mỗi NPP có deal riêng theo hợp đồng (tỷ lệ hoa hồng, phí quản 
 
 **AI hỗ trợ nhân viên** (GĐ2, sau khi form tay chạy ổn): nhân viên tải file hợp đồng lên → AI đọc và điền sẵn các ô số liệu, kèm trích đoạn hợp đồng làm căn cứ cho từng ô → nhân viên kiểm tra, sửa, bấm lưu. AI không tự lưu. Dùng chung giới hạn lượt như nút "Chuẩn hóa" ở mục khuyến mãi.
 
-## 13. Giao diện quản trị VIVE (đề xuất WEB 19/12, chờ BOD duyệt)
+## 13. Giao diện quản trị VIVE (đề xuất WEB 19/12; BOD chốt 13.7)
 
 BOD 19/12: tài khoản quản trị và tài khoản NPP đang dùng chung giao diện; hai bên làm việc khác nhau nên cần giao diện khác nhau. Mục 12 là phía NPP. Mục này là phía VIVE.
 
@@ -387,3 +387,54 @@ Giai đoạn đầu chỉ dùng vai trò Quản trị; thêm các vai trò còn 
 3. Hợp đồng đã ký: dùng bản scan PDF hay ký số?
 4. Bảng kê: cần cả Đức **và** Thọ xác nhận, hay một trong hai là đủ?
 5. Khuyến mãi được duyệt có tự tạo nháp chương trình trên web/POS không, hay chỉ báo cho đội khuyến mãi?
+
+### 13.7 BOD chốt (19/12) — thay chỗ nào ở trên mâu thuẫn
+
+1. **Sản phẩm không cần VIVE duyệt**, nhưng NPP phải khai đủ thông tin mới lưu được:
+   - barcode;
+   - tên tiếng Việt;
+   - thương hiệu;
+   - giấy công bố (số và file);
+   - các mức giá;
+   - nhãn phụ;
+   - hạn sử dụng (thời hạn trên sản phẩm; hạn theo lô vẫn ghi ở phiếu gửi).
+
+   Mục "Duyệt sản phẩm" đổi thành "Sản phẩm": tra cứu, xem thay đổi giá, lọc sản phẩm thiếu thông tin. Không có nút Đạt / Từ chối.
+2. **Kho có tài khoản riêng**:
+   - chỉ thấy mục Nhận & kiểm hàng;
+   - có link thẳng sang app nhân viên (`/nhan-vien`), nơi nhân viên cập nhật hàng trên kệ hằng ngày và tồn kho định kỳ;
+   - đối chiếu với số liệu POS kế toán gửi: Claude Code làm khi có yêu cầu, sau này gắn API AI hỗ trợ nhân viên báo cáo.
+
+   Vai trò mới: `vive_kho`.
+3. **Hợp đồng, phụ lục đã ký: bản scan PDF.** VIVE tải lên, NPP bấm "Đã nhận".
+4. **Bảng kê: chỉ Thọ xác nhận.** Đức nhận file cuối (bản đã chốt) để theo dõi. Cấu hình có 2 ô:
+   - "Người xác nhận đối soát";
+   - "Người nhận bản chốt".
+5. **Khuyến mãi được duyệt:** báo cho đội khuyến mãi. Đội lên kế hoạch thực hiện và đưa lên web sau khi được duyệt. Hub không tự tạo `public.deal`.
+6. **Mọi thông tin NPP gửi lên đều báo cho các phòng ban (agent) qua Team Hub VIVE.**
+   - Cách đi:
+     1. Hub ghi sự kiện vào hàng chờ `npp.su_kien_ra`;
+     2. bộ chuyển (n8n hoặc Worker chạy theo lịch) ghi dòng vào Team Hub, tab Nhật ký, Loại "NPP Hub", kèm link về Hub;
+     3. agent phòng ban đọc như việc thường.
+   - Phân phòng (đề xuất, chỉnh khi làm):
+
+| Sự kiện | Gửi phòng |
+|---|---|
+| Sản phẩm mới, đổi giá | INV, SALE |
+| Phiếu gửi hàng mới | INV (kho) |
+| Kiểm nhận có chênh lệch | INV, SALE |
+| Hồ sơ NPP gửi | LEG |
+| Đề xuất khuyến mãi | SALE (đội khuyến mãi) |
+| Bảng kê: NPP xác nhận hoặc khiếu nại, hóa đơn đỏ | DIR (Thọ) |
+| Yêu cầu hỗ trợ mới | DIR (phân công) |
+
+### 13.8 Việc tiếp theo
+Task W096 gồm:
+- tách giao diện quản trị và NPP;
+- Hộp việc, trang chi tiết NPP;
+- vai trò `vive_kho`;
+- kiểm đủ thông tin sản phẩm khi NPP tải lên;
+- bảng kê một người xác nhận và người nhận bản chốt;
+- sự kiện gửi Team Hub.
+
+Phần A2–A4 làm sau.
