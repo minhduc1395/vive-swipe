@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { buTyLeThuyTinh, taoMoiTruongStudio } from "@/components/cuon-3d/glb";
+import { chinhVatLieuAmpoule, taoMoiTruongStudio } from "@/components/cuon-3d/glb";
 import { buocBam, type TrangThaiPhat } from "@/components/cuon-3d/phat-khung";
 
 const DUONG_DAN_GLB = "/thu-nghiem/ampoule-3d/LOPOE_ampoule_web_v2.glb";
@@ -265,7 +265,7 @@ export function khoiTaoCanhAmpoule(opts: TuyChonCanh): () => void {
       const chieuCao = Math.max(1e-6, h0.max.y - h0.min.y);
       const tiLeChuan = 2.25 / chieuCao;
       tl.scale.setScalar(tiLeChuan);
-      buTyLeThuyTinh(goc, tiLeChuan);
+      chinhVatLieuAmpoule(goc, tiLeChuan);
       tl.position.set(-c0.x * tiLeChuan, -c0.y * tiLeChuan, -c0.z * tiLeChuan);
       tl.updateMatrixWorld(true);
 
@@ -290,6 +290,26 @@ export function khoiTaoCanhAmpoule(opts: TuyChonCanh): () => void {
       thanGroup.clear();
       napGroup.clear();
       thanGroup.add(tl);
+      const bongCv = document.createElement("canvas");
+      bongCv.width = 256;
+      bongCv.height = 128;
+      const bctx = bongCv.getContext("2d");
+      if (bctx) {
+        const gr = bctx.createRadialGradient(96, 64, 8, 128, 64, 120);
+        gr.addColorStop(0, "rgba(38,44,52,0.16)");
+        gr.addColorStop(0.55, "rgba(38,44,52,0.06)");
+        gr.addColorStop(1, "rgba(38,44,52,0)");
+        bctx.fillStyle = gr;
+        bctx.fillRect(0, 0, 256, 128);
+      }
+      const bongTex = new THREE.CanvasTexture(bongCv);
+      const bongMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.75, 0.72),
+        new THREE.MeshBasicMaterial({ map: bongTex, transparent: true, depthWrite: false }),
+      );
+      bongMesh.rotation.x = -Math.PI / 2;
+      bongMesh.position.set(0.32, -1.16, -0.05);
+      thanGroup.add(bongMesh);
       napGroup.add(napGlb);
       thongTin.trangThai = "da-nap";
       canVeLai = true;
