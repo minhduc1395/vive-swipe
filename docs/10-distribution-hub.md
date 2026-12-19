@@ -446,3 +446,5 @@ Phần A2–A4 làm sau.
 - `cau_hinh.nguoi_nhan_ban_chot`; `doi_soat_chuyen` từ chối `khong_phai_nguoi_xac_nhan` khi người xác nhận không nằm trong danh sách (danh sách rỗng: mọi quản trị).
 - Chuyển sự kiện: trigger → `npp.su_kien_ra` (trừ NPP DEMO) → n8n "VIVE Hub NPP → Team Hub Nhật ký" gọi `public.npp_su_kien_nhan` / `public.npp_su_kien_xong` bằng khóa chuyển (DB chỉ giữ SHA-256 ở `private.npp_khoa_chuyen`). Sự kiện kẹt `dang_gui` quá 15 phút được thử lại, quá 5 lần chuyển `loi`. Đổi khóa: cập nhật hash trong DB và body 2 nút HTTP của workflow.
 - Cần BOD/quản trị điền ở Cài đặt → Thư: email người xác nhận bảng kê (Thọ), email người nhận bản chốt (Đức).
+- BOD 19/12 (bổ sung): chưa có nhân viên kho. Nhân viên trực trong `public.nhan_vien` đăng nhập Hub (OTP email) được giao diện Kho; chỉ xác nhận nhận hàng khi đang trong ca (`private.npp_dang_trong_ca()`, cùng luật `nguoiDangTrongCa` của app nhân viên, tách thế giới thật / thử). Ngoài ca: chỉ xem, RPC báo `ngoai_ca`. `quyen_cua_toi` thêm `kho_theo_ca`, `dang_trong_ca`.
+- Cài đặt thử (19/12): người xác nhận bảng kê = BOD; người nhận bản chốt = `test@vive.vn`. Khi chạy thật đổi sang Thọ / Đức ở Cài đặt → Thư.
