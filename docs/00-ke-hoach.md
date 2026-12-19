@@ -156,3 +156,4 @@ Chỉ tiêu cụ thể đặt sau 3 ngày chạy đầu, khi đã có số thậ
   - bảng kê chỉ Thọ xác nhận, Đức nhận bản chốt;
   - khuyến mãi duyệt thì báo đội khuyến mãi lên kế hoạch;
   - mọi thông tin NPP gửi lên đều báo các phòng ban qua Team Hub.
+- 19/12/2026 (BOD, WEB tự làm theo yêu cầu trực tiếp): Hub đổi trang Doanh thu + bảng kê đối soát có VAT và hàng tặng; bỏ chú thích nội bộ; thẻ sản phẩm thu gọn, có link/tải ảnh. Áp migration `npp_hub_bang_ke_vat`, `npp_hub_anh_san_pham` (`docs/10` mục 13.10).
