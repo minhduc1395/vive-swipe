@@ -140,8 +140,12 @@ test.describe("W091 · Đăng nhập khách đợt 1", () => {
     await page.locator('input[name="ten"]').fill("Nguyễn Minh Anh");
     await page.locator('input[name="ngaySinh"]').fill("1998-05-20");
     await page.locator('input[name="sdt"]').fill(sdt);
+    // Chưa tích đồng ý chính sách thì nút Lưu bị khoá (BOD 19/12)
+    const nutLuu = page.getByRole("button", { name: "Lưu hồ sơ" });
+    await expect(nutLuu).toBeDisabled();
     await page.locator('input[name="dongYChinhSach"]').check();
-    await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+    await expect(nutLuu).toBeEnabled();
+    await nutLuu.click();
 
     // Quay lại /giu-hang và tự điền sẵn tên + SĐT
     await expect(page).toHaveURL(/\/giu-hang$/);

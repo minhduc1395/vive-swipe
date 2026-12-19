@@ -207,7 +207,8 @@ export function FormHoSo({ tiep }: FormHoSoProps) {
         </p>
       )}
 
-      <Nut type="submit" co="lon" rong disabled={dangLuu}>
+      {/* BOD 19/12: chưa tích đồng ý chính sách thì chưa ấn Lưu được. */}
+      <Nut type="submit" co="lon" rong disabled={dangLuu || !dongYChinhSach}>
         {dangLuu ? t("hoSo.dangLuu") : t("hoSo.luu")}
       </Nut>
     </form>
